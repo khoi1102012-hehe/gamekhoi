@@ -2400,9 +2400,7 @@ ALONE_LINES = [
     (7.8, "", "Nhà im quá. Im hơn cả lúc chưa ai đến."),
 ]
 LIE_LINES = [
-    (1.2, "", "Sinh nhật 18 tuổi... cũng chẳng khác gì mọi năm."),
-    (4.0, "", "Chăn lạnh như vừa có ai nằm đây rồi đứng lên."),
-    (6.4, "", "Nhắm mắt lại nào."),
+    # (giay, nguoi noi, cau) - nguoi choi tu noi thi de nguoi noi la ""
 ]
 
 # ====================== CHU DO LUC DANG NGU ======================
@@ -3616,11 +3614,11 @@ class Chapter:
         self.nhac_cho()
         if self.t > 1.1 and ('n', 0) not in self._fired:
             self._fired.add(('n', 0))
-            self.say("Lạnh. Toàn đá. Sao mình lại nằm dưới đất thế này...")
+            pass  # (da xoa cau tu noi)
         if self.t > 4.0 and ('n', 1) not in self._fired:
             self._fired.add(('n', 1))
             self.events.append('heart')
-            self.say("Có cái gì vừa thả mình xuống đây.")
+            pass  # (da xoa cau tu noi)
         if self.t > 5.4:
             self.red = .4
             self.goto("WAKE")
@@ -3636,10 +3634,10 @@ class Chapter:
         self.nhac_cho()
         if self.t > .7 and ('w', 0) not in self._fired:
             self._fired.add(('w', 0))
-            self.say("Nơi quái quỷ gì thế này...")
+            pass  # (da xoa cau tu noi)
         if self.t > 3.0 and ('w', 1) not in self._fired:
             self._fired.add(('w', 1))
-            self.say("Mình có làm gì sai đâu mà phải xuống tới chỗ này?")
+            pass  # (da xoa cau tu noi)
         if self.t > 4.9:
             self.locked = False
             self.goto("JUMP")
@@ -3703,7 +3701,7 @@ class Chapter:
             if self.sub is None:                               # dua cau ke tiep
                 who, tx = CONG_THOAI[self.cong_i]
                 if who:
-                    self.events.append('warp' if self.cong_i == 1 else 'whisper')
+                    self.events.append('warp' if self.cong_i == 0 else 'whisper')
                 self.say(tx, 999.0, who=who)   # khong tu tat, cho nguoi bam E
                 self.cong_t = self.total
             else:
@@ -3837,10 +3835,10 @@ class Chapter:
         self.locked = self.t < 1.0
         if self.t > 1.4 and ('h', 0) not in self._fired:
             self._fired.add(('h', 0))
-            self.say("Nhà mình. Nhưng cái cổng kia thì không phải của nhà mình.")
+            pass  # (da xoa cau tu noi)
         if self.t > 6.0 and ('h', 1) not in self._fired and not self.inv['torch']:
             self._fired.add(('h', 1))
-            self.say("Có cái đèn pin dưới sàn kia.")
+            pass  # (da xoa cau tu noi)
         if self.gate_open and self.t > 0.5:
             self.goto("NEM")
 
@@ -3850,7 +3848,7 @@ class Chapter:
         self.fade = min(1.0, self.t / 1.8)
         if self.t > 0.2 and ('nem', 0) not in self._fired:
             self._fired.add(('nem', 0))
-            self.say("Chưa kịp bước ra thì đất dưới chân biến mất.", 3.0)
+            pass  # (da xoa cau tu noi)
             self.events.append('warp')
         if self.t > 2.4 and self.area == 'house':
             self.load_chasm(bridge=True)
@@ -3870,10 +3868,10 @@ class Chapter:
         self.objective = "Đi tới cánh cổng"
         if self.t > 1.6 and ('d', 0) not in self._fired:
             self._fired.add(('d', 0))
-            self.say("Lại là cái vực này. Nhưng lần này có một con đường.", 4.0)
+            pass  # (da xoa cau tu noi)
         if self.t > 7.0 and ('d', 1) not in self._fired:
             self._fired.add(('d', 1))
-            self.say("Hai bức tượng vẫn đứng đó. Như đang chờ mình đi qua.", 4.0)
+            pass  # (da xoa cau tu noi)
         gx, gz = GATE_PT[0], GATE_PT[2]
         if self.on_ground and math.hypot(self.pos[0] - gx, self.pos[2] - gz) < 1.5:
             self.events.append('warp')
@@ -4005,9 +4003,16 @@ class Chapter:
             if self.mon_wake <= 0 and self.mon.state == 'sleep':
                 self.mon.state = 'wander'
                 self.events.append(('growl', 0.9))
-                self.say("Có cái gì đó vừa thở ở phòng trong.")
+                pass  # (da xoa cau tu noi)
             self.mon.update(dt, (float(self.pos[0]), float(self.pos[2])), self.events)
             self.mon.sync()
+            # lan dau thang mu lai hoi gan: nghe nhu co nguoi
+            if ('gan_quai', 0) not in self._fired and self.mon.state != 'dead':
+                dq = math.hypot(float(self.mon.pos[0] - self.pos[0]),
+                                float(self.mon.pos[2] - self.pos[2]))
+                if dq < GAN_QUAI_LAN_DAU:
+                    self._fired.add(('gan_quai', 0))
+                    self.say("Cảm giác như có bước chân và tiếng thở của ai đó.", 4.0)
             if self.mon.state not in ('sleep', 'dead'):
                 # No chi day canh cua nao no sap chui qua, chu khong phai
                 # di ngang la bat het cua len.
@@ -4448,7 +4453,7 @@ class Chapter:
                         obj['khoa'] = False
                         self.inv['key2'] = False
                         self.mo_cua(obj, True)
-                        self.say("Ổ khoá kêu đánh cách một tiếng. Cửa mở ra.")
+                        pass  # (da xoa cau tu noi)
                 else:
                     self.prompt = f"[E]  {obj['nhan'].capitalize()} — đang khoá"
                     if pressed:
@@ -4478,7 +4483,7 @@ class Chapter:
                     self.inv['gatekey'] = False       # cong nuot mat cuc do
                     self.events.append('gate')
                     self.N['gate_gl'].E[:] = 2.2
-                    self.say("Cái cổng nuốt cục đỏ. Rồi nó mở ra.")
+                    pass  # (da xoa cau tu noi)
             else:
                 self.prompt = "[E]  Cổng — nó đang đợi cái thứ nó đòi"
                 if pressed:
@@ -4577,7 +4582,7 @@ class Chapter:
             self.red = 0.34
         self.events.append('safe')
         self.noise(6.0)
-        self.say(ct['line'], 4.2)
+        pass  # (da xoa cau tu noi)
         for iid in ct.get('chua', ()):      # do ben trong lo ra, con phai nhat
             it = self.do_trong.pop(iid, None)
             if it is None:
@@ -4600,7 +4605,7 @@ class Chapter:
             nd._gone = False
             nd.visible = True
             self.items.append(it)
-        self.say("Cửa két mở ra. Bên trong có mấy thứ.", 4.0)
+        pass  # (da xoa cau tu noi)
 
     def set_objective(self):
         mo2 = bool(self.cua2 and self.cua2['open'])
@@ -5697,7 +5702,6 @@ class Chapter2:
         self.torch_light = Light((0, 0, 0), (255, 246, 216), 0.0, 7.0,
                                  direction=(0, 0, -1), inner_deg=15, outer_deg=33)
         self.flash_gun = Light((0, 0, 0), (255, 238, 196), 0.0, 9.0)
-        self.say_timed("", "Cánh cổng sắt kêu rít, đóng sầm lại sau lưng.", 3.6, delay=1.6)
         self.pending_sub = None
         self.intro_sub_done = False
 
@@ -5706,6 +5710,10 @@ class Chapter2:
         self.sub = (who, text, self.total + delay + dur, self.total + delay)
 
     def start_dialog(self, lines, then=None):
+        if not lines:                 # chua co cau nao (cho Khoi viet sau): chay tiep luon
+            if then:
+                then()
+            return
         self.dlg = dict(lines=lines, i=0, then=then)
         self.sfx.play('chime', .5)
 
@@ -6084,8 +6092,6 @@ class Chapter2:
     def finish_ritual(self):
         self.phase = 'OPEN'
         self.objective = "Bước qua cánh cổng đã mở"
-        self.say_timed("", "Bộ xương bước vào vầng sáng trắng và tan đi. "
-                           "Chỉ còn cánh cổng mở toang trước mặt.", 5.4)
 
     # ------------------------------------------------------------ cap nhat
     def look(self, rel):
@@ -6130,7 +6136,6 @@ class Chapter2:
             self.fade = max(0.0, 1.0 - self.t / 2.4)
             if self.t > 3.4:
                 self.phase = 'PLAY'
-                self.say_timed("", "Ở cuối nghĩa trang, có ánh sáng xanh le lói quanh một cánh cổng khổng lồ.", 5.0)
 
         locked = self.dlg is not None or self.phase in ('RITUAL', 'END') or (self.phase == 'INTRO' and self.t < 2.2)
         if self.phase == 'END':
@@ -7937,6 +7942,10 @@ class Chapter3:
         self.sub = (who, text, self.total + delay + dur, self.total + delay)
 
     def start_dialog(self, lines, then=None):
+        if not lines:                 # chua co cau nao (cho Khoi viet sau): chay tiep luon
+            if then:
+                then()
+            return
         self.dlg = dict(lines=lines, i=0, then=then)
         self.sfx.play('chime', .5)
 
@@ -8230,9 +8239,6 @@ class Chapter3:
             elif self.hR is None:
                 self.hR = 'thanh'
             self.toast("Thánh giá gỗ. Giơ ra là nó không dám lại gần.")
-            self.start_dialog([
-                ("", "Thánh giá còn ấm. Ai đó vừa cầm nó cách đây không lâu."),
-                ("", "Giơ ra thì nó phải tránh. Nhưng tay kia sẽ hết chỗ cho đèn.")])
         elif k == 'batt':
             self.inv['batt'] += 1
             self.toast(f"Pin dự phòng. Đang có {self.inv['batt']} viên.")
@@ -8253,8 +8259,6 @@ class Chapter3:
         self.sfx.play('holy', .8)
         self.sfx.play('rumble', .7)
         self.objective = self.obj_text()
-        self.say("", "Cửa đá sập xuống sau lưng. Trong này tối đến mức "
-                     "không thấy nổi bàn tay mình.", 5.0, 0.8)
 
     def skel_at(self, off):
         return self.skel_root + (rot_y(self.skel_yaw) @ np.asarray(off, np.float32))
@@ -8312,8 +8316,6 @@ class Chapter3:
         self.W.set_lamp(self.W.N['den_cong_xuong'], 0.0)
         self.W.set_lamp(self.W.N['den_cong_ta'], 2.10)
         self.objective = self.obj_text()
-        self.say("", "Cánh cổng bên trái tắt ngấm. Chỉ còn cổng của mình "
-                     "còn sáng.", 4.4)
 
     # ------------------------------------------------------------ lau bui
     def vao_lau(self, s):
@@ -8405,11 +8407,10 @@ class Chapter3:
         self.call_seq = [
             (0.0, lambda: (self.sfx.play('holy', 1.0), self.sfx.play('rumble', .8),
                            setattr(self, 'shake', .012))),
-            (0.4, lambda: self.say("", "Tám chữ rời khỏi đá, bay về phía mình.", 3.4)),
+            (0.4, lambda: None),
             (2.9, lambda: (setattr(self, 'flash', 1.0), self.sfx.play('chime', 1.0),
                            self.hien_cuon())),
-            (4.4, lambda: self.say("", "Một cuộn giấy sáng trắng. Nó lùi ra xa — "
-                                       "nó sợ thứ này.", 4.2)),
+            (4.4, lambda: None),
         ]
 
     def hien_cuon(self):
@@ -8446,7 +8447,6 @@ class Chapter3:
         self.sfx.play('holy', 1.0)
         self.sfx.play('roar', 1.0)
         self.sfx.play('rumble', 1.0)
-        self.say("", "Ánh sáng xé toạc nó ra. Tiếng rú tắt giữa chừng.", 4.6, 1.2)
         self.call_seq = [
             (0.0, lambda: None),
             (3.2, lambda: (self.mo_cua(), self.xong_den())),
@@ -8463,8 +8463,6 @@ class Chapter3:
     def xong_den(self):
         self.phase = 'OPEN'
         self.objective = self.obj_text()
-        self.say("", "Cánh cổng sau ngai trượt xuống. Bên kia là một vầng "
-                     "sáng trắng.", 5.0)
 
     # ------------------------------------------------------------ cap nhat
     def look(self, rel):
@@ -8795,14 +8793,6 @@ class Chapter3:
                     self.lord_woke = True
                     self.ru = 1.0
                     self.shake = max(self.shake, .013)
-                    self.start_dialog([
-                        ("", "Có cái gì đó trên cái ngai kia vừa cựa mình."),
-                        ("", "Một chùm mắt đỏ mở ra cùng lúc. Nó nhìn thẳng "
-                             "vào chỗ mình đứng."),
-                        ("", "Bốn bảng chữ cổ ở bốn gian thờ — nhưng bụi phủ "
-                             "dày đến mức không đọc nổi chữ nào."),
-                        ("", "Phải lau sạch từng bảng một. Tám chữ. "
-                             "Và lúc cúi xuống lau thì không chạy được.")])
                     self.objective = self.obj_text()
             truoc = self.seen
             self.seen = self.bi_nhin_thay()
@@ -10169,6 +10159,10 @@ class Chapter4:
         self.sub = (who, text, self.total + delay + dur, self.total + delay)
 
     def start_dialog(self, lines, then=None):
+        if not lines:                 # chua co cau nao (cho Khoi viet sau): chay tiep luon
+            if then:
+                then()
+            return
         self.dlg = dict(lines=lines, i=0, then=then)
         self.sfx.play('chime', .5)
 
@@ -10378,14 +10372,13 @@ class Chapter4:
         self.pet.sync()
         S = "Bộ Xương"
         self.seq = [
-            (0.0, lambda: self.say("", "Không có gì cả. Chỉ là một khoảng "
-                                       "phẳng lặng trải ra hết tầm mắt.", 4.0)),
+            (0.0, lambda: None),
             (2.2, lambda: (self.sfx.play('rumble', 1.0), setattr(self, 'shake', .013))),
             (3.0, lambda: self.say(S, "Khoan đã. Có cái gì—", 2.0)),
             (3.6, lambda: (self.sfx.play('ru', 1.0), setattr(self, 'shake', .026))),
             (5.4, lambda: (self.skel_bien(), self.sfx.play('trung', 1.0),
                            setattr(self, 'flash', .8), setattr(self, 'shake', .034))),
-            (5.8, lambda: self.say("", "Nó nuốt gọn. Không kịp một tiếng nào.", 3.6)),
+            (5.8, lambda: None),
             (6.2, lambda: self.sfx.play('nhai', 1.0)),
             (7.6, lambda: self.sfx.play('nhai', 1.0)),
             (9.2, lambda: (self.sfx.play('ru', 1.0), setattr(self, 'shake', .022))),
@@ -10397,8 +10390,6 @@ class Chapter4:
         self.pet.state = 'ngam'
         self.pet.cd = 1.4
         self.objective = "Giết con pet của Chúa Quỷ"
-        self.say("", "Sừng nó sáng là nó sắp húc. Dưới đất hiện vòng đỏ là "
-                     "nó sắp nhảy xuống đó.", 6.0)
 
     def dinh_don(self, kieu):
         if self.bat_tu > 0 or self.phase != 'DANH':
@@ -10491,7 +10482,6 @@ class Chapter4:
         self.shake = .028
         self.manh.visible = True
         self.manh.pos[:] = (self.pet.pos[0], .4, self.pet.pos[2])
-        self.say("", "Nó đổ sụp xuống. Thịt nó bắt đầu rữa ra.", 4.4)
 
     def ra_khoa(self):
         self.khoa_ra = True
@@ -10502,7 +10492,6 @@ class Chapter4:
         self.khoa_light.intensity = 2.0
         self.sfx.play('chime', 1.0)
         self.objective = "Nhặt chìa khoá"
-        self.say("", "Trong đống thịt rữa có cái gì đó sáng lên.", 4.0)
 
     def nhat_khoa(self):
         self.inv['khoa'] = True
@@ -10585,7 +10574,6 @@ class Chapter4:
         S = "Bộ Xương"
         self.start_dialog([
             (S, "Ngươi ra được. Ta cũng vừa xong phần của ta."),
-            ("", "Nó đứng đó, xương còn dính thứ gì đó đen sì."),
             (S, "Cái của ta tệ hơn cái của ngươi. Nhưng thôi, qua rồi."),
             (S, "Cầm lấy. Ta phù cho khẩu súng của ngươi — từ giờ "
                 "nó không bao giờ hết đạn nữa."),
@@ -12393,6 +12381,10 @@ class Chapter5:
         self.sub = (who, text, self.total + delay + dur, self.total + delay)
 
     def start_dialog(self, lines, then=None):
+        if not lines:                 # chua co cau nao (cho Khoi viet sau): chay tiep luon
+            if then:
+                then()
+            return
         self.dlg = {'lines': list(lines), 'i': 0, 'then': then}
         self.sub = None
 
@@ -12688,14 +12680,6 @@ class Chapter5:
         self.zone = 'duong'
         self.toi = 0.92
         self.start_dialog([
-            ("", "Thì ra mẹ mình là người đã bán mình cho quỷ dữ."),
-            ("", "Để cho chồng mình chết, rồi chiếm đoạt tài sản, rồi bỏ đi luôn."),
-            ("", "Một việc mà được ba công. Thật kinh khủng."),
-            ("", "Mười tám năm. Bà ấy xin nuôi mình thêm mười tám năm, "
-                 "rồi đến hạn thì giao."),
-            ("", "Hạn là sinh nhật thứ mười tám của mình. Là cái đêm hôm đó."),
-            ("", "Hoá ra mình không lạc vào đây. Mình bị đem tới đây. "
-                 "Đúng ngày, đúng giờ."),
         ], then=self.bat_dau_ngang)
 
     # ------------------------- doan sau: han cho do roi bien mat -----------
@@ -12783,9 +12767,6 @@ class Chapter5:
         self.sfx.play('chime', 1.0)
         self.sfx.play('rumble', .5)
         self.start_dialog([
-            ("", "Ổ khoá ăn vào. Cánh cổng mở ra một thứ ánh sáng rất thường."),
-            ("", "Ánh đèn đường. Mùi mưa. Tiếng xe ngoài kia."),
-            ("", "Về nhà thôi."),
         ], then=self.het_chuong)
 
     def het_chuong(self):
@@ -14524,7 +14505,6 @@ def co_ban_luu():
 # Thoai luc canh cong noi chuyen. Bam E de qua tung cau.
 # {TEN} = ten cai cong, {VAT} = ten cuc do - ca hai deu la ki tu chay chay.
 CONG_THOAI = [
-    ("", "Mình vừa... bước ra từ trong cánh cổng đó à."),
     ("Cổng", "Muốn sống và rời khỏi nơi đây thì đưa cho ta trái tim của hắn."),
     ("Cổng", "Gợi ý cho ngươi là hắn bị mù, nên cứ yên tâm."),
     ("Cổng", "Hắn ăn kẹo đồng là nằm thôi ấy mà."),
@@ -14536,7 +14516,8 @@ GIAY_NEM_TOI = (6.35, 2.10)   # (x, z) cho manh giay roi xuong
 NEM_DEN_T = 0.55              # den pin bay bao lau
 NEM_GIAY_T = 0.85             # manh giay bay cham hon (giay nhe)
 GIAY_CHU = ["Shift", "để đi rón rén"]   # chu viet tren manh giay
-MON_WAKE = 30.0          # dung bang so giay cai cong noi o tren
+MON_WAKE = 30.0
+GAN_QUAI_LAN_DAU = 5.5     # quai lai gan hon chung nay (m) lan dau thi nhan vat noi          # dung bang so giay cai cong noi o tren
 SCARE_L = (0.30, -0.20, 1.30, 3.2)   # den roi vao mat no luc hu: (truoc, cao, do sang, tam)
 
 # ki tu de lam cai ten khong doc duoc cua canh cong (doi lien tuc)
@@ -14916,65 +14897,34 @@ class UI:
         s.blit(im, (cx - im.get_width() // 2, cy - im.get_height() // 2))
 
     def ve_thanh_do(self, s, slots, hand):
-        """Thanh hai tay + o do. Truoc day chi chuong 1 co, gio chuong nao
-        cung co de nhin la biet dang cam gi."""
+        """Thanh do gon kieu Minecraft: chi co o so + icon. O dang cam tay
+        phai vien trang dam, tay trai vien xanh mo - khong ghi chu gi them."""
         W, H = s.get_size()
         n = len(slots)
-        bw = int(H * .078)
-        gap = int(H * .010)
-        ew = int(bw * 1.55)
-        tot = n * bw + (n - 1) * gap + 2 * (ew + gap * 2)
+        bw = int(H * .074)
+        gap = int(H * .008)
+        tot = n * bw + (n - 1) * gap
         x0 = W // 2 - tot // 2
-        yy = int(H * .885)
-
-        def boxed(x, w, h, strong, col):
-            bg = pygame.Surface((w, h), pygame.SRCALPHA)
-            bg.fill((0, 0, 0, 165 if strong else 105))
-            s.blit(bg, (x, yy))
-            pygame.draw.rect(s, col, (x, yy, w, h), 3 if strong else 1)
-
-        def label(x, w, txt, col, dy):
-            im = self.f_small.render(txt, True, col)
-            if im.get_width() > w - 6:
-                im = pygame.transform.smoothscale(
-                    im, (w - 6, max(8, int(im.get_height() * (w - 6) / im.get_width()))))
-            s.blit(im, (x + w // 2 - im.get_width() // 2, yy + dy))
-
-        lx = x0
-        lid = slots[hand['L']]
-        boxed(lx, ew, bw, lid['id'] != 'tay', (150, 196, 236))
-        label(lx, ew, "TAY TRÁI", (138, 176, 212), 4)
-        label(lx, ew, lid['label'] if lid['id'] != 'tay' else "—",
-              (226, 232, 240), bw - int(H * .030))
-
-        mx = lx + ew + gap * 2
+        yy = int(H * .905)
         for i, st in enumerate(slots):
-            x = mx + i * (bw + gap)
-            isL, isR = (hand['L'] == i and i != 0), (hand['R'] == i and i != 0)
-            on = isL or isR
-            col = (150, 196, 236) if isL else ((236, 232, 216) if isR else (96, 94, 90))
-            boxed(x, bw, bw, on, col)
+            x = x0 + i * (bw + gap)
+            isL, isR = (hand['L'] == i and i != 0), (hand['R'] == i)
+            bg = pygame.Surface((bw, bw), pygame.SRCALPHA)
+            bg.fill((0, 0, 0, 150 if (isL or isR) else 95))
+            s.blit(bg, (x, yy))
+            if isR:
+                pygame.draw.rect(s, (236, 232, 216), (x - 2, yy - 2, bw + 4, bw + 4), 3)
+            elif isL:
+                pygame.draw.rect(s, (130, 176, 220), (x - 1, yy - 1, bw + 2, bw + 2), 2)
+            else:
+                pygame.draw.rect(s, (84, 82, 80), (x, yy, bw, bw), 1)
             num = self.f_small.render(str(i + 1), True,
-                                      (220, 216, 208) if on else (118, 116, 112))
-            s.blit(num, (x + 4, yy + 2))
-            if isL or isR:
-                tag = self.f_small.render("T" if isL else "P", True, col)
-                s.blit(tag, (x + bw - tag.get_width() - 4, yy + 2))
+                                      (210, 206, 198) if (isL or isR) else (110, 108, 104))
+            s.blit(num, (x + 3, yy + 1))
             ic = icon_do(st['id'], int(bw * .72)) if st['have'] else None
             if ic is not None:
                 s.blit(ic, (x + bw // 2 - ic.get_width() // 2,
                             yy + bw // 2 - ic.get_height() // 2 + int(bw * .04)))
-            else:
-                lab = st['label'] if (st['have'] or st['id'] == 'tay') else '—'
-                label(x, bw, lab, (234, 230, 220) if on else (114, 112, 108),
-                      bw - int(H * .030))
-
-        rx = mx + n * (bw + gap) + gap
-        rid = slots[hand['R']]
-        boxed(rx, ew, bw, rid['id'] != 'tay', (236, 232, 216))
-        label(rx, ew, "TAY PHẢI", (206, 202, 190), 4)
-        label(rx, ew, rid['label'] if rid['id'] != 'tay' else "—",
-              (240, 236, 226), bw - int(H * .030))
 
     def draw(self, scene):
         s, W, H = self.s, self.W, self.H
@@ -15056,24 +15006,6 @@ def _o_muc(screen, i, n):
     return pygame.Rect(x, y, w, h)
 
 
-# =============================================================================
-#  BANG HUONG DAN TRUOC MOI CHANG
-# =============================================================================
-# Moi chang mot bang. Dong co hai phan ngan cach boi "|" thi ve thanh hai cot
-# (trai = viec lam, phai = hau qua), con lai ve nguyen ca dong.
-# =============================================================================
-#  TAT CA CAC BANG HUONG DAN   -   sua chu o day
-#   HD1..HD12 (bang truoc moi chuong, chu nhac duoi man hinh, dong nhac o
-#   man vuc) -- DA XOA HET, Khoi se tu thiet ke dan.
-#  Cach viet: "ben trai | ben phai" thi game ve thanh hai cot.
-# =============================================================================
-HUONG_DAN = {
-    # Da xoa het theo y Khoi - se tu thiet ke dan. Khong co key nao thi game
-    # bo qua bang huong dan, vao choi thang. Muon them lai thi viet dang:
-    # 'ch2': ("TIEU DE", "dong phu", ["dong 1", "trai | phai"]),
-}
-
-
 def man_chet(screen, ui, clock):
     """Bang bao chet. Chet la lam lai ca game tu dau."""
     if getattr(pygame, 'LA_GIA', False):
@@ -15103,51 +15035,6 @@ def man_chet(screen, ui, clock):
                  (118, 92, 90), W // 2, int(H * .67))
         text_out(screen, ui.f_small, "bấm phím bất kỳ", (96, 76, 76),
                  W // 2, int(H * .86))
-        pygame.display.flip()
-
-
-def man_huong_dan(screen, ui, clock, kind, bg=None):
-    """Bang huong dan truoc moi chang. Tra ve -2 neu dong cua so."""
-    hd = HUONG_DAN.get(kind)
-    if not hd or getattr(pygame, 'LA_GIA', False):
-        return 0                      # dang test headless: khong cho bam phim
-    tieu_de, phu, dong = hd
-    pygame.mouse.set_visible(True)
-    t0 = pygame.time.get_ticks()
-    while True:
-        clock.tick(60)
-        for ev in pygame.event.get():
-            if ev.type == pygame.QUIT:
-                return -2
-            if ev.type == pygame.KEYDOWN:
-                if ev.key == pygame.K_F11:
-                    doi_man_hinh()
-                elif pygame.time.get_ticks() - t0 > 300:
-                    return 0
-            if (ev.type == pygame.MOUSEBUTTONDOWN
-                    and pygame.time.get_ticks() - t0 > 300):
-                return 0
-        W, H = screen.get_size()
-        _nen(screen, ui, bg, tieu_de, phu)
-        y = int(H * .36)
-        cx = W // 2
-        for ln in dong:
-            if not ln:
-                y += int(H * .022)
-                continue
-            if "|" in ln:
-                trai, phai = [t.strip() for t in ln.split("|", 1)]
-                im = ui.f_sub.render(trai, True, (226, 218, 200))
-                screen.blit(im, (cx - int(W * .022) - im.get_width(), y))
-                pygame.draw.circle(screen, (120, 92, 72),
-                                   (cx, y + im.get_height() // 2), 2)
-                text_out(screen, ui.f_sub, phai, (196, 152, 118),
-                         cx + int(W * .022), y, center=False)
-            else:
-                text_out(screen, ui.f_sub, ln, (198, 194, 188), cx, y)
-            y += int(H * .044)
-        text_out(screen, ui.f_small, "bấm phím bất kỳ để bắt đầu",
-                 (132, 128, 126), cx, int(H * .90))
         pygame.display.flip()
 
 
@@ -15598,10 +15485,7 @@ def choi(screen, ui, audio, clock, tiep_tuc):
                 scene = Chapter(RW, RH)
                 if snap:
                     scene.restore(snap)
-            pygame.event.set_grab(False)
-            pygame.mouse.set_visible(True)
-            if man_huong_dan(screen, ui, clock, kind) == -2:
-                return 'thoat'
+            # (khong con bang huong dan: huong dan nam trong game, tren manh giay vang)
             pygame.event.set_grab(True)
             pygame.mouse.set_visible(False)
             r = run(scene, screen, ui, audio, clock, chapter=(kind != 'intro'))
