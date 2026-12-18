@@ -8,12 +8,6 @@
   Chay:      python sinhnhat18.py
   Cua so:    python sinhnhat18.py --window
   Can cai:   pip install numpy pygame-ce
-  BAN NAY CHOI DAY DU TU DAU (VAO_THANG = None).
-  Muon nhay thang vao mot chuong de thu: sua dong  VAO_THANG  ngay duoi day,
-  hoac chay kem co o dong lenh:
-    --ch1  vuc & can nha      --ch2  nghia trang       --ch3  den Chua Te
-    --ch4  con pet            --ch5  ban tay phia sau  --full choi tu dau
-    --ch5g cho Chua Quy hien ra         --ch5d vao thang man danh
 
   DONG GOI THANH .EXE (tren may Windows):
       pip install pygame numpy pyinstaller
@@ -26,7 +20,7 @@
     chuot nhin          SHIFT: di ron ren        E tuong tac
     F den pin           G thay pin               chuot trai: ban
     R nap dan           Q doi do tay trai        C dao hai tay
-    lan chuot doi do    1..4 chon o do           B mo ba lo
+    lan chuot doi do    1..8 chon o do           B mo ba lo
     F11 toan man hinh   ESC tam dung
 
   File nay gom 11 phan, cuon xuong theo cac dong ===== de tim.
@@ -48,22 +42,6 @@ except ImportError:
     sys.exit(1)
 
 
-# =============================================================================
-#  CHAY THANG VAO MOT CHUONG   <<<  SUA DUNG MOT DONG NAY
-# =============================================================================
-#   None   = choi day du tu dau (dang dat san):
-#   'ch5'  = vao thang ban tay tu phia sau
-#            mo dau -> ch1 Vuc -> ch2 Nghia trang -> ch3 Den -> ch4 Con pet
-#            -> ch5 Ban tay tu phia sau
-#   'ch4'  = vao thang con pet cua Chua Quy
-#   'ch3'  = vao thang den cua Chua Te
-#   'ch2'  = vao thang nghia trang
-#   'ch1'  = vao thang cai vuc roi can nha
-#
-# Vao thang ch2/ch3 thi co san den pin, sung, dan va mot vien pin du phong;
-# vao thang ch4 thi bat dau o tien phong, bo xuong dua sung phu phep.
-# Dong lenh lan at dong nay:  --ch5 / --ch4 / --ch3 / --ch2 / --ch1 / --full
-VAO_THANG = None
 
 
 
@@ -2485,7 +2463,19 @@ def make_bank2(rng=None):
     x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.minimum(1, t / .2)
     b['warp'] = x
 
-    target = dict(land=.7, fall=.35, die=.95, pickup=.45, locked=.5, safe=.6,
+    n = _n(1.0)                                                      # coi bao dong ket sat
+    t = np.linspace(0, 1.0, n, dtype=np.float32)
+    f = 760 + 520 * (0.5 - 0.5 * np.cos(2 * np.pi * t))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = np.sign(np.sin(ph)) * .55 + np.sin(ph * 2.01) * .25
+    b['coi'] = _lp(x.astype(np.float32), 2) * _env(n, .01, .05, 1.0)
+
+    n = _n(.16)                                                      # tach: chot ket bat
+    t = np.linspace(0, .16, n, dtype=np.float32)
+    x = np.sin(2 * np.pi * 2300 * t) * np.exp(-t * 60) + rng.normal(0, 1, n) * np.exp(-t * 90) * .6
+    b['tach'] = x.astype(np.float32)
+
+    target = dict(land=.7, fall=.35, die=.95, pickup=.45, locked=.5, safe=.6, coi=.95, tach=.9,
                   shot=1.0, glass=.7, growl=.75, gate=.5, warp=.8,
                   nap_ra=.42, nap_vao=.52, nap_len=.40)
     for k, v in b.items():
@@ -3331,6 +3321,7 @@ class Chapter:
         self.eye = EYE_STAND
         self.yaw, self.pitch = 0.0, -0.25
         self.xac, self.cui, self.khoa_xac, self.rung_cam = None, 0.0, False, 0.0
+        self.bao_dong, self.canh_bao_t = 0.0, 0.0
         self.bob = 0.0
         self.step_t = 0.0
         self.stand_k = 0.0
@@ -3423,6 +3414,8 @@ class Chapter:
         self._all_items = list(d['items'])
         self.safe_door = d['safe_door']
         self.den_ngu = d['den_ngu']
+        self.den_bao = Light((d['safe_pt'][0] + .5, 1.2, d['safe_pt'][2] + .6), (255, 30, 24), 0.0, 6.5)
+        self.bao_dong, self.bao_coi, self.canh_bao_t = 0.0, 0.0, 0.0
 
         # --- tay nguoi choi (dung he toa do camera)
         vm = build_viewmodel()
@@ -4109,6 +4102,10 @@ class Chapter:
     # ------------------------------------------------------------ can nha
     def house_tick(self, dt, inp):
         self.nem_tick(dt)
+        self.bao_dong_tick(dt)
+        if not self.khoa_xac:              # ngoi xuong truoc ket, buong ra thi dung day
+            muc = .40 if (self.zoom and self.zoom['kind'] == 'ket') else 0.0
+            self.cui += _clamp(muc - self.cui, -dt / .35, dt / .5)
         if self.zoom:                      # dang cam o khoa / ket: phim chi dung cho no
             self.zoom_tick(dt, inp)
             inp = {}
@@ -5055,6 +5052,57 @@ class Chapter:
         if inp.get('jump') or inp.get('rmb'):            # Space / chuot phai: buong ra
             self.zoom = None
             return
+        # ---- chuot: bam mot cai = mot nac, giu chuot thi tu xoay tiep
+        cx_, cy_ = inp.get('chuot', (9, 9))
+        bam = bool(inp.get('shoot'))
+        giu = bool(inp.get('hold_click'))
+        if bam:
+            z['giu_t'] = -.35                             # giu lau hon 0.35 s moi tu lap
+        elif giu:
+            z['giu_t'] = z.get('giu_t', 0.0) + dt
+        lap = (not bam) and giu and z.get('giu_t', 0.0) >= 0
+        if lap:
+            z['giu_t'] -= .16
+        nhan = bam or lap
+        chot = bool(inp.get('interact'))
+        if z['kind'] == 'khoa_so':
+            n = len(z['so'])
+            trung = False
+            for i in range(n):
+                x0, y0, w0, h0 = zk_banh(i, n)
+                if x0 <= cx_ <= x0 + w0 and y0 - .02 <= cy_ <= y0 + h0 + .02:
+                    trung = True
+                    if nhan:
+                        z['sel'] = i
+                        if cy_ < y0 + h0 / 2:
+                            len_ = True
+                        else:
+                            xuong = True
+            cang = abs(cx_) < ZK['r_cang'] + .04 and -ZK['bh'] / 2 - .20 < cy_ < -ZK['bh'] / 2
+            if bam and cang:
+                chot = True
+            elif bam and not trung and not (abs(cx_) < ZK['bw'] / 2 + .02 and
+                                            abs(cy_) < ZK['bh'] / 2 + .02):
+                self.zoom = None                          # bam ra ngoai: buong
+                return
+        else:
+            ddx, ddy = cx_ - ZT['dx'], cy_
+            d_num = math.hypot(ddx, ddy)
+            d_lo = math.hypot(cx_ - ZT['kx'], cy_)
+            if bam and d_lo < ZT['kr'] + .02:
+                chot = True                               # bam lo khoa = cam chia
+            elif d_num < ZT['R'] * .42:
+                if bam:
+                    chot = True                           # bam giua num = chot so
+            elif d_num < ZT['R'] + .03:
+                if nhan:
+                    if ddx > 0:
+                        phai = True
+                    else:
+                        trai = True
+            elif bam and (abs(cx_) > ZT['sz'] / 2 or abs(cy_) > ZT['sz'] / 2):
+                self.zoom = None
+                return
         if z['kind'] == 'khoa_so':
             if trai:
                 z['sel'] = (z['sel'] - 1) % len(z['so'])
@@ -5063,7 +5111,7 @@ class Chapter:
             if len_ or xuong:
                 z['so'][z['sel']] = (z['so'][z['sel']] + (1 if len_ else -1)) % 10
                 self.events.append(('switch', .35))
-            if inp.get('interact') or inp.get('shoot'):
+            if chot:
                 if "".join(map(str, z['so'])) == MA_CUA:
                     z['ok'] = 0.0
                     self.events.append('safe')
@@ -5075,7 +5123,7 @@ class Chapter:
             if z['chia'] < 1.0:                           # chua cam chia
                 if z['chia'] > 0:
                     z['chia'] = min(1.0, z['chia'] + dt / .9)
-                elif inp.get('interact') or inp.get('shoot'):
+                elif chot:
                     if self.co('khoa_ket'):
                         z['chia'] = .001
                         self.events.append('switch')
@@ -5093,7 +5141,7 @@ class Chapter:
             muc = -z['quay'] * 2 * math.pi / 10
             d = (muc - z['goc'] + math.pi) % (2 * math.pi) - math.pi
             z['goc'] += d * min(1.0, dt * 14)
-            if inp.get('interact') or inp.get('shoot'):
+            if chot:
                 z['nhap'].append(z['quay'])
                 self.events.append(('locked', .5))
                 so = [int(c) for c in CODE.split()]
@@ -5102,10 +5150,35 @@ class Chapter:
                         z['ok'] = 0.0
                         self.events.append('safe')
                     else:
-                        z['nhap'] = []
-                        z['rung'] = 1.0
-                        self.events.append('locked')
-                        self.noise(5.0)
+                        self.bao_dong_ket()
+
+    def bao_dong_ket(self):
+        """Nhap sai ma ket: tach mot cai, dung bat day, ket hu inh oi va nhay
+        den do. Thang mu nghe thay la lao toi cho cai ket."""
+        self.zoom = None
+        self.events.append('tach')
+        self.bao_dong = BAO_DONG_LAU
+        self.bao_coi = 0.0
+        self.canh_bao_t = 2.8
+        self.rung_cam = max(self.rung_cam, .02)
+        if self.mon and self.mon.state == 'sleep':
+            self.mon.state = 'wander'
+
+    def bao_dong_tick(self, dt):
+        if self.canh_bao_t > 0:
+            self.canh_bao_t -= dt
+        if self.bao_dong <= 0:
+            self.den_bao.intensity = 0.0
+            return
+        self.bao_dong -= dt
+        self.bao_coi -= dt
+        if self.bao_coi <= 0:
+            self.bao_coi = 1.0
+            self.events.append(('coi', 1.0))
+            if self.mon and self.mon.state not in ('sleep', 'dead'):
+                self.mon.hear((self.safe_pt[0], self.safe_pt[2]), 99.0)
+        self.den_bao.intensity = 3.2 if (self.bao_dong * 5) % 1.0 < .5 else 0.0
+        self.rung_cam = max(0.0, self.rung_cam - dt * .05)
 
     def xong_zoom(self):
         z, self.zoom = self.zoom, None
@@ -5218,6 +5291,8 @@ class Chapter:
                 lights = [self.moon, self.torch]
             if self.den_dat is not None:             # den pin cong nem ra, dang nam duoi san
                 lights = lights + [self.den_dat]
+            if self.bao_dong > 0:
+                lights = lights + [self.den_bao]
             lights = lights + [l for l in self.den_ngu
                                if (l.pos[0] - eye[0]) ** 2 + (l.pos[2] - eye[2]) ** 2 < 100]
             amb, fog = (11, 11, 15), (0.095, (5, 5, 8))
@@ -5278,6 +5353,8 @@ class Chapter:
                 out.append(('giay', (self.doc_k, gi, self.holding(gi))))
             if self.zoom:
                 out.append(('zoom', self.zoom))
+            if self.canh_bao_t > 0:
+                out.append(('canh_bao', self.canh_bao_t))
             if self.doc_k < .5 and not self.zoom:
                 out.append(('cross', bool(self.gun_hand())))
             if not self.zoom:
@@ -14922,34 +14999,6 @@ class Chapter5:
 
 
 # Do dac cho san khi vao thang giua game (choi day du thi tu kiem duoc)
-DO_CHO_SAN = dict(torch=True, batt=1, gun=True, ammo=15, box=1, torch_batt=150.0)
-# Nhay thang vao chuong 5 thi cho du do: pin day, thanh gia va cuon giay con
-# nguyen (hai mon do la thu Chua Quy se bien thanh sung sot va kiem).
-DO_CH5 = dict(DO_CHO_SAN, batt=3, torch_batt=210.0, sung_phep=True, khoa=True,
-              thanh=True, cuon=True)
-MOC_VAO = {
-    'ch1': {'stage': 'chasm'},
-    'ch2': {'stage': 'graveyard', 'inv': dict(DO_CHO_SAN)},
-    'ch3': {'stage': 'temple', 'inv': dict(DO_CHO_SAN)},
-    'ch4': {'stage': 'pet', 'inv': dict(DO_CHO_SAN)},
-    'ch5': {'stage': 'quy', 'inv': dict(DO_CH5)},
-    'ch5g': {'stage': 'quy', 'vao': 'gap', 'inv': dict(DO_CH5)},
-    'ch5d': {'stage': 'quy', 'vao': 'danh', 'inv': dict(DO_CH5)},
-}
-
-# Bang chon cho vao game, dung de test. Lam xong het thi xoa muc
-# "Chon cho bat dau" trong menu va ca bang nay di.
-MOC_TEN = [
-    ("Mở đầu — đêm sinh nhật", None),
-    ("Chương 1 — cái vực và căn nhà", 'ch1'),
-    ("Chương 2 — nghĩa trang", 'ch2'),
-    ("Chương 3 — ngôi đền", 'ch3'),
-    ("Chương 4 — con pet", 'ch4'),
-    ("Chương 5 — con đường đỏ", 'ch5'),
-    ("Chương 5 — lúc Chúa Quỷ hiện ra", 'ch5g'),
-    ("Chương 5 — vào thẳng màn đánh", 'ch5d'),
-]
-
 RW, RH = 448, 252
 WIN = (1120, 630)
 if getattr(sys, 'frozen', False):
@@ -15046,6 +15095,20 @@ GIAY_DOC = {
     'ma_ket': [CODE, "két sắt"],
 }
 MON_WAKE = 30.0
+# Hinh hoc o khoa / ket khi phong to: don vi = chieu cao man hinh, goc toa do
+# o tam (W/2, 0.47H). UI ve theo day, chuot bam cung tinh theo day.
+ZK = dict(bw=.40, bh=.32, ww=.085, wh=.17, gap=.022, r_cang=.12)
+ZT = dict(sz=.66, dx=-.0528, R=.17, kx=.198, kr=.05)
+
+
+def zk_banh(i, n):
+    """(x trai, y tren, rong, cao) cua banh so thu i trong o khoa."""
+    tong = n * ZK['ww'] + (n - 1) * ZK['gap']
+    return (-tong / 2 + i * (ZK['ww'] + ZK['gap']), -ZK['wh'] / 2 + ZK['bh'] * .06,
+            ZK['ww'], ZK['wh'])
+
+
+BAO_DONG_LAU = 9.0         # ket hu bao lau khi nhap sai ma
 GAN_QUAI_LAN_DAU = 5.5     # quai lai gan hon chung nay (m) lan dau thi nhan vat noi          # dung bang so giay cai cong noi o tren
 SCARE_L = (0.30, -0.20, 1.30, 3.2)   # den roi vao mat no luc hu: (truoc, cao, do sang, tam)
 
@@ -15461,12 +15524,11 @@ class UI:
         cy = int(H * .47)
         U = H * sc
         if z['kind'] == 'khoa_so':
-            nhac = "A D: chọn bánh số  ·  W S / lăn chuột: đổi số  ·  E: mở  ·  Space: buông ra"
             mo = min(1.0, max(0.0, z['ok']) * 3)
-            bw, bh = int(U * .40), int(U * .32)
+            bw, bh = int(U * ZK['bw']), int(U * ZK['bh'])
             # cang khoa (bat len khi dung ma)
             ky = int(cy - bh * .5 - U * .07 * mo)
-            r = int(U * .12)
+            r = int(U * ZK['r_cang'])
             for d in range(int(U * .045)):
                 pygame.draw.arc(s, (150 + d, 150 + d, 158 + d),
                                 (cx - r - d // 2, ky - r - d // 2, 2 * r + d, 2 * r + d),
@@ -15481,10 +15543,14 @@ class UI:
             pygame.draw.rect(s, (226, 192, 100), (body.x + 8, body.y + 6, bw - 16,
                                                   int(bh * .16)), border_radius=8)
             n = len(z['so'])
-            ww, wh = int(U * .085), int(U * .17)
             for i in range(n):
-                x = cx - (n * ww + (n - 1) * 14) // 2 + i * (ww + 14)
-                y = cy - wh // 2 + int(bh * .06)
+                fx, fy, fw, fh = zk_banh(i, n)
+                x, y = cx + int(fx * U), cy + int(fy * U)
+                ww, wh = int(fw * U), int(fh * U)
+                for sg in (-1, 1):                        # tam giac nho tren / duoi banh
+                    ty = y - 8 if sg < 0 else y + wh + 8
+                    pygame.draw.polygon(s, (120, 92, 34), [(x + ww // 2, ty + sg * 7),
+                                                           (x + ww // 2 - 8, ty), (x + ww // 2 + 8, ty)])
                 pygame.draw.rect(s, (26, 20, 14), (x, y, ww, wh), border_radius=6)
                 v = z['so'][i]
                 for dv, fz, col in ((-1, .55, (110, 100, 86)), (1, .55, (110, 100, 86)),
@@ -15500,10 +15566,8 @@ class UI:
                                      border_radius=8)
         else:
             chua_cam = z['chia'] < 1.0
-            nhac = ("E: cắm chìa  ·  Space: buông ra" if chua_cam else
-                    "A D / lăn chuột: xoay núm  ·  E: chốt số  ·  Space: buông ra")
             mo = min(1.0, max(0.0, z['ok']) * 1.6)
-            sz = int(U * .66)
+            sz = int(U * ZT['sz'])
             cua = pygame.Rect(cx - sz // 2, cy - sz // 2, sz, sz)
             pygame.draw.rect(s, (14, 14, 16), cua.inflate(16, 16))              # long ket
             rong = int(sz * (1 - .85 * mo))                                      # canh cua mo ra
@@ -15516,10 +15580,15 @@ class UI:
                     pygame.draw.circle(s, (130, 134, 142),
                                        (int(cua.x + sz * ox), int(cua.y + sz * oy)), int(U * .012))
                 # num xoay
-                dx, dy, R = cx - int(sz * .08), cy, int(U * .17)
+                dx, dy, R = cx + int(ZT['dx'] * U), cy, int(U * ZT['R'])
+                for sg in (-1, 1):                        # mui ten cong hai ben num
+                    ax = dx + sg * (R + int(U * .045))
+                    pygame.draw.polygon(s, (150, 154, 164), [(ax + sg * 9, dy), (ax, dy - 9),
+                                                             (ax, dy + 9)])
                 pygame.draw.circle(s, (30, 30, 34), (dx, dy), R + int(U * .02))
                 pygame.draw.circle(s, (150, 152, 160), (dx, dy), R)
-                pygame.draw.circle(s, (120, 122, 130), (dx, dy), int(R * .45))
+                pygame.draw.circle(s, (100, 102, 110), (dx, dy), int(R * .45))     # nut chot
+                pygame.draw.circle(s, (138, 140, 150), (dx, dy - 2), int(R * .40))
                 for so in range(10):
                     a = z['goc'] + so * 2 * math.pi / 10 - math.pi / 2
                     tx, ty = dx + math.cos(a) * R * .74, dy + math.sin(a) * R * .74
@@ -15539,9 +15608,9 @@ class UI:
                     if i < len(z['nhap']):
                         pygame.draw.circle(s, (120, 230, 140), (bx + 11, by + 11), 6)
                 # lo khoa + chia khoa
-                kx, ky = cx + int(sz * .30), cy
-                pygame.draw.circle(s, (34, 34, 38), (kx, ky), int(U * .05))
-                pygame.draw.circle(s, (150, 130, 70), (kx, ky), int(U * .05), 3)
+                kx, ky = cx + int(ZT['kx'] * U), cy
+                pygame.draw.circle(s, (34, 34, 38), (kx, ky), int(U * ZT['kr']))
+                pygame.draw.circle(s, (150, 130, 70), (kx, ky), int(U * ZT['kr']), 3)
                 pygame.draw.rect(s, (6, 6, 8), (kx - 3, ky - int(U * .025), 6, int(U * .05)))
                 if z['chia'] > 0:
                     k1 = min(1.0, z['chia'] / .55)
@@ -15564,7 +15633,6 @@ class UI:
                                                    int(U * .035), int(U * .20)), border_radius=6)
             if z['bao'] and z['rung'] > 0:
                 text_out(s, self.f_sub, z['bao'], (230, 200, 150), W // 2, int(H * .10))
-        text_out(s, self.f_small, nhac, (190, 186, 176), W // 2, int(H * .90))
 
     def ve_thanh_do(self, s, slots, hand):
         """Thanh do gon kieu Minecraft: chi co o so + icon. O dang cam tay
@@ -15639,6 +15707,10 @@ class UI:
                 self.ve_thanh_do(s, val[0], val[1])
             elif kind == 'zoom':
                 self.ve_zoom(s, val)
+            elif kind == 'canh_bao':               # TRON DI! nhay do
+                if int(val * 7) % 2 == 0:
+                    text_out(s, self.f_msg, "TRỐN ĐI!", (220, 24, 20),
+                             W // 2 + random.randint(-3, 3), int(H * .36), shadow=(40, 0, 0))
             elif kind == 'title':
                 text_out(s, self.f_big, val, (226, 222, 214), W // 2, int(H * .40))
             elif kind == 'msg_mau':
@@ -15943,6 +16015,7 @@ def run(scene, screen, ui, audio, clock, chapter=False):
     """Chay mot canh. Tra ve 'xong' | 'menu' | 'thoat'."""
     W, H = screen.get_size()
     last_w, sprint = -9.0, False
+    con_tro = False
     pygame.mouse.get_rel()
     first = True
     da_luu_nha = False
@@ -16074,7 +16147,20 @@ def run(scene, screen, ui, audio, clock, chapter=False):
         rw, rh, _ = DO_NET[net_now]
         if (scene.R.w, scene.R.h) != (rw, rh):
             scene.R = Renderer(rw, rh, scene.R.fov)
+        # dang cam o khoa / ket: hien con tro chuot de bam vao no
+        zm = bool(getattr(scene, 'zoom', None))
+        if zm != con_tro or (zm and not pygame.mouse.get_visible()):
+            con_tro = zm
+            pygame.event.set_grab(not zm)
+            pygame.mouse.set_visible(zm)
+            if zm:
+                pygame.mouse.set_pos((W // 2, int(H * .62)))
+            pygame.mouse.get_rel()
+            rel = (0, 0)
+        cmx, cmy = pygame.mouse.get_pos()
+        chuot = ((cmx - W / 2) / H, (cmy - H * .47) / H)
         scene.update(dt, {'move': (mx, mz), 'look': rel, 'interact': interact,
+                          'chuot': chuot,
                           'jump': jump, 'crouch': crouch, 'sprint': sprint,
                           'shoot': shoot, 'click': shoot, 'torch': torch,
                           'battery': battery, 'scroll': scroll, 'slot': slot,
@@ -16216,22 +16302,6 @@ def main():
     audio = Audio(pygame)
     audio.set_master(OPT['volume'])
 
-    vao = VAO_THANG
-    for co, k in (("--skip", 'ch1'), ("--ch1", 'ch1'), ("--ch2", 'ch2'),
-                  ("--ch3", 'ch3'), ("--ch4", 'ch4'), ("--ch5", 'ch5'),
-                  ("--ch5g", 'ch5g'), ("--ch5d", 'ch5d')):
-        if co in sys.argv:
-            vao = k
-    if "--full" in sys.argv:
-        vao = None
-    if vao in MOC_VAO:
-        pygame.event.set_grab(True)
-        pygame.mouse.set_visible(False)
-        choi(screen, ui, audio, clock, dict(MOC_VAO[vao]))
-        audio.stop()
-        pygame.quit()
-        return
-
     nen_menu = None
     try:
         _c = Chapter(RW, RH)
@@ -16251,28 +16321,17 @@ def main():
         pygame.event.set_grab(False)
         pygame.mouse.set_visible(True)
         muc = [("Tiếp tục", co_ban_luu()), ("Chơi mới", True),
-               ("Chọn chỗ bắt đầu", True), ("Cài đặt", True), ("Thoát", True)]
+               ("Cài đặt", True), ("Thoát", True)]
         ch = menu_loop(screen, ui, clock, "SINH NHẬT THỨ 18",
                        muc, phu="một đêm sinh nhật không ai chúc mừng",
                        cho_thoat=False, bg=nen_menu, tac_gia=True)
-        if ch in (-2, 4):
+        if ch in (-2, 3):
             break
-        if ch == 3:
+        if ch == 2:
             if man_cai_dat(screen, ui, clock, audio, bg=nen_menu) == -2:
                 break
             continue
-        if ch == 2:                      # bang chon chuong - de test
-            c2 = menu_loop(screen, ui, clock, "BẮT ĐẦU TỪ ĐÂU",
-                           [(t, True) for t, _ in MOC_TEN] + [("Quay lại", True)],
-                           phu="chọn xong là vào chơi luôn",
-                           cho_thoat=True, bg=nen_menu)
-            if c2 == -2:
-                break
-            if c2 < 0 or c2 >= len(MOC_TEN):
-                continue
-            key = MOC_TEN[c2][1]
-            snap = None if key is None else dict(MOC_VAO[key])
-        elif ch == 0:
+        if ch == 0:
             snap = doc_file().get('save') or {'stage': 'chasm'}
         else:
             d = doc_file()
