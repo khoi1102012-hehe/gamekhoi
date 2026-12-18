@@ -8574,45 +8574,12 @@ class DnLord:
 DN_QUY_SPD = 2.00             # m/giay khi khong ai nhin (nguoi di bo 2.6, chay 4.2) - da chay thu can bang
 DN_QUY_SPD_XA = 3.40          # con xa hon DN_QUY_XA thi no luot nhanh hon
 DN_QUY_XA = 15.0
-DN_QUY_BAT = 1.15             # sat lung hon chung nay ma khong nhin -> bi be co
-DN_QUY_H = 2.75               # cao bao nhieu (de tan tu dau xuong chan)
+DN_QUY_BAT = 1.40             # sat lung hon chung nay ma khong nhin -> bi be co
+DN_QUY_H = 4.50               # cao bao nhieu (de tan tu dau xuong chan) - van la con Chua Te cu
 DN_NHIN_COS = 0.80            # nhin lech it hon ~37 do so voi tam man hinh la "dang nhin"
 DN_NHIN_DU = 1.5              # bi nhin chang chang lau hon chung nay thi luc quay di no chun lai,
 DN_QUY_LUI = 2.6              # lui vao bong toi voi toc do nay
 DN_LUI_LAU = 1.6              # trong chung nay giay, roi moi tien len lai
-
-
-def dn_quy_than(tay_len=False):
-    """Than con quai: cao gay, da xam tai, khong mat, cai mieng doc toac
-    day rang. Mat truoc huong +Z. tay_len: hai tay gio thang ve phia truoc."""
-    m = Mesh()
-    DA, DA_T, MIENG, RANG = (150, 146, 140), (100, 96, 94), (22, 4, 6), (222, 214, 196)
-    for sx in (-1, 1):                                     # chan dai, gay
-        m.box((sx * .15, .62, 0), (.15, 1.24, .15), DA_T)
-        m.box((sx * .15, .05, .06), (.17, .10, .30), DA_T)
-    m.box((0, 1.30, 0), (.44, .24, .26), DA_T)             # hong
-    m.box((0, 1.78, 0), (.52, .78, .30), DA)               # nguc
-    for k in range(4):                                     # xuong suon lo ra
-        m.box((0, 1.56 + k * .14, .155), (.44, .035, .02), DA_T)
-    m.box((0, 2.24, .05), (.11, .24, .11), DA)             # co, chui ra truoc
-    m.box((0, 2.50, .08), (.36, .44, .36), DA)             # dau tron nhan, khong mat
-    m.box((0, 2.47, .262), (.13, .34, .02), MIENG)         # mieng doc toac
-    for k in range(6):
-        y = 2.33 + k * .055
-        for sx in (-1, 1):
-            m.box((sx * .055, y, .272), (.035, .03, .02), RANG)
-    for sx in (-1, 1):                                     # hai hoc mat lom, toi den
-        m.box((sx * .09, 2.62, .262), (.06, .04, .02), (40, 36, 36))
-    for sx in (-1, 1):                                     # tay dai
-        if tay_len:
-            m.box((sx * .32, 2.02, .55), (.11, .11, 1.05), DA)
-            for c in (-1, 0, 1):
-                m.box((sx * .32 + c * .035, 2.02, 1.14), (.025, .025, .16), RANG)
-        else:
-            m.box((sx * .34, 1.42, 0), (.11, 1.26, .11), DA)
-            for c in (-1, 0, 1):
-                m.box((sx * .34 + c * .035, .74, .03), (.025, .18, .025), RANG)
-    return m
 
 
 class DnQuyHon:
@@ -8621,13 +8588,13 @@ class DnQuyHon:
 
     def __init__(self, nav, home):
         self.nav = nav
-        self.than = Node(dn_quy_than())
-        self.than2 = Node(dn_quy_than(True))
-        self.than2.visible = False
-        self.shadow = Node(dn_lord_shadow())
-        self.nodes = [self.than, self.than2, self.shadow]
-        self.body = self.than                # ten cu, cho code khac dung
-        self.head = Node(Mesh())
+        # ngoai hinh giu nguyen con Chua Te cu (than to, chum mat do, xuc tu)
+        self.ve = DnLord(nav, home)
+        self.ve.state = 'hunt'               # khong ngoi tren ngai: dung han
+        self.nodes = self.ve.nodes
+        self.body = self.ve.body
+        self.head = self.ve.head
+        self.shadow = self.ve.shadow
         self.home = (float(home[0]), float(home[1]))
         self.pos = np.array([home[0], 0.0, home[1]], np.float32)
         self.yaw = 0.0
@@ -8675,7 +8642,6 @@ class DnQuyHon:
         self.sync()
 
     def update(self, dt, player_xz, bi_nhin, ev):
-        self.sway += dt
         self.dang_di = False
         if self.state != 'san':
             self.sync()
@@ -8683,13 +8649,11 @@ class DnQuyHon:
         if self.so_t > 0:
             self.so_t -= dt
             return
-        if bi_nhin:                          # dang bi nhin: dung im nhu da
+        if bi_nhin:                          # dang bi nhin: dung im nhu tuong, xuc tu cung dung
             self.nhin_lien += dt
-            if self.da_di > 1.2:             # vua lui toi mot doan: doi tu the cho rung minh
-                self.da_di = 0.0
-                hai = random.random() < .5
-                self.than.visible, self.than2.visible = not hai, hai
+            self.ve.moving = False
             return
+        self.sway += dt
         d_pl = self.dist_to(player_xz)
         # bi nhin thang mat du lau (no ghet bi nhin thay): quay di thi no chun lai, lui vao bong toi
         if self.nhin_lien >= DN_NHIN_DU:
@@ -8743,11 +8707,16 @@ class DnQuyHon:
             nd.visible = False
 
     def sync(self):
-        for nd in (self.than, self.than2):
-            nd.pos[:] = self.pos
-            nd.yaw = self.yaw
-        self.shadow.pos[:] = (self.pos[0], .02, self.pos[2])
-        self.head.pos = self.pos + np.array([0, 2.5, 0], np.float32)
+        v = self.ve
+        v.pos[:] = self.pos
+        v.yaw = self.yaw
+        v.moving = self.dang_di
+        if self.dang_di:
+            v.walk += .034 * 5.4
+        v.sway = self.sway
+        v.mad = 0.0
+        v.lean = -.13 if self.dang_di else 0.0
+        v.sync()
 
 
 # =============================================================================
@@ -9464,7 +9433,7 @@ class Chapter3:
             return
         # dan bua len con quai: phai dung sat va nhin thang vao no
         if (self.inv['bua'] and self.lord.state == 'san'
-                and self.lord.dist_to((px, pz)) < 2.2 and self.nhin_quy()):
+                and self.lord.dist_to((px, pz)) < 3.0 and self.nhin_quy()):
             self.prompt = "[E]  Dán lá bùa"
             if pressed:
                 self.dan_bua()
@@ -9729,7 +9698,7 @@ class Chapter3:
         L = self.lord
         eye = self.eye_pos()
         f = self.forward()
-        for h in (2.5, 1.5, .6):                                    # dau, nguc, chan
+        for h in (3.1, 2.0, .7):                                    # dau, than, chan
             v = np.array([L.pos[0], h, L.pos[2]], np.float32) - eye
             d = float(np.linalg.norm(v))
             if d < .01:
@@ -9771,12 +9740,13 @@ class Chapter3:
         else:
             self.yaw = self.beco_yaw + 2.6
             f = self.forward()
-            gan = 1.45 - .55 * ng_smooth(min(1.0, (t - .4) / .6))   # cui xuong, ap mat vao ngoam
+            gan = 2.3 - .8 * ng_smooth(min(1.0, (t - .4) / .6))     # cui xuong, ap chum mat vao ngoam
             L.pos[0] = self.pos[0] + f[0] * gan
             L.pos[2] = self.pos[2] + f[2] * gan
             L.yaw = math.atan2(self.pos[0] - L.pos[0], self.pos[2] - L.pos[2])
             L.sync()
-            self.pitch += (math.atan2(2.5 - (self.pos[1] + self.eye_h), gan) - self.pitch) * .35
+            hy = float(L.head.pos[1])
+            self.pitch += (math.atan2(hy - (self.pos[1] + self.eye_h), gan) - self.pitch) * .35
             self.red = max(self.red, .25 * min(1.0, (t - .4) / .5))
             if t > .45 and not getattr(self, '_beco_ru', False):
                 self._beco_ru = True
@@ -9798,7 +9768,7 @@ class Chapter3:
         L.state = 'tan'
         R = rot_y(L.yaw)
         self.bua_nd.visible = True
-        self.bua_nd.pos[:] = L.pos + R @ np.array([0, 2.5, .27], np.float32)
+        self.bua_nd.pos[:] = L.head.pos + R @ np.array([0, .05, .50], np.float32)
         self.bua_nd.yaw = L.yaw
         self.sfx.play('holy', 1.0)
         self.flash = .5
@@ -9812,16 +9782,16 @@ class Chapter3:
         # lui lai vai buoc cho thay ca than no tan dan tu dau xuong
         dx, dz = float(self.pos[0] - L.pos[0]), float(self.pos[2] - L.pos[2])
         dd = math.hypot(dx, dz) or 1.0
-        if dd < 3.6:
-            lui = min(3.6 - dd, dt * 1.6)
+        if dd < 5.2:
+            lui = min(5.2 - dd, dt * 1.8)
             nx_, nz_ = self.pos[0] + dx / dd * lui, self.pos[2] + dz / dd * lui
             if not self.W.blocked(nx_, nz_, self.pos[1]):
                 self.pos[0], self.pos[2] = nx_, nz_
-        self.ngoanh((L.pos[0], 1.45, L.pos[2]), dt, 2.2)
+        self.ngoanh((L.pos[0], 2.2, L.pos[2]), dt, 2.2)
         cat = DN_QUY_H * (1.0 - ng_smooth(min(1.0, max(0.0, t - .8) / 5.4)))
-        for nd in (L.than, L.than2):
+        for nd in L.nodes:
             nd.cat_y = cat
-        if cat < 2.35:
+        if cat < float(self.bua_nd.pos[1]) - .1:
             self.bua_nd.visible = False
         for i, nd in enumerate(self.khoi):                     # khoi boc len tu duong cat
             if t < .8 or t > 7.4:
@@ -9830,10 +9800,10 @@ class Chapter3:
             nd.visible = True
             a = i * 2.399 + self.total * .6
             bay = ((self.total * .5 + i * .13) % 1.0)
-            nd.pos[:] = (L.pos[0] + math.cos(a) * (.25 + .35 * bay),
-                         cat + bay * 1.2,
-                         L.pos[2] + math.sin(a) * (.25 + .35 * bay))
-            nd.Rm = rot_y(self.yaw) * ((.5 + .6 * bay) * (1.0 - bay * .7))
+            nd.pos[:] = (L.pos[0] + math.cos(a) * (.5 + .7 * bay),
+                         cat + bay * 1.6,
+                         L.pos[2] + math.sin(a) * (.5 + .7 * bay))
+            nd.Rm = rot_y(self.yaw) * ((.8 + .9 * bay) * (1.0 - bay * .7))
         if t > 1.6 and not getattr(self, '_tan_noi', False):
             self._tan_noi = True
             self.say("Con quái", "Cảm ơn… đã giải thoát tôi.", 4.2)
@@ -10376,10 +10346,8 @@ class Chapter3:
             out.append(self.flash_gun)
         if self.lord.body.visible and not self.lord_chet and self.lord.state != 'ngu' \
                 and self.zone == 'den':
-            # mot quang do mo quanh dau no: toi den may cung con thay bong no
-            self.eye_light.pos[:] = self.lord.head.pos + np.array([0, .3, 0], np.float32)
-            self.eye_light.intensity = .55 + .08 * math.sin(self.total * 3.1)
-            self.eye_light.radius = 3.2
+            self.eye_light.pos[:] = self.lord.head.pos
+            self.eye_light.intensity = 1.0 + .22 * math.sin(self.total * 4.2)
             out.append(self.eye_light)
         if self.bua_light.intensity > .01:
             out.append(self.bua_light)
@@ -16203,14 +16171,18 @@ def ve_to_giay_hinh(w, h, font):
         pygame.draw.line(S, MUC, (cx, cy - s * .58), (cx - huong * s * .25, cy - s * .30), lw)
 
     def quai(cx, cy, s):
-        """Bong con quai: cao gay, tay dai, mieng doc toac."""
-        pts = [(cx - s * .16, cy + s * .3), (cx - s * .2, cy - s * .7), (cx - s * .13, cy - s * 1.15),
-               (cx + s * .13, cy - s * 1.15), (cx + s * .2, cy - s * .7), (cx + s * .16, cy + s * .3)]
+        """Bong con quai trong den: than to, chum mat do, xuc tu."""
+        pts = [(cx - s * .30, cy + s * .3), (cx - s * .34, cy - s * .55), (cx - s * .2, cy - s * 1.05),
+               (cx + s * .2, cy - s * 1.05), (cx + s * .34, cy - s * .55), (cx + s * .30, cy + s * .3)]
         pygame.draw.polygon(S, (60, 40, 30), pts)
-        pygame.draw.line(S, (230, 210, 160), (cx, cy - s * 1.08), (cx, cy - s * .86), lw)
-        for sx in (-1, 1):
-            pygame.draw.line(S, (60, 40, 30), (cx + sx * s * .2, cy - s * .66),
-                             (cx + sx * s * .34, cy + s * .05), lw * 2)
+        for k in range(5):                                # chum mat do
+            pygame.draw.circle(S, (170, 20, 16), (int(cx + (k - 2) * s * .07),
+                                                  int(cy - s * (.86 + .05 * (k % 2)))), max(2, lw))
+        pygame.draw.line(S, (230, 210, 160), (cx, cy - s * .74), (cx, cy - s * .58), lw)
+        for sx in (-1, 1):                                # xuc tu
+            pygame.draw.lines(S, (60, 40, 30), False,
+                              [(cx + sx * s * .3, cy - s * .6), (cx + sx * s * .5, cy - s * .35),
+                               (cx + sx * s * .45, cy - s * .05)], lw * 2)
 
     s_ = h * .30
     # ben trai: nhin vao no -> dung

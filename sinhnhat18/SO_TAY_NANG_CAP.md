@@ -38,6 +38,9 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 | Giơ giấy lên đọc | `ve_giay()` trong `class UI`, `ve_to_giay()` |
 | Thanh công cụ (icon) | `_icon_ve()` (vẽ pixel 16×16), `ve_thanh_do()` |
 
+## Nguyên tắc làm việc
+- Chỉ đổi đúng những gì Khôi nói. Không tự đổi ngoại hình, tên, nội dung khác. Muốn đổi thêm thì HỎI trước.
+
 ## Yêu cầu và trạng thái
 
 ### ✅ 1. Đường đỏ lần 1 thành đường thẳng như cây cầu ở lần 2
@@ -129,10 +132,11 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
   4 gian có CỘT QUỶ (cao, sừng, mắt đỏ, nhe răng, tấm bảng phủ bụi); cuối đền là bức tượng lớn, sau tượng là cổng khổng lồ.
 - Vào đền: dưới đất có tờ giấy vàng cũ khoanh vòng máu, không phát sáng (tối thì khó thấy), phải nhìn trúng mới nhặt được.
   Giơ lên xem (E / chuột trái): bên ✓ người nhìn thẳng vào con quái, bên ✗ người quay lưng, con quái áp sát sau lưng.
-- Con quái mới (cao gầy, không mắt, miệng dọc toác đầy răng): ĐANG NHÌN thì đứng im như tượng; quay đi thì nó lướt lại gần
-  (có tiếng lê bước sột soạt khi ở gần). Sát lưng mà không nhìn → camera bị bẻ ngoặt ra sau, nó cúi xuống ngoạm → chết.
+- Con quái: GIỮ NGUYÊN NGOẠI HÌNH CŨ (con Chúa Tể to, chùm mắt đỏ, miệng dọc, xúc tu) — Khôi chỉ đổi cách hoạt động, KHÔNG đổi hình.
+  (Có lúc Claude lỡ tự vẽ con mới, Khôi nhắc nên đã trả lại hình cũ.)
+  ĐANG NHÌN thì đứng im như tượng, cả xúc tu cũng đứng; quay đi thì nó lướt lại gần (có tiếng lê bước khi ở gần).
+  Sát lưng mà không nhìn → camera bị bẻ ngoặt ra sau, nó cúi chùm mắt/miệng xuống ngoạm → chết.
   Lau cột / giơ giấy đọc / đang nói chuyện = tính là KHÔNG nhìn.
-  Mỗi lần dời mắt rồi nhìn lại, nó có thể đã đổi tư thế (tay giơ ra trước).
 - Cân bằng (đã cho máy tự chơi thử): tốc độ 2,0 m/s khi gần, 3,4 m/s khi còn xa >15 m.
   Thêm luật: nhìn chằm chằm vào nó ≥1,5 giây thì lúc quay đi nó chùn lại, lùi vào bóng tối 1,6 giây (hợp truyện: nó ghét bị nhìn thấy).
   → Nhịp chơi được: lau 2–3 giây, quay lại nhìn chằm chằm ~1,5 giây, lau tiếp. Lau tham quá là chết.
