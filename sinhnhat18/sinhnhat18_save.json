@@ -1,1 +1,1 @@
-{"opt": {"volume": 0.8, "scanline": true, "fog": true, "fps": false, "full": false, "net": 2, "tu_giam": true}}
+{"opt": {"volume": 0.8, "scanline": true, "fog": true, "fps": false, "full": false, "net": 2, "tu_giam": true}, "save": {"stage": "pet", "inv": {"torch": true, "batt": 1, "sung_phep": false, "khoa": false, "torch_batt": 150.0}, "deaths": 0}}
