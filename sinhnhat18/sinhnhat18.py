@@ -1142,7 +1142,7 @@ METAL = (104, 106, 112)
 WHITE = (198, 196, 190)
 RUST = (118, 72, 44)
 
-WALL_H = 2.70
+WALL_H = 3.20              # tran tang 1 (truoc 2.70: nhay len la dau xuyen tran)
 DOOR_H = 2.05
 HOUSE = dict(x0=-14.0, x1=-2.0, z0=-8.0, z1=4.0)
 YARD_R = dict(x0=-16.5, x1=8.0, z0=-11.0, z1=7.0)
@@ -1163,8 +1163,8 @@ ROOM_TEN = {'hanhlang': 'Hành lang', 'sanh': 'Sảnh cầu thang',
             'khach': 'Phòng khách', 'bep': 'Bếp', 'tam': 'Phòng tắm',
             'lamviec': 'Phòng làm việc', 'ngu': 'Phòng ngủ', 'san': 'Sân'}
 # ---------------- tang 2 ----------------
-FLOOR2_Y = 2.85            # cao do mat san tang 2
-WALL_H2 = 2.45             # tuong tang 2 cao bao nhieu
+FLOOR2_Y = 3.35            # cao do mat san tang 2
+WALL_H2 = 3.00             # tuong tang 2 cao bao nhieu
 ROOF_Y = FLOOR2_Y + WALL_H2
 # Cau thang nam trong sanh, chay theo huong bac: chan thang o phia nam.
 STAIR = dict(x0=-13.80, x1=-12.10, z_chan=-0.60, z_dinh=3.10, bac=15)
@@ -1471,6 +1471,68 @@ def m_ammo():
     m.box((0, .112, 0), (.205, .012, .135), (62, 54, 36))
     for i in range(4):
         m.box((-.06 + i * .04, .13, 0), (.022, .05, .022), (188, 162, 92), em=.5)
+    return m
+
+
+def add_tranh(m, x, y, z, huong, w, h, kieu):
+    """Treo mot buc tranh len tuong. (x,y,z) = tam tranh sat mat tuong,
+    huong = mat tranh quay ve '+x' '-x' '+z' '-z'. kieu: chan_dung /
+    trang_do / gia_dinh."""
+    def P(u, v, off):
+        if huong == '+z':
+            return (x + u, y + v, z + off)
+        if huong == '-z':
+            return (x - u, y + v, z - off)
+        if huong == '+x':
+            return (x + off, y + v, z - u)
+        return (x - off, y + v, z + u)
+
+    def o(u0, v0, u1, v1, col, off, em=0.0):
+        m.quad(P(u0, v0, off), P(u1, v0, off), P(u1, v1, off), P(u0, v1, off), col, em=em)
+
+    def tron(cu, cv, r, col, off, em=0.0, n=12, ry=None):
+        ry = r if ry is None else ry
+        for i in range(n):
+            a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+            m.tri(P(cu, cv, off), P(cu + r * math.cos(a0), cv + ry * math.sin(a0), off),
+                  P(cu + r * math.cos(a1), cv + ry * math.sin(a1), off), col, em=em)
+
+    hw, hh, b = w / 2, h / 2, .07
+    KHUNG = (62, 40, 22)
+    o(-hw - b, -hh - b, hw + b, hh + b, KHUNG, .015)           # khung
+    o(-hw - b, hh, hw + b, hh + b, (92, 64, 36), .03)           # canh tren sang hon
+    if kieu == 'chan_dung':                     # nguoi khong mat, hai mat do
+        o(-hw, -hh, hw, hh, (44, 30, 26), .03)
+        tron(0, -hh * .55, hw * .78, (16, 12, 12), .04, ry=hh * .42)   # vai
+        tron(0, hh * .12, hw * .36, (20, 14, 14), .045, ry=hh * .30)   # dau
+        for du in (-.07, .07):
+            o(du - .025, hh * .16, du + .025, hh * .16 + .025, (210, 24, 20), .05, em=1.0)
+    elif kieu == 'trang_do':                    # dem, trang do, doi den
+        for i in range(4):
+            c = 14 + i * 9
+            o(-hw, -hh + h * i / 4, hw, -hh + h * (i + 1) / 4, (c, c - 4, c + 6), .03)
+        tron(hw * .38, hh * .45, hh * .22, (196, 40, 30), .04, em=.9)
+        for i in range(5):
+            u = -hw + w * (i + .5) / 5
+            m.tri(P(u - hw * .32, -hh, .045), P(u + hw * .32, -hh, .045),
+                  P(u, -hh + h * (.25 + .15 * ((i * 7) % 3)), .045), (8, 8, 10))
+    else:                                       # anh gia dinh bi cao mat
+        o(-hw, -hh, hw, hh, (170, 150, 116), .03)
+        for i, du in enumerate((-hw * .55, 0, hw * .55)):
+            sc = 1.0 if i != 1 else .7
+            tron(du, -hh * .45, hw * .22 * sc, (64, 52, 44), .04, ry=hh * .32 * sc)
+            tron(du, hh * .05 * sc, hw * .14 * sc, (64, 52, 44), .045, ry=hh * .2 * sc)
+            for k in range(3):                  # vet cao do ngang mat
+                vv = hh * (.0 + .06 * k) * sc
+                o(du - hw * .17, vv, du + hw * .17, vv + .012, (150, 20, 18), .05, em=.3)
+
+
+def build_den_ngu():
+    """Den ngu de ban: de, than, chao den sang am."""
+    m = Mesh()
+    m.cyl((0, 0, 0), .07, .03, (70, 60, 50), segs=8, cap_col=(86, 74, 62))
+    m.cyl((0, .03, 0), .015, .20, (90, 80, 70), segs=6)
+    m.cyl((0, .20, 0), .11, .14, (236, 176, 96), segs=8, em=.95, cap_col=(255, 210, 130))
     return m
 
 
@@ -1866,6 +1928,18 @@ def build_house():
     def tu(idd, x, y, z, label, w, h, d, chua, line, col=WOOD_D, mo=1.35,
            xac=None, xac_pos=None, xac_yaw=0.0):
         than_tu(idd, x, y, z, w, h, d, col)
+        # ke go ngay duoi moi mon do ben trong -> khong con do lo lung
+        km = Mesh()
+        day = y + .06
+        for it in chua:
+            iy = float(it['pos'][1])
+            if iy > day + .03:
+                km.box((x, iy - .02, z), (w - .12, .04, d - .08), col)
+            elif iy < day:
+                it['pos'][1] = day
+                nodes['it_' + it['id']].pos[1] = day
+        if km.tris:
+            nodes['ke_' + idd] = Node(km)
         dm = Mesh()
         dm.box((w / 2, h / 2, 0), (w, h, .055), col)
         dm.box((w - .14, h / 2, -.042), (.05, .34, .035), (122, 118, 112))
@@ -1874,10 +1948,19 @@ def build_house():
                       content_yaw=xac_yaw)
 
     def keo(idd, x, y, z, label, w, d, chua, line, col=WOOD):
+        # ngan keo la cai khay rong: keo ra (lui 0.44 theo z) thi do nam
+        # ngay trong long khay chu khong o lai lo lung cho cu
         dm = Mesh()
-        dm.box((0, .10, 0), (w, .20, d), col)
+        dm.box((0, .015, 0), (w, .03, d), col)                       # day khay
+        dm.box((-w / 2 + .015, .10, 0), (.03, .17, d), col)          # hai thanh ben
+        dm.box((w / 2 - .015, .10, 0), (.03, .17, d), col)
+        dm.box((0, .10, d / 2 - .015), (w, .17, .03), col)           # thanh sau
         dm.box((0, .10, -d / 2 + .02), (w * .95, .17, .04), (62, 44, 28))
         dm.box((0, .12, -d / 2 - .01), (.16, .045, .035), (140, 134, 126))
+        for it in chua:
+            it['pos'][1] = y + .03
+            it['pos'][2] = float(it['pos'][2]) - .44
+            nodes['it_' + it['id']].pos[:] = it['pos']
         add_container(idd, x, z, label, dm, (x, y, z), 0.0,
                       None, (0, 0, 0), None, line, chua=chua, y=y)
         containers[-1]['truot'] = (0.0, -0.44)
@@ -1970,6 +2053,27 @@ def build_house():
        col=(112, 70, 44), mo=-1.35,
        xac=build_corpse('nhoi'), xac_pos=(-7.40, F2 + .08, -6.00))
 
+    # ================= TRANH TREO TUONG + DEN NGU =================
+    tm_ = Mesh()
+    add_tranh(tm_, -4.60, 2.05, 3.96, '-z', .95, .70, 'trang_do')       # phong khach
+    add_tranh(tm_, -13.96, 1.95, -3.10, '+x', .70, .90, 'chan_dung')    # phong ngu
+    add_tranh(tm_, -8.10, 2.00, -7.96, '+z', 1.00, .70, 'gia_dinh')     # phong lam viec
+    add_tranh(tm_, -11.6, 2.10, 3.96, '-z', .60, .80, 'chan_dung')      # sanh cau thang
+    add_tranh(tm_, -4.70, F2 + 1.85, 3.96, '-z', .85, .65, 'gia_dinh')  # phong ngu tren
+    add_tranh(tm_, -13.96, F2 + 1.80, -3.30, '+x', .80, .60, 'trang_do')  # phong ngu sau
+    add_tranh(tm_, -9.95, F2 + 1.80, -4.40, '-x', .60, .80, 'chan_dung')  # phong trong
+    nodes['tranh'] = Node(tm_)
+
+    den_ngu = []
+    nm_ = Mesh()                                   # tu dau giuong phong ngu duoi
+    _solid(nm_, blockers, (-11.45, .28, -6.45), (.45, .56, .40), WOOD_D)
+    nodes['tudau1'] = Node(nm_)
+    for i, (dx, dy, dz) in enumerate(((-11.45, .56, -6.45),
+                                      (-11.30, F2 + .62, -4.10),
+                                      (-4.50, F2 + .42, 3.05))):
+        nodes[f'den_ngu{i}'] = Node(build_den_ngu(), pos=(dx, dy, dz))
+        den_ngu.append(Light((dx, dy + .26, dz), (255, 168, 92), .85, 3.4))
+
     # do trong ket sat
     in_safe = [
         hidden('sung', 'gun', (-9.55, .18, -3.30), m_pistol(), 'Khẩu súng'),
@@ -1997,7 +2101,7 @@ def build_house():
     return dict(nodes=nodes, platforms=platforms, blockers=blockers, items=items,
                 noisy=noisy, containers=containers, in_safe=in_safe,
                 trong_tu=trong_tu, cua2=cua2, cua=cua, nav_blk=nav_blk,
-                safe_door=SAFE_DOOR, spawn=HOUSE_SPAWN, safe_pt=SAFE_PT,
+                safe_door=SAFE_DOOR, spawn=HOUSE_SPAWN, safe_pt=SAFE_PT, den_ngu=den_ngu,
                 gate_pt=(YARD_R['x1'], 1.0, (GATE_Z[0] + GATE_Z[1]) / 2))
 
 def room_of(x, z):
@@ -3258,6 +3362,7 @@ class Chapter:
         self.loc_tuong()
         self._all_items = list(d['items'])
         self.safe_door = d['safe_door']
+        self.den_ngu = d['den_ngu']
 
         # --- tay nguoi choi (dung he toa do camera)
         vm = build_viewmodel()
@@ -3362,6 +3467,20 @@ class Chapter:
             if best is None or top > best:
                 best, idx = top, k
         return best, idx
+
+    def tran_at(self, x, z, y):
+        """Tran nha ngay tren dau (None neu dang o ngoai san). Tran tang 1 la
+        mat duoi san tang 2 (tru lo cau thang); tang 2 la mai nha."""
+        H = HOUSE
+        if not (H['x0'] <= x <= H['x1'] and H['z0'] <= z <= H['z1']):
+            return None
+        tran = ROOF_Y
+        for pl in self.base_platforms:
+            if len(pl) > 5 and pl[5]:
+                continue
+            if pl[0] <= x <= pl[1] and pl[2] <= z <= pl[3] and pl[4] > y + .5:
+                tran = min(tran, pl[4] - (FLOOR2_Y - WALL_H))
+        return tran
 
     def blocked(self, x, z, y):
         top = y + (1.15 if self.crouch else 1.70)
@@ -3538,6 +3657,12 @@ class Chapter:
         # trong luc
         self.vel_y -= GRAV * dt
         self.pos[1] += self.vel_y * dt
+        if self.area == 'house' and self.vel_y > 0:      # nhay trong nha: dau cham tran
+            tran = self.tran_at(float(self.pos[0]), float(self.pos[2]), float(self.pos[1]))
+            cao = (1.15 if self.crouch else 1.70) + .10
+            if tran is not None and self.pos[1] + cao > tran:
+                self.pos[1] = tran - cao
+                self.vel_y = 0.0
         # trong nha co hai tang: chi bam vao be nao khong cao hon chan minh
         # (cong them mot chut cho buoc len duoc bac thang / go cua)
         yf = float(self.pos[1]) + 0.45 if self.area == 'house' else None
@@ -4697,6 +4822,8 @@ class Chapter:
                 lights = [self.moon, self.torch]
             if self.den_dat is not None:             # den pin cong nem ra, dang nam duoi san
                 lights = lights + [self.den_dat]
+            lights = lights + [l for l in self.den_ngu
+                               if (l.pos[0] - eye[0]) ** 2 + (l.pos[2] - eye[2]) ** 2 < 100]
             amb, fog = (11, 11, 15), (0.095, (5, 5, 8))
             if not self.opt.get('fog', True):
                 amb, fog = (26, 26, 32), (0.016, (5, 5, 8))
