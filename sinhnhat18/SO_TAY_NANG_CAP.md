@@ -9,10 +9,16 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 |---|---|
 | Đường đỏ (sau đoạn thổi nến, bạn về, đi ngủ) | Cái vực: `build_chasm()`, `load_chasm()`, pha `JUMP` / `DUONG` |
 | Đường đỏ lần 2 | `load_chasm(bridge=True)` trong `ph_nem` |
-| Hướng dẫn (HD1–HD12) | `HUONG_DAN = {}` (bảng trước chương) — đã xoá hết |
+| Hướng dẫn | **Là các mảnh giấy vàng trong game** (`GIAY_DOC`). Bảng hướng dẫn cũ đã xoá hẳn. |
 | Cánh cổng ở sân nhà | `nodes['gate']` + `nodes['gate_gl']` trong `build_house()`, cảnh nói: `ph_cong`, thoại: `CONG_THOAI` |
 | Đèn pin + mảnh giấy cổng ném ra | `bat_dau_nem()`, `nem_tick()`, hằng số `DEN_NEM_TOI`, `GIAY_NEM_TOI` |
-| Chữ trên mảnh giấy | `GIAY_CHU` |
+| Chữ trên các mảnh giấy | `GIAY_DOC` (giay = Shift, ma_cua = mật mã cửa, ma_ket = mật mã két) |
+| Mật mã cửa cầu thang / két | `MA_CUA = "18"`, `CODE = "7 4 1 9"` |
+| Ổ khoá số + két phóng to | `mo_zoom()`, `zoom_tick()`, `xong_zoom()`; vẽ: `ve_zoom()` |
+| Trần nhà | `WALL_H`, `FLOOR2_Y`, `WALL_H2`; chạm trần: `tran_at()` |
+| Tranh, đèn ngủ | `add_tranh()`, `build_den_ngu()`, cuối phần đồ đạc trong `build_house()` |
+| Thằng mù chết / lật xác / moi tim | `xac_tick()`, `xac_pose()`, `moi_tick()`, `vet_tick()`; tim: `build_tim()` |
+| Câu nhân vật nói (mới) | lần đầu gần quái: `GAN_QUAI_LAN_DAU`; bắn gục: trong `xac_tick()` |
 | Giơ giấy lên đọc | `ve_giay()` trong `class UI`, `ve_to_giay()` |
 | Thanh công cụ (icon) | `_icon_ve()` (vẽ pixel 16×16), `ve_thanh_do()` |
 
@@ -29,7 +35,7 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 ### ✅ 2. Xoá hết hướng dẫn
 - Xoá HD1–HD12: các bảng trước mỗi chương, chữ nhắc phím dưới màn hình, dòng nhắc ở màn vực.
 - Giữ lại các dòng tương tác kiểu "[E] Nhặt …", "[E] Mở …", "Bấm E để nói tiếp" (không phải hướng dẫn, là nút bấm).
-- Khung `HUONG_DAN = {}` vẫn còn để Khôi tự thiết kế lại sau.
+- (Sau đó Khôi nói rõ: hướng dẫn = mảnh giấy vàng → đã xoá hẳn khung `HUONG_DAN`.)
 
 ### ✅ 3. Cánh cổng ở sân nhà
 - Cổng thanh sắt → cổng đá giống cổng ở đường đỏ (thu nhỏ cho vừa lối ra hàng rào), ký tự đỏ thở nhịp, con mắt nằm giữa vòng ký tự và biết nói.
@@ -50,8 +56,35 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Mỗi ô đồ có icon vẽ kiểu pixel như Minecraft: đèn pin, mảnh giấy nhàu vàng, súng, súng sốt, thánh giá, cuộn giấy, chìa khoá, kiếm. Dùng cho mọi chương.
 - Ô thứ 4 trong nhà (trước để trống "thanhgia") giờ là Mảnh giấy.
 
+### ✅ 5. Thanh đồ gọn
+- Bỏ hộp TAY TRÁI / TAY PHẢI, bỏ chữ. Chỉ còn ô số + icon. Ô cầm tay phải viền trắng, tay trái viền xanh.
+- 8 ô: tay không, đèn pin, súng, giấy Shift, mật mã cửa, mật mã két, chìa két, trái tim.
+
+### ✅ 6. Xoá độc thoại từ lúc đi ngủ đến hết game
+- Xoá mọi câu nhân vật tự nói một mình (nằm giường, vực, nhà, nghĩa trang, đền, con pet, kết).
+- GIỮ câu nhân vật trả lời khi nói chuyện với Bộ Xương / Chúa Quỷ (không phải nói một mình).
+- Đoạn hội thoại nào rỗng thì game chạy tiếp luôn — Khôi điền câu mới vào chỗ `self.start_dialog([ ... ])` rỗng là được.
+- Câu mới: lần đầu thằng mù lại gần (< 5,5 m): "Cảm giác như có bước chân và tiếng thở của ai đó."; bắn gục nó: "Eo ơi, mình phải moi tim nó sao? Kinh quá."
+
+### ✅ 7. Căn nhà
+- Trần tầng 1: 2,7 → 3,2 m; tầng 2 cao 3,0 m. Nhảy trong nhà đầu chạm trần là dừng (không xuyên).
+- Không mở rộng mặt bằng (phòng vẫn cùng kích thước) — trần cao làm phòng đỡ bí. Muốn phòng rộng hơn thì báo.
+- Tủ: có kệ gỗ ngay dưới mỗi món đồ. Ngăn kéo là cái khay, kéo ra thì đồ nằm trong khay.
+- 7 bức tranh (trăng đỏ, chân dung mắt đỏ, ảnh gia đình bị cào mặt) + 3 đèn ngủ có ánh sáng vàng.
+
+### ✅ 8. Tiến trình mới trong nhà
+1. Tủ bếp tầng 1: mảnh giấy mật mã cửa (18).
+2. Cửa lên cầu thang có ổ khoá số 2 bánh: E → phóng to, A/D chọn bánh, W/S hoặc lăn chuột đổi số, E mở. Đoán được (18 = tuổi).
+3. Tầng 2: tủ quần áo có chìa khoá két, ngăn kéo bàn có mảnh giấy mật mã két (7 4 1 9).
+4. Két: E → mặt két phóng to; E cắm chìa (chìa trượt vào rồi xoay); A/D hoặc lăn chuột xoay núm, E chốt từng số. Sai thì kêu cạch, thằng mù nghe thấy.
+5. Trong két: súng + hộp đạn (bỏ "cục đỏ").
+6. Bắn thằng mù: máu phun nhiều, nó giật ngửa, hiện vết đạn rỉ máu. Chết thì đổ sấp xuống, vũng máu loang dần.
+7. E "Lật xác lên" → cúi xuống, xác lăn ngửa. E "Moi tim" → ngồi xuống từ từ, thọc tay vào ngực, giật giật, máu phun, rút trái tim đang đập ra; ngực để lại lỗ toác. Tim cầm trên tay vẫn đập.
+8. Đưa trái tim cho cổng → cổng mở.
+
 ### ❓ Còn để hỏi Khôi
-- Cổng đòi "trái tim của hắn", nhưng trong game thứ cổng cần vẫn là "Cục đỏ" nằm trong két sắt (cùng chỗ với súng). Có muốn đổi thành: bắn chết con quái thì nó rơi ra trái tim, đem trái tim đưa cho cổng không?
+- Dòng mục tiêu ở góc trên trái ("Tìm mật mã mở cửa cầu thang"...) cũng là một kiểu hướng dẫn. Giữ hay xoá?
+- Dòng nhắc phím trong màn ổ khoá / két ("A D: chọn bánh số · ...") giữ hay chuyển vào mảnh giấy?
 
 ### ⏳ Tiếp theo
 - Khôi sẽ kể tiếp các nâng cấp cho tất cả các chương.

@@ -84,6 +84,23 @@ def rot_x(a):
     return np.array([[1, 0, 0], [0, c, -s], [0, s, c]], np.float32)
 
 
+def rot_z(a):
+    c, s = np.cos(a), np.sin(a)
+    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]], np.float32)
+
+
+def huong_toi(f):
+    """Ma tran xoay dua truc -z cua vat ve huong f (dung cho canh tay)."""
+    f = np.asarray(f, np.float32)
+    f = f / max(float(np.linalg.norm(f)), 1e-6)
+    z = -f
+    up = np.array([0, 1, 0], np.float32) if abs(float(f[1])) < .95 else np.array([1, 0, 0], np.float32)
+    x = np.cross(up, z)
+    x = x / max(float(np.linalg.norm(x)), 1e-6)
+    y = np.cross(z, x)
+    return np.stack([x, y, z], axis=1).astype(np.float32)
+
+
 # ----------------------------------------------------------------- Mesh
 class Mesh:
     """Gom tam giac. Mau la RGB 0..255."""
@@ -216,6 +233,9 @@ class Node:
             self.br = 0.0
 
     def world(self):
+        Rm = getattr(self, 'Rm', None)          # xoay tuy y (xac nam, canh tay...)
+        if Rm is not None:
+            return (self.V.reshape(-1, 3) @ Rm.T + self.pos).reshape(-1, 3, 3)
         if self.pitch:
             R = rot_y(self.yaw) @ rot_x(self.pitch)
         else:
@@ -2171,6 +2191,30 @@ def build_monster():
             'tents': []}
 
 
+def build_tim():
+    """Trai tim that: hai thuy tren, thon nhon xuong duoi, mach mau tren dau."""
+    m = Mesh()
+    DO, DO_S, DO_T = (168, 22, 30), (196, 52, 56), (122, 12, 20)
+    m.box((-.03, .022, 0), (.066, .08, .08), DO, em=.5)            # thuy trai
+    m.box((.032, .026, 0), (.066, .086, .08), DO, em=.5)            # thuy phai
+    m.box((0, -.018, 0), (.104, .07, .086), DO_T, em=.45)           # than
+    m.box((.004, -.062, 0), (.07, .05, .072), DO_T, em=.45)
+    m.box((.008, -.095, 0), (.034, .032, .046), (104, 10, 16), em=.4)   # chop nhon
+    m.box((.02, .03, -.041), (.026, .05, .004), DO_S, em=.6)        # vet bong uot
+    m.box((-.028, .0, -.044), (.012, .07, .004), (90, 20, 40), em=.4)   # mach chay doc
+    m.cyl((-.008, .055, 0), .012, .04, (186, 44, 66), segs=6)       # dong mach chu
+    m.cyl((.03, .058, .012), .009, .034, (110, 46, 104), segs=6)    # dong mach phoi
+    m.cyl((-.044, .052, -.01), .007, .03, (70, 60, 130), segs=6)    # tinh mach
+    return m
+
+
+def build_vet_dan():
+    m = Mesh()
+    m.box((0, 0, 0), (.055, .055, .02), (60, 6, 8), em=.30)
+    m.box((0, -.07, .002), (.02, .10, .016), (120, 14, 18), em=.25)       # mau chay xuong
+    return m
+
+
 MON_HIP = (0.14, 0.88, 0.00)      # khop hong (x doi dau cho chan trai)
 MON_SHO = (0.27, 1.62, 0.10)      # khop vai
 MON_NECK = 1.62
@@ -3115,9 +3159,13 @@ class Monster:
 
     def shot(self):
         self.hp -= 1
+        self.flinch = 1.0
+        if not hasattr(self, 'vet'):
+            self.vet = []
+        if len(self.vet) < 6:                       # them mot vet dan tren nguc / bung
+            self.vet.append((random.uniform(-.15, .15), random.uniform(.92, 1.50), -.125))
         if self.hp <= 0:
-            self.state = 'dead'
-            self.hide()
+            self.state = 'dead'                     # khong an di nua: xac do Chapter lo
             return 'kill'
         self.stun = 3.2
         self.state = 'stun'
@@ -3132,6 +3180,7 @@ class Monster:
         return self.xz
 
     def update(self, dt, player_xz, ev):
+        self.flinch = max(0.0, getattr(self, 'flinch', 0.0) - dt * 2.6)
         if self.state in ('sleep', 'dead'):
             return
         if self.stun > 0:
@@ -3215,6 +3264,7 @@ class Monster:
     def sync(self):
         if self.state == 'dead':
             return
+        fl = getattr(self, 'flinch', 0.0)
         self.b.pos = self.pos
         self.b.yaw = self.yaw
         hyaw = self.yaw + 0.22 * math.sin(self.step_t * 1.1)
@@ -3227,7 +3277,8 @@ class Monster:
         amp = (0.62 if self.state == 'hunt' else 0.40) if self.moving else 0.0
         sw = math.sin(self.walk) * amp
         lean = -0.10 if self.moving else 0.0
-        self.b.pitch = lean
+        self.b.pitch = lean + 0.45 * fl                   # trung dan: giat nguoi ngua ra sau
+        self.h.pitch = -0.18 + 0.60 * fl
         for key, (sx, pv, mul) in (
                 ('legL', (-1, MON_HIP, 1.0)), ('legR', (1, MON_HIP, -1.0)),
                 ('armL', (-1, MON_SHO, -0.75)), ('armR', (1, MON_SHO, 0.75))):
@@ -3279,6 +3330,7 @@ class Chapter:
         self.crouch = False
         self.eye = EYE_STAND
         self.yaw, self.pitch = 0.0, -0.25
+        self.xac, self.cui, self.khoa_xac, self.rung_cam = None, 0.0, False, 0.0
         self.bob = 0.0
         self.step_t = 0.0
         self.stand_k = 0.0
@@ -3425,6 +3477,33 @@ class Chapter:
         self.mon = Monster(self.N['mon_b'], self.N['mon_h'], limbs, tents,
                            nav, (-12.6, -6.2))
         self.mon_wake = 14.0
+        for i in range(6):
+            nd = Node(build_vet_dan())
+            nd._gone = True
+            self.N[f'vet{i}'] = nd
+        tm = Mesh()
+        _forearm(tm, 0, 0, 0, col=SLEEVE)
+        for nm, mesh in (('tay_moi', tm), ('tim_moi', build_tim()),
+                         ('tim_moi2', _scale_mesh(build_tim(), 1.14)),
+                         ('vm_tim', build_tim())):
+            nd = Node(mesh)
+            nd._gone = True
+            self.N[nm] = nd
+        lo = Mesh()
+        lo.box((0, 0, 0), (.24, .26, .05), (40, 4, 6), em=.15)
+        lo.box((0, 0, -.02), (.30, .32, .02), (110, 14, 16), em=.25)
+        self.N['lo_tim'] = Node(lo)
+        self.N['lo_tim']._gone = True
+        for i, r in enumerate((.35, .6, .85, 1.1)):          # vung mau loang dan duoi xac
+            vm = Mesh()
+            vm.disc((0, .012 + i * .002, 0), r, (70, 6, 8), segs=14)
+            nd = Node(vm)
+            nd._gone = True
+            self.N[f'vung_xac{i}'] = nd
+        self.xac = None
+        self.cui = 0.0
+        self.khoa_xac = False
+        self.rung_cam = 0.0
 
     # ------------------------------------------------------------- tien ich
     def say(self, text, dur=None, who=""):
@@ -3604,7 +3683,7 @@ class Chapter:
                 self.red = 0.5
             return
 
-        if not self.locked and not self.zoom:
+        if not self.locked and not self.zoom and not self.khoa_xac:
             self.look(inp.get('look', (0, 0)))
             self.move(dt, inp)
 
@@ -4137,6 +4216,9 @@ class Chapter:
             self.N[self.safe_door].yaw = -1.50 * k
 
         self.update_blood(dt)
+        self.vet_tick()
+        if self.xac:
+            self.xac_tick(dt)
 
         # quai vat
         if self.mon:
@@ -4241,9 +4323,13 @@ class Chapter:
             fx, fz = -math.sin(self.yaw), -math.cos(self.yaw)
             if d < 15 and (dx * fx + dz * fz) / max(d, .01) > 0.930:
                 r = m.shot()
-                self.spray_blood((float(m.pos[0]), 1.15, float(m.pos[2])),
-                                 18 if r == 'kill' else 11)
-                self.toast("Máu văng tung toé." if r == 'hit' else "Nó đổ xuống. Im bặt.")
+                self.spray_blood((float(m.pos[0]), 1.15, float(m.pos[2])), 20)
+                self.red = max(self.red, .22)
+                self.events.append(('growl', 1.0))           # rong len vi dau
+                if r == 'kill':
+                    self.events.append('stinger')
+                    self.xac = dict(p=m.pos.copy(), yaw=float(m.yaw), nga=0.0, lat=0.0,
+                                    lat_on=False, moi=-1.0, xong=False, keu=False)
 
     # ------------------------------------------------------- ba lo
     def pack_view(self):
@@ -4316,6 +4402,10 @@ class Chapter:
             'torch_on': self.torch_on, 'torch_batt': float(self.torch_batt),
             'mon_hp': self.mon.hp if self.mon else 6,
             'mon_dead': bool(self.mon and self.mon.state == 'dead'),
+            'xac': (None if not self.xac else
+                    dict(p=[float(v) for v in self.xac['p']], yaw=self.xac['yaw'],
+                         lat=1.0 if self.xac['lat'] > 0 else 0.0, xong=self.xac['xong'],
+                         vet=list(getattr(self.mon, 'vet', [])))),
             'deaths': self.deaths,
         }
 
@@ -4400,7 +4490,16 @@ class Chapter:
             self.mon.hp = snap['mon_hp']
             if snap['mon_dead']:
                 self.mon.state = 'dead'
-                self.mon.hide()
+                xs = snap.get('xac')
+                if xs:
+                    self.mon.vet = [tuple(v) for v in xs.get('vet', [])]
+                    self.xac = dict(p=np.array(xs['p'], np.float32), yaw=xs['yaw'], nga=9.0,
+                                    lat=xs['lat'], lat_on=False, moi=-1.0,
+                                    xong=xs['xong'], keu=True)
+                    self.N['lo_tim']._gone = not xs['xong']
+                    self.xac_pose()
+                else:
+                    self.mon.hide()
         self.deaths = snap['deaths']
         self.mon_wake = 6.0
 
@@ -4469,6 +4568,164 @@ class Chapter:
         self.hand['L'], self.hand['R'] = self.hand['R'], self.hand['L']
 
     # ------------------------------------------------------- mau van
+    # ------------------------------------------- xac thang mu, moi tim
+    def xac_R(self):
+        X = self.xac
+        e = lambda k: k * k * (3 - 2 * k)
+        nga = -math.pi / 2 * min(1.0, X['nga']) ** 2         # roi nhanh dan nhu bi trong luc keo
+        return rot_y(X['yaw']) @ rot_z(math.pi * e(min(1.0, X['lat']))) @ rot_x(nga)
+
+    def xac_goc(self):
+        X = self.xac
+        lift = .12 * min(1.0, X['nga']) + .30 * math.sin(math.pi * min(1.0, X['lat']))
+        return np.array([X['p'][0], lift, X['p'][2]], np.float32)
+
+    def xac_diem(self, off):
+        return self.xac_goc() + self.xac_R() @ np.array(off, np.float32)
+
+    def xac_pose(self):
+        m = self.mon
+        Rc, P = self.xac_R(), self.xac_goc()
+        parts = [(m.b, (0, 0, 0), np.eye(3, dtype=np.float32)),
+                 (m.h, (0, MON_NECK, 0), rot_x(-.18))]
+        for key, (sx, pv, rz) in (('legL', (-1, MON_HIP, .10)), ('legR', (1, MON_HIP, -.10)),
+                                  ('armL', (-1, MON_SHO, .55)), ('armR', (1, MON_SHO, -.55))):
+            parts.append((m.limbs[key], (sx * pv[0], pv[1], pv[2]), rot_z(rz)))
+        for nd, off, rest in parts:
+            nd.Rm = Rc @ rest
+            nd.pos = P + Rc @ np.array(off, np.float32)
+            nd._gone = False
+        lo = self.N['lo_tim']
+        lo.Rm, lo.pos = Rc, P + Rc @ np.array((0, 1.05, -.12), np.float32)
+
+    def vet_tick(self):
+        m = self.mon
+        vet = getattr(m, 'vet', []) if m else []
+        for i in range(6):
+            nd = self.N[f'vet{i}']
+            if i >= len(vet) or (m.state == 'sleep'):
+                nd._gone = True
+                continue
+            nd._gone = False
+            if self.xac:
+                R, P = self.xac_R(), self.xac_goc()
+            else:
+                R, P = rot_y(m.yaw) @ rot_x(m.b.pitch), m.pos
+            nd.Rm = R
+            nd.pos = P + R @ np.array(vet[i], np.float32)
+
+    def xac_tick(self, dt):
+        X = self.xac
+        e = lambda k: k * k * (3 - 2 * k)
+        if X['nga'] < 1.0:                                   # dang do xuong
+            X['nga'] = min(1.0, X['nga'] + dt / .85)
+            if X['nga'] >= 1.0:
+                self.events.append('land')
+                self.noise(8.0)
+                self.rung_cam = .03
+                self.spray_blood(self.xac_diem((0, 1.0, -.1)), 14)
+        else:
+            X['nga'] += dt                                   # dem giay tu luc nam xuong
+            if not X['keu'] and X['nga'] > 1.7:
+                X['keu'] = True
+                self.say("Eo ơi, mình phải moi tim nó sao? Kinh quá.", 4.0)
+        for i in range(4):                                   # vung mau loang rong dan
+            nd = self.N[f'vung_xac{i}']
+            if X['nga'] >= 1.0 + i * 1.6:
+                nd._gone = False
+                nd.pos[:] = self.xac_diem((0, .95, 0))
+                nd.pos[1] = 0.0
+        self.rung_cam = max(0.0, self.rung_cam - dt * .08)
+        # lat xac: cui xuong, xo mot cai cho no lan ngua ra
+        if X['lat_on'] and X['lat'] < 1.0:
+            X['lat'] = min(1.0, X['lat'] + dt / 1.6)
+            self.cui = .55 * math.sin(math.pi * X['lat'])
+            self.nhin_toi(self.xac_diem((0, .9, 0)), dt)
+            if X['lat'] >= 1.0:
+                X['lat_on'] = False
+                self.khoa_xac = False
+                self.events.append('land')
+                self.spray_blood(self.xac_diem((0, 1.05, -.1)), 10)
+        if X['moi'] >= 0 and not X['xong']:
+            self.moi_tick(dt)
+        self.xac_pose()
+
+    def nhin_toi(self, diem, dt, toc=3.0):
+        e = self.eye_pos()
+        dx, dz = float(diem[0] - e[0]), float(diem[2] - e[2])
+        muc_p = math.atan2(float(diem[1] - e[1]), max(.2, math.hypot(dx, dz)))
+        muc_y = math.atan2(-dx, -dz)
+        w = min(1.0, dt * toc)
+        self.pitch += (muc_p - self.pitch) * w
+        self.yaw += math.atan2(math.sin(muc_y - self.yaw), math.cos(muc_y - self.yaw)) * w
+
+    def moi_tick(self, dt):
+        """Ngoi xuong tu tu, thoc tay vao nguc no, giat, roi rut trai tim ra."""
+        X = self.xac
+        X['moi'] += dt
+        t = X['moi']
+        e = lambda k: _clamp(k, 0, 1) ** 2 * (3 - 2 * _clamp(k, 0, 1))
+        nguc = self.xac_diem((0, 1.05, -.16))
+        if t < 6.2:
+            self.cui = e(t / 1.6)
+        else:
+            self.cui = 1.0 - e((t - 6.2) / 1.2)
+        self.nhin_toi(nguc if t < 5.0 else nguc + np.array([0, .5, 0], np.float32), dt, 2.2)
+        eye = self.eye_pos()
+        Rcam = rot_y(self.yaw) @ rot_x(self.pitch)
+        vai = eye + Rcam @ np.array([.20, -.34, .05], np.float32)
+        truoc_mat = eye + Rcam @ np.array([.02, -.08, -.40], np.float32)
+        # vi tri ban tay theo tung doan
+        if t < 1.3:
+            tay = None
+        elif t < 2.7:                                        # vuon tay xuong nguc no
+            k = e((t - 1.3) / 1.4)
+            tay = vai + (nguc - vai) * k
+        elif t < 4.8:                                        # thoc vao trong, giat giat
+            tay = nguc - np.array([0, .07, 0], np.float32)
+            tay = tay + np.array([math.sin(t * 23) * .02, math.sin(t * 31) * .025,
+                                  math.cos(t * 19) * .02], np.float32)
+            if int(t / .38) != int((t - dt) / .38):
+                self.spray_blood(nguc, 5)
+                self.events.append(('land', .45))
+                self.red = max(self.red, .28)
+            self.rung_cam = .012
+        elif t < 6.2:                                        # rut ra, dua len truoc mat
+            k = e((t - 4.8) / 1.4)
+            tay = nguc + (truoc_mat - nguc) * k
+            self.rung_cam = 0.0
+        else:
+            tay = None
+        tm = self.N['tay_moi']
+        if tay is not None:
+            f = tay - vai
+            Rm = huong_toi(f)
+            tm.Rm = Rm
+            tm.pos = tay - Rm @ np.array([0, 0, -.178], np.float32)
+            tm._gone = False
+        else:
+            tm._gone = True
+        # trai tim: hien ra luc rut tay, dap thinh thich
+        dap = (t * 1.6) % 1.0 < .22
+        for nm, hien in (('tim_moi', not dap), ('tim_moi2', dap)):
+            nd = self.N[nm]
+            if 4.8 <= t < 6.6:
+                nd._gone = not hien
+                nd.pos = (tay if tay is not None else truoc_mat) + Rcam @ np.array([0, .02, -.06], np.float32)
+                nd.Rm = Rcam
+            else:
+                nd._gone = True
+        if 4.8 <= t < 6.6 and int(t * 1.6) != int((t - dt) * 1.6):
+            self.events.append(('heart', .9))
+        if t >= 4.8:
+            self.N['lo_tim']._gone = False
+        if t >= 7.4:
+            X['xong'] = True
+            self.khoa_xac = False
+            self.cui = 0.0
+            self.N['tay_moi']._gone = True
+            self.equip('tim')
+
     def spray_blood(self, at, n=12):
         free = [b for b in self.blood if not b['live']]
         for b in free[:n]:
@@ -4504,11 +4761,23 @@ class Chapter:
 
     # ------------------------------------------------------- tay nguoi choi
     def sync_viewmodel(self, eye):
-        if self.area != 'house' or self.phase not in ("HOUSE",):
+        vt = self.N.get('vm_tim')
+        if self.area != 'house' or self.phase not in ("HOUSE",) or self.khoa_xac:
             for nd in self.vm.values():
                 nd.visible = False
+            if vt is not None:
+                vt._gone = True
             return
         R = rot_y(self.yaw) @ rot_x(self.pitch)
+        if vt is not None:                       # dang cam trai tim: no van con dap
+            h = 'R' if self.holding('R') == 'tim' else ('L' if self.holding('L') == 'tim' else None)
+            vt._gone = h is None
+            if h:
+                sd = 1.0 if h == 'R' else -1.0
+                dap = 1.0 + (.06 if (self.total * 1.4) % 1.0 < .2 else 0.0)
+                vt.Rm = R @ rot_y(.5 * sd) * (dap * .85)
+                vt.pos = eye + R @ np.array([sd * .19, -.15 + .01 * math.sin(self.total * 2),
+                                             -.40], np.float32)
         bx = math.sin(self.step_t * 9.0) * .013 * self.bob
         by = -abs(math.cos(self.step_t * 9.0)) * .011 * self.bob + .042
         base = eye + R @ np.array([bx, by, 0.0], np.float32)
@@ -4548,6 +4817,8 @@ class Chapter:
     def interact(self, inp):
         """Chon thu GAN NHAT de tuong tac, khong uu tien loai nao."""
         self.prompt = ""
+        if self.khoa_xac:                 # dang lat xac / moi tim: khong nhac gi ca
+            return
         px, pz = float(self.pos[0]), float(self.pos[2])
         pressed = bool(inp.get('interact'))
 
@@ -4584,6 +4855,12 @@ class Chapter:
             d = math.hypot(px - self.gate_pt[0], pz - self.gate_pt[2])
             if d < 2.40:
                 cands.append((d, 'gate', None))
+        X = self.xac
+        if X and X['nga'] >= 1.0 and not X['xong'] and not self.khoa_xac and py < 1.5:
+            c_ = self.xac_diem((0, .9, 0))
+            d = math.hypot(px - float(c_[0]), pz - float(c_[2]))
+            if d < 2.2:                       # cai xac nam dai: uu tien hon cua / do nho gan do
+                cands.append((d - .9, 'xac', None))
         if not cands:
             if self.giay_hand():
                 if not self.doc_mo:
@@ -4594,6 +4871,19 @@ class Chapter:
         cands.sort(key=lambda c: c[0])
         _, kind, obj = cands[0]
 
+        if kind == 'xac':
+            if self.xac['lat'] <= 0:
+                self.prompt = "[E]  Lật xác lên"
+                if pressed:
+                    self.xac['lat_on'] = True
+                    self.khoa_xac = True
+                    self.events.append(('growl', .25))
+            else:
+                self.prompt = "[E]  Moi tim"
+                if pressed:
+                    self.xac['moi'] = 0.0
+                    self.khoa_xac = True
+            return
         if kind == 'item':
             self.prompt = f"[E]  Nhặt {obj['label']}"
             if pressed:
@@ -4876,11 +5166,11 @@ class Chapter:
         if self.area == 'chasm':
             for i in range(len(PILLARS)):
                 self.N[f'pil{i}'].pos[0] = self.pillar_x[i]
-        if self.mon and self.mon.state == 'dead':
+        if self.mon and self.mon.state == 'dead' and self.xac is None:
             self.mon.hide()
 
     def eye_pos(self):
-        h = EYE_CROUCH if self.crouch else EYE_STAND
+        h = (EYE_CROUCH if self.crouch else EYE_STAND) - .95 * self.cui
         if self.phase in ("NAM", "WAKE"):
             # stand_k: 0 = dang nam sap dat, 0.42 = ngoi, 1 = dung han
             h = 0.22 + (EYE_STAND - 0.22) * self.stand_k
@@ -4936,6 +5226,7 @@ class Chapter:
         shake = 0.0
         if self.dead_t > 0:
             shake = 0.035
+        shake = max(shake, self.rung_cam)
         if self.scare_t > 0:                        # dang bi hu: rung manh han
             shake = 0.115 * max(0.0, 1.0 - self.scare_t / 1.5) + 0.02
         yaw = self.yaw + math.sin(self.total * 57) * shake
