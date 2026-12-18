@@ -23,7 +23,7 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Đã làm:
   - Lần đầu vào vực dùng luôn cây cầu đá thẳng có lan can (`load_chasm(bridge=True)`).
   - Sửa lỗi: cột đá đã ẩn nhưng vẫn làm mặt đất vô hình → đi trên cầu bị nhấp nhô. Giờ có cầu thì bỏ cột.
-  - Dòng hướng dẫn đổi thành "Đi thẳng qua cầu · nhấn W hai lần để chạy nhanh".
+  - (Dòng nhắc ở màn vực sau đó đã xoá cùng các hướng dẫn khác — xem mục 2.)
 - Ghi chú: cú hù "cột cuối trượt đi" của lần 1 không còn (vì không còn cột). Nếu muốn có cú hù khác trên cầu thì báo.
 
 ### ✅ 2. Xoá hết hướng dẫn
