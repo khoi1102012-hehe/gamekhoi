@@ -1840,6 +1840,7 @@ def build_house():
 
     # ================= TU / NGAN KEO / RUONG =================
     containers = []
+    kich_thuoc = {}
 
     def add_container(idd, x, z, label, door_mesh, door_pos, open_yaw,
                       content_mesh, content_pos, gives, line, content_yaw=0.0,
@@ -1932,6 +1933,7 @@ def build_house():
     def tu(idd, x, y, z, label, w, h, d, chua, line, col=WOOD_D, mo=1.35,
            xac=None, xac_pos=None, xac_yaw=0.0):
         than_tu(idd, x, y, z, w, h, d, col)
+        kich_thuoc[idd] = (w, h)
         # ke go ngay duoi moi mon do ben trong -> khong con do lo lung
         km = Mesh()
         day = y + .06
@@ -1952,6 +1954,7 @@ def build_house():
                       content_yaw=xac_yaw)
 
     def keo(idd, x, y, z, label, w, d, chua, line, col=WOOD):
+        kich_thuoc[idd] = (w, .22)
         # ngan keo la cai khay rong: keo ra (lui 0.44 theo z) thi do nam
         # ngay trong long khay chu khong o lai lo lung cho cu
         dm = Mesh()
@@ -2092,6 +2095,9 @@ def build_house():
     item('pin1', 'battery', (-10.60, .02, 0.30), m_batt(), 'Viên pin')
 
     # (khong rai manh kinh vo nua - dap phai la no nghe thay, kho qua)
+
+    for ct in containers:
+        ct['w'], ct['h'] = kich_thuoc.get(ct['id'], (.8, 1.0))
 
     # Nav cua con quai: chi tinh vat can o tang 1, va cua thi coi nhu di qua
     # duoc (no tu day cua ra), khong thi no ket cung mot cho.
@@ -4823,41 +4829,49 @@ class Chapter:
         # duoc cai tu o ngay duoi chan minh.
         py = float(self.pos[1])
 
-        def toi(x, z):
-            return self.thay_duoc(px, pz, x, z, py)
+        # Chi tuong tac voi thu DANG NHIN VAO: tam man hinh phai chia vao no,
+        # trong tam voi cua tay, va khong co buc tuong nao chan o giua.
+        eye = self.eye_pos()
+        fw = self.forward()
+
+        def nhin(diem, r, tam):
+            v = np.asarray(diem, np.float32) - eye
+            d = float(np.linalg.norm(v))
+            doc = float(v @ fw)
+            if d > tam or doc <= .05 or abs(float(v[1])) > 2.2:
+                return None
+            lech = math.sqrt(max(0.0, d * d - doc * doc))
+            cho = r + .06 * doc
+            if lech > cho:
+                return None
+            if not self.thay_duoc(px, pz, float(diem[0]), float(diem[2]), py):
+                return None
+            return lech / cho + d * .05            # chia cang trung, cang gan thi cang uu tien
 
         cands = []
+
+        def them(kind, obj, diem, r, tam):
+            sc = nhin(diem, r, tam)
+            if sc is not None:
+                cands.append((sc, kind, obj))
+
         for it in self.items:
-            if abs(py - float(it['pos'][1])) > 1.5:
-                continue
-            d = math.hypot(px - it['pos'][0], pz - it['pos'][2])
-            if d < 1.70 and toi(float(it['pos'][0]), float(it['pos'][2])):
-                cands.append((d, 'item', it))
+            p_ = it['pos']
+            them('item', it, (float(p_[0]), float(p_[1]) + .05, float(p_[2])), .22, 2.3)
         for ct in self.cont:
-            if not ct['open'] and abs(py - ct.get('y', 0.0)) < 1.5:
-                d = math.hypot(px - ct['x'], pz - ct['z'])
-                if d < 1.75 and toi(ct['x'], ct['z']):
-                    cands.append((d, 'cont', ct))
+            if not ct['open']:
+                w_, h_ = ct.get('w', .8), ct.get('h', 1.0)
+                cy_ = ct.get('y', 0.0) + min(h_, 1.7) * .5
+                them('cont', ct, (ct['x'], cy_, ct['z']), min(.55, max(w_, h_) * .5), 2.4)
         for cu in self.cua:
-            if abs(py - cu['y']) > 1.5:
-                continue
-            d = math.hypot(px - cu['x'], pz - cu['z'])
-            if d < 1.55:
-                cands.append((d, 'cua', cu))
-        if not self.safe_open and py < 1.5:
-            d = math.hypot(px - self.safe_pt[0], pz - self.safe_pt[2])
-            if d < 1.95 and toi(self.safe_pt[0], self.safe_pt[2]):
-                cands.append((d, 'safe', None))
-        if not self.gate_open and py < 1.5:
-            d = math.hypot(px - self.gate_pt[0], pz - self.gate_pt[2])
-            if d < 2.40:
-                cands.append((d, 'gate', None))
+            them('cua', cu, (cu['x'], cu['y'] + 1.0, cu['z']), .50, 2.3)
+        if not self.safe_open:
+            them('safe', None, (self.safe_pt[0], .45, self.safe_pt[2]), .45, 2.3)
+        if not self.gate_open:
+            them('gate', None, (self.gate_pt[0], 1.2, self.gate_pt[2]), .85, 3.2)
         X = self.xac
-        if X and X['nga'] >= 1.0 and not X['xong'] and not self.khoa_xac and py < 1.5:
-            c_ = self.xac_diem((0, .9, 0))
-            d = math.hypot(px - float(c_[0]), pz - float(c_[2]))
-            if d < 2.2:                       # cai xac nam dai: uu tien hon cua / do nho gan do
-                cands.append((d - .9, 'xac', None))
+        if X and X['nga'] >= 1.0 and not X['xong'] and not self.khoa_xac:
+            them('xac', None, tuple(float(v) for v in self.xac_diem((0, .9, 0))), .75, 2.8)
         if not cands:
             if self.giay_hand():
                 if not self.doc_mo:

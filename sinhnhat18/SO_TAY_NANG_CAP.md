@@ -18,6 +18,9 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 | Trần nhà | `WALL_H`, `FLOOR2_Y`, `WALL_H2`; chạm trần: `tran_at()` |
 | Tranh, đèn ngủ | `add_tranh()`, `build_den_ngu()`, cuối phần đồ đạc trong `build_house()` |
 | Thằng mù chết / lật xác / moi tim | `xac_tick()`, `xac_pose()`, `moi_tick()`, `vet_tick()`; tim: `build_tim()` |
+| Tương tác (phải nhìn vào vật) | `interact()`: hàm `nhin()` + `them()` — tầm với, độ lệch tâm, tường chắn |
+| Két báo động | `bao_dong_ket()`, `bao_dong_tick()`, `BAO_DONG_LAU`; tiếng `coi`, `tach` |
+| Bấm chuột vào két / ổ khoá | `zoom_tick()`; kích thước chung `ZK`, `ZT`, `zk_banh()` |
 | Câu nhân vật nói (mới) | lần đầu gần quái: `GAN_QUAI_LAN_DAU`; bắn gục: trong `xac_tick()` |
 | Giơ giấy lên đọc | `ve_giay()` trong `class UI`, `ve_to_giay()` |
 | Thanh công cụ (icon) | `_icon_ve()` (vẽ pixel 16×16), `ve_thanh_do()` |
@@ -82,9 +85,16 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 7. E "Lật xác lên" → cúi xuống, xác lăn ngửa. E "Moi tim" → ngồi xuống từ từ, thọc tay vào ngực, giật giật, máu phun, rút trái tim đang đập ra; ngực để lại lỗ toác. Tim cầm trên tay vẫn đập.
 8. Đưa trái tim cho cổng → cổng mở.
 
+### ✅ 9. Đợt sửa tiếp theo
+- Bỏ dòng nhắc phím trong màn ổ khoá / két (Khôi: người chơi đã biết điều khiển từ đầu).
+- Két nhập sai đủ 4 số: "tạch" một cái → đứng bật dậy → chữ **TRỐN ĐI!** nháy đỏ → két hú còi 9 giây, đèn đỏ nhấp nháy → thằng mù nghe thấy, tỉnh dậy, lao tới chỗ két.
+- Két / ổ khoá dùng chuột được: hiện con trỏ; bấm nửa phải/trái núm = xoay 1 số, giữ chuột = tự xoay liên tục; bấm giữa núm = chốt số; bấm lỗ khoá = cắm chìa. Ổ khoá số: bấm nửa trên/dưới bánh số; bấm càng khoá để mở. Bấm ra ngoài / chuột phải / Space = buông ra. Phím vẫn dùng được.
+- Xoá chức năng vào thẳng chương (VAO_THANG, cờ --ch1…, mục "Chọn chỗ bắt đầu"). Menu: Tiếp tục / Chơi mới / Cài đặt / Thoát.
+- Tương tác phải **nhìn vào vật**: tâm màn hình chĩa vào, trong tầm tay (~2,3 m), không có tường chắn. Hết cảnh đi hành lang lúc nào cũng hiện "E mở cửa", hết mở tủ xuyên tường.
+- CHƯA làm to nhà (mặt bằng giữ nguyên, chỉ nâng trần). Khôi bảo "làm cả hai càng tốt" — để sau nếu vẫn thấy chật.
+
 ### ❓ Còn để hỏi Khôi
-- Dòng mục tiêu ở góc trên trái ("Tìm mật mã mở cửa cầu thang"...) cũng là một kiểu hướng dẫn. Giữ hay xoá?
-- Dòng nhắc phím trong màn ổ khoá / két ("A D: chọn bánh số · ...") giữ hay chuyển vào mảnh giấy?
+- Dòng mục tiêu ở góc trên trái ("Tìm mật mã mở cửa cầu thang"...) giữ hay xoá?
 
 ### ⏳ Tiếp theo
 - Khôi sẽ kể tiếp các nâng cấp cho tất cả các chương.
