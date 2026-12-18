@@ -21,6 +21,10 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 | Tương tác (phải nhìn vào vật) | `interact()`: hàm `nhin()` + `them()` — tầm với, độ lệch tâm, tường chắn |
 | Két báo động | `bao_dong_ket()`, `bao_dong_tick()`, `BAO_DONG_LAU`; tiếng `coi`, `tach` |
 | Bấm chuột vào két / ổ khoá | `zoom_tick()`; kích thước chung `ZK`, `ZT`, `zk_banh()` |
+| Cổng sân cảm ơn + cho bước qua | nhánh `gate` trong `interact()`, `mo_loi_cong()`, `ph_house` |
+| Mở đầu nghĩa trang (cổng đỏ → cổng sắt, mũi tên máu) | `Chapter2.mo_dau()`, `NG_MO_DAU`, `NG_MO_Z`; khói: `khoi_tick()` |
+| Đầu lâu dưới đất / đặt lên bệ | `NG_DAU_DAT`, `NG_KEU_XA`, `dat_dau_len_be()`, `cam_dau()` |
+| Thần chú chữ chạy | `"{CHU}"` trong `start_ritual()`, thay ở `Chapter2.draw_hud()` |
 | Câu nhân vật nói (mới) | lần đầu gần quái: `GAN_QUAI_LAN_DAU`; bắn gục: trong `xac_tick()` |
 | Giơ giấy lên đọc | `ve_giay()` trong `class UI`, `ve_to_giay()` |
 | Thanh công cụ (icon) | `_icon_ve()` (vẽ pixel 16×16), `ve_thanh_do()` |
@@ -93,8 +97,19 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Tương tác phải **nhìn vào vật**: tâm màn hình chĩa vào, trong tầm tay (~2,3 m), không có tường chắn. Hết cảnh đi hành lang lúc nào cũng hiện "E mở cửa", hết mở tủ xuyên tường.
 - CHƯA làm to nhà (mặt bằng giữ nguyên, chỉ nâng trần). Khôi bảo "làm cả hai càng tốt" — để sau nếu vẫn thấy chật.
 
-### ❓ Còn để hỏi Khôi
-- Dòng mục tiêu ở góc trên trái ("Tìm mật mã mở cửa cầu thang"...) giữ hay xoá?
+### ✅ 10. Cuối chương 1 → chương 2 (nghĩa trang)
+- Dòng mục tiêu: GIỮ (Khôi: như cái đèn soi cho người chơi biết làm gì tiếp) → luôn cập nhật cho mọi đoạn mới.
+- Đưa tim → cổng nói "Cảm ơn vì đã giúp ta." → mục tiêu "Bước vào cánh cổng" → tự bước vào → đường đỏ → nghĩa trang.
+- Mở đầu nghĩa trang (khoảng 17 giây, đèn pin bật, chưa điều khiển được):
+  quay lại thấy cổng đỏ (lòng cổng xoáy đỏ, khói cuộn quanh viền) → khói dày lên, cổng đỏ hoá thành cổng sắt nghĩa trang,
+  Cổng: "Cảm ơn đã giúp ta được giải thoát." → quay lại cúi nhìn mũi tên vẽ bằng máu: "Máu à! Chỉ đi đâu vậy?" →
+  tự bước vài bước, nhìn quanh: "Nghĩa trang?" → trả quyền điều khiển.
+- Sửa lỗi cũ: cổng sắt lối vào trước giờ nằm lọt trong bức tường nên không ai thấy.
+- Bệ đá chỉ còn bệ trống + cổng phong ấn. Đầu lâu lăn dưới đất (có mũi tên máu thứ hai chỉ tới).
+  Lại gần: "???: Hình như có người đến hả. Cứuu!!" → E nhặt đầu lâu (cầm trước mặt) → E đặt lên bệ → đầu lâu nói như cũ.
+- Tìm xương + lời thoại giữ nguyên. Câu thần chú "Ael'thar..." → ký tự loằng ngoằng chạy liên tục (như tên cổng lúc đầu).
+- Lúc đọc phép, ký tự trên cổng phong ấn sáng dần. Xong thì cổng hoá khói rồi biến mất, để lại cổng trắng.
+- Bộ xương đi ra đứng chờ trước cổng trắng; người chơi lại gần thì cả hai cùng đi vào.
 
 ### ⏳ Tiếp theo
 - Khôi sẽ kể tiếp các nâng cấp cho tất cả các chương.
