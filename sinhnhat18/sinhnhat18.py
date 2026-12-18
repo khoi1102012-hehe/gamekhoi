@@ -1662,6 +1662,12 @@ def build_house():
     # cua sanh cau thang: khoa, phai co chia moi mo duoc
     add_cua('sanh', 'cửa lên cầu thang', 'z', -10.0, -0.5, 1.0, mo=-1.45, khoa=True)
     cua2 = cua[-1]
+    km_ = Mesh()
+    km_.box((0, 0, 0), (.06, .16, .12), (176, 140, 60), em=.25)       # than o khoa
+    km_.box((0, .11, 0), (.03, .07, .09), (150, 150, 156))            # cang khoa
+    km_.box((.032, -.02, -.025), (.006, .05, .03), (40, 30, 20))      # hai banh so
+    km_.box((.032, -.02, .025), (.006, .05, .03), (40, 30, 20))
+    nodes['o_khoa_so'] = Node(km_, pos=(-9.90, 1.05, 0.25))
 
     # ================= HANG RAO + CONG =================
     for (a, b, c) in ((Y['x0'], Y['x1'], Y['z0']), (Y['x0'], Y['x1'], Y['z1'])):
@@ -1975,8 +1981,8 @@ def build_house():
        'Trong tủ lạnh có người. Bị nhét vào đây từ lâu rồi.', col=(158, 156, 152),
        mo=-1.35, xac=build_corpse('nhoi'), xac_pos=(-6.80, 0.12, 3.30))
     tu('tubep', -8.70, 0.0, 3.55, 'tủ bếp', .90, 1.40, .50,
-       [hidden('chiatang2', 'key2', (-8.70, .52, 3.55), m_key((188, 150, 74)),
-               'Chìa khoá sảnh cầu thang')],
+       [dict(hidden('ma_cua', 'note', (-8.70, .52, 3.55), m_giay_nhau(), 'Mảnh giấy'),
+             slot='ma_cua')],
        'Trong tủ bếp có một cái chìa treo trên móc. Như cố tình để sẵn.',
        mo=-1.35)
     tu('tuguong', -2.45, 1.05, -3.60, 'tủ gương', .70, .75, .28,
@@ -2029,20 +2035,18 @@ def build_house():
     chunk('dg2_ngu2', f_g2ngu2)
 
     tu('tuao2', -2.70, F2, 3.55, 'tủ quần áo', 1.10, 2.00, .58,
-       [hidden('chia1', 'key', (-2.70, F2 + .12, 3.55), m_key((196, 160, 86)),
-               'Chìa khoá đồng')],
+       [hidden('khoa_ket', 'khoaket', (-2.70, F2 + .12, 3.55), m_key((196, 160, 86)),
+               'Chìa khoá két')],
        'Trong tủ toàn áo của mình. Cái nào cũng ướt.', mo=1.35)
     keo('keoban2', -4.00, F2 + .30, 2.50, 'ngăn kéo bàn', .80, .52,
-        [hidden('giay', 'paper', (-4.00, F2 + .36, 2.38), m_paper(),
-                'Tờ giấy mật mã')],
+        [dict(hidden('ma_ket', 'note', (-4.00, F2 + .36, 2.38), m_giay_nhau(), 'Mảnh giấy'),
+              slot='ma_ket')],
         'Trong ngăn kéo có một tờ giấy. Chữ viết run run.')
     tu('ruong2', -7.40, F2, 3.30, 'rương gỗ', 1.20, .80, .70,
-       [hidden('chia2', 'key', (-7.40, F2 + .18, 3.30), m_key((180, 184, 190)),
-               'Chìa khoá bạc')],
+       [hidden('pin10', 'battery', (-7.40, F2 + .18, 3.30), m_batt(), 'Viên pin')],
        'Trong rương có tóc. Rất nhiều tóc.', col=(96, 62, 38), mo=-1.35)
     tu('tukho2', -2.55, F2, -4.60, 'tủ hồ sơ', .75, 1.50, .50,
-       [hidden('chia3', 'key', (-2.72, F2 + .60, -4.60), m_key((150, 104, 70)),
-               'Chìa khoá gỉ')],
+       [hidden('pin11', 'battery', (-2.72, F2 + .60, -4.60), m_batt(), 'Viên pin')],
        'Tủ hồ sơ. Trong mỗi ngăn là một tập ảnh của mình.', mo=-1.35)
     tu('tudaugiuong2', -11.30, F2, -4.10, 'tủ đầu giường', .50, .62, .44,
        [hidden('pin8', 'battery', (-11.30, F2 + .22, -4.10), m_batt(), 'Viên pin')],
@@ -2078,7 +2082,6 @@ def build_house():
     in_safe = [
         hidden('sung', 'gun', (-9.55, .18, -3.30), m_pistol(), 'Khẩu súng'),
         hidden('hopdan', 'ammo', (-9.25, .18, -3.32), m_ammo(), 'Hộp đạn'),
-        hidden('chiacong', 'gatekey', (-9.40, .20, -3.55), m_cuc_do(), 'Cục đỏ'),
     ]
     item('pin0', 'battery', (-6.60, .02, 0.10), m_batt(), 'Viên pin')
 
@@ -3305,7 +3308,12 @@ class Chapter:
         self.slots = [dict(id='tay', label='Trống', have=True),
                       dict(id='den', label='Đèn pin', have=False),
                       dict(id='sung', label='Súng', have=False),
-                      dict(id='giay', label='Mảnh giấy', have=False)]
+                      dict(id='giay', label='Mảnh giấy', have=False),
+                      dict(id='ma_cua', label='Mật mã cửa', have=False),
+                      dict(id='ma_ket', label='Mật mã két', have=False),
+                      dict(id='khoa_ket', label='Chìa khoá két', have=False),
+                      dict(id='tim', label='Trái tim', have=False)]
+        self.zoom = None          # dang phong to o khoa so / ket sat
         self.hand = {'L': 0, 'R': 0}
         self.blood = []
         self.mon = None
@@ -3596,7 +3604,7 @@ class Chapter:
                 self.red = 0.5
             return
 
-        if not self.locked:
+        if not self.locked and not self.zoom:
             self.look(inp.get('look', (0, 0)))
             self.move(dt, inp)
 
@@ -3920,7 +3928,7 @@ class Chapter:
                     self.events.append('switch' if kind == 'torch' else 'pickup')
                 if iid not in self._nem_reg:            # roi xuong roi thi nhat duoc
                     self._nem_reg.add(iid)
-                    self.items.append(dict(id=iid, kind=kind, label=lbl,
+                    self.items.append(dict(id=iid, kind=kind, label=lbl, slot='giay',
                                            pos=nd.pos.copy()))
                 for it in self.items:                   # den con truot: cap nhat cho nhat
                     if it['id'] == iid:
@@ -4022,13 +4030,21 @@ class Chapter:
     # ------------------------------------------------------------ can nha
     def house_tick(self, dt, inp):
         self.nem_tick(dt)
+        if self.zoom:                      # dang cam o khoa / ket: phim chi dung cho no
+            self.zoom_tick(dt, inp)
+            inp = {}
+            self.prompt = ""
+            self.note = ""
         if not self.gate_open:             # ki tu tren cong da tho nhip, nhu cong o vuc
             p = (0.80 + 0.34 * math.sin(self.total * 1.55)
                  + 0.10 * math.sin(self.total * 5.3 + 1.1))
             self.N['gate_gl'].E[:] = 1.15 * p
         # manh giay: gio len / ha xuong tu tu, kieu cam ban do
-        if not self.giay_hand():
-            self.doc_mo = False
+        gi = self.giay_hand()
+        gid = self.holding(gi) if gi else None
+        if gid != getattr(self, '_doc_id', None):      # doi sang manh khac: ha xuong
+            self.doc_mo, self.doc_k = False, 0.0
+            self._doc_id = gid
         muc = 1.0 if self.doc_mo else 0.0
         self.doc_k += _clamp(muc - self.doc_k, -dt / .28, dt / .28)
         # dang dien man canh cong noi chuyen: khong cho con quai thuc giac,
@@ -4160,7 +4176,8 @@ class Chapter:
                 self.near_mon = d
             else:
                 self.near_mon = 99.0
-        self.interact(inp)
+        if not self.zoom:
+            self.interact(inp)
         self.set_objective()
 
     def nap_uu_tien(self, inp):
@@ -4336,6 +4353,8 @@ class Chapter:
             self.bat_dau_nem()
             self.events.clear()
             self.nem_tick(99.0)            # coi nhu da roi xuong tu lau
+        if self.cua2 and not self.cua2['khoa']:
+            self.N['o_khoa_so']._gone = True
         self.safe_open = snap['safe_open']
         if self.safe_open:
             self.safe_t = 1.0
@@ -4411,9 +4430,22 @@ class Chapter:
 
     def giay_hand(self):
         for h in ('R', 'L'):
-            if self.holding(h) == 'giay':
+            if self.holding(h) in GIAY_DOC:
                 return h
         return None
+
+    def co(self, slot_id):
+        return any(st['id'] == slot_id and st['have'] for st in self.slots)
+
+    def co_do(self, slot_id, co=True):
+        """Bo vao (hoac lay ra khoi) thanh do ma khong cam len tay."""
+        for i, st in enumerate(self.slots):
+            if st['id'] == slot_id:
+                st['have'] = co
+                if not co:
+                    for h in ('L', 'R'):
+                        if self.hand[h] == i:
+                            self.hand[h] = 0
 
     def torch_hand(self):
         for h in ('L', 'R'):
@@ -4572,40 +4604,23 @@ class Chapter:
                 self.open_container(obj)
         elif kind == 'cua':
             if obj['khoa']:
-                if self.inv['key2']:
-                    self.prompt = f"[E]  Mở khoá {obj['nhan']}"
-                    if pressed:
-                        obj['khoa'] = False
-                        self.inv['key2'] = False
-                        self.mo_cua(obj, True)
-                        pass  # (da xoa cau tu noi)
-                else:
-                    self.prompt = f"[E]  {obj['nhan'].capitalize()} — đang khoá"
-                    if pressed:
-                        self.events.append('locked')
-                        self.toast("Khoá chặt. Chìa chắc còn ở đâu đó trong nhà.")
+                self.prompt = "[E]  Ổ khoá số"
+                if pressed:
+                    self.mo_zoom('khoa_so', obj)
             else:
                 self.prompt = ("[E]  Đóng " if obj['open'] else "[E]  Mở ") + obj['nhan']
                 if pressed:
                     self.mo_cua(obj, not obj['open'])
         elif kind == 'safe':
-            ok = len(self.inv['keys']) >= 3 and self.inv['paper']
-            self.prompt = "[E]  Mở két sắt" if ok else \
-                "[E]  Két sắt — cần 3 chìa khoá và tờ mật mã"
+            self.prompt = "[E]  Két sắt"
             if pressed:
-                if ok:
-                    self.open_safe()
-                else:
-                    self.events.append('locked')
-                    thieu = 3 - len(self.inv['keys'])
-                    self.toast(f"Còn thiếu: {thieu} chìa"
-                               f"{'' if self.inv['paper'] else ' và tờ mật mã'}")
+                self.mo_zoom('ket', None)
         elif kind == 'gate':
-            if self.inv['gatekey']:
-                self.prompt = "[E]  Đưa cục đỏ cho cổng"
+            if self.co('tim'):
+                self.prompt = "[E]  Đưa trái tim cho cổng"
                 if pressed:
                     self.gate_open = True
-                    self.inv['gatekey'] = False       # cong nuot mat cuc do
+                    self.co_do('tim', False)          # cong nuot mat trai tim
                     self.events.append('gate')
                     self.N['gate_gl'].E[:] = 2.2
                     pass  # (da xoa cau tu noi)
@@ -4613,8 +4628,7 @@ class Chapter:
                 self.prompt = "[E]  Cổng — nó đang đợi cái thứ nó đòi"
                 if pressed:
                     self.events.append('locked')
-                    self.toast("Nó không mở. Phải tìm cái thứ nó đòi "
-                               "trong két sắt.")
+                    self.toast("Nó không mở. Nó đòi trái tim.")
 
     def pickup(self, it):
         self.items.remove(it)
@@ -4631,8 +4645,11 @@ class Chapter:
             self.equip('den')
             self.toast("Đèn pin. Vẫn còn sáng.")
         elif k == 'note':
-            self.equip('giay')
+            self.equip(it.get('slot', 'giay'))
             self.toast("Mảnh giấy nhàu nát.")
+        elif k == 'khoaket':
+            self.co_do('khoa_ket')
+            self.toast("Chìa khoá két.")
         elif k == 'key':
             self.inv['keys'].append(it['id'])
             self.toast(f"{it['label']}  ({len(self.inv['keys'])}/3)")
@@ -4720,6 +4737,97 @@ class Chapter:
             self.inv['batt'] += 1
             self.toast(f"Có một viên pin trong đó  (đang có {self.inv['batt']})")
 
+    # ------------------------------------------- o khoa so + ket sat phong to
+    def mo_zoom(self, kind, obj):
+        self.zoom = dict(kind=kind, obj=obj, t=0.0, sel=0, so=[0] * len(MA_CUA),
+                         quay=0, goc=0.0, nhap=[], chia=0.0, rung=0.0, ok=-1.0,
+                         bao="")
+        self._zm_prev = (0, 0)
+        self.doc_mo = False
+        self.events.append('switch')
+
+    def zoom_tick(self, dt, inp):
+        z = self.zoom
+        z['t'] += dt
+        z['rung'] = max(0.0, z['rung'] - dt * 2.5)
+        mx, mz = inp.get('move', (0, 0))
+        px, pz = self._zm_prev
+        self._zm_prev = (mx, mz)
+        trai = mx < 0 and px >= 0
+        phai = mx > 0 and px <= 0
+        len_ = (mz > 0 and pz <= 0) or inp.get('scroll', 0) > 0
+        xuong = (mz < 0 and pz >= 0) or inp.get('scroll', 0) < 0
+        if z['ok'] >= 0:                                 # dang mo ra: cho xong roi dong
+            z['ok'] += dt
+            if z['ok'] > 1.1:
+                self.xong_zoom()
+            return
+        if inp.get('jump') or inp.get('rmb'):            # Space / chuot phai: buong ra
+            self.zoom = None
+            return
+        if z['kind'] == 'khoa_so':
+            if trai:
+                z['sel'] = (z['sel'] - 1) % len(z['so'])
+            if phai:
+                z['sel'] = (z['sel'] + 1) % len(z['so'])
+            if len_ or xuong:
+                z['so'][z['sel']] = (z['so'][z['sel']] + (1 if len_ else -1)) % 10
+                self.events.append(('switch', .35))
+            if inp.get('interact') or inp.get('shoot'):
+                if "".join(map(str, z['so'])) == MA_CUA:
+                    z['ok'] = 0.0
+                    self.events.append('safe')
+                else:
+                    z['rung'] = 1.0
+                    self.events.append('locked')
+                    self.noise(4.0)                       # giat o khoa: thang mu nghe thay
+        else:                                             # ket sat
+            if z['chia'] < 1.0:                           # chua cam chia
+                if z['chia'] > 0:
+                    z['chia'] = min(1.0, z['chia'] + dt / .9)
+                elif inp.get('interact') or inp.get('shoot'):
+                    if self.co('khoa_ket'):
+                        z['chia'] = .001
+                        self.events.append('switch')
+                    else:
+                        z['rung'] = 1.0
+                        z['bao'] = "Ổ khoá trống. Cần chìa."
+                        self.events.append('locked')
+                return
+            if trai or xuong:
+                z['quay'] = (z['quay'] - 1) % 10
+                self.events.append(('switch', .3))
+            if phai or len_:
+                z['quay'] = (z['quay'] + 1) % 10
+                self.events.append(('switch', .3))
+            muc = -z['quay'] * 2 * math.pi / 10
+            d = (muc - z['goc'] + math.pi) % (2 * math.pi) - math.pi
+            z['goc'] += d * min(1.0, dt * 14)
+            if inp.get('interact') or inp.get('shoot'):
+                z['nhap'].append(z['quay'])
+                self.events.append(('locked', .5))
+                so = [int(c) for c in CODE.split()]
+                if len(z['nhap']) >= len(so):
+                    if z['nhap'] == so:
+                        z['ok'] = 0.0
+                        self.events.append('safe')
+                    else:
+                        z['nhap'] = []
+                        z['rung'] = 1.0
+                        self.events.append('locked')
+                        self.noise(5.0)
+
+    def xong_zoom(self):
+        z, self.zoom = self.zoom, None
+        if z['kind'] == 'khoa_so':
+            cu = z['obj']
+            cu['khoa'] = False
+            self.mo_cua(cu, True)
+            self.N['o_khoa_so']._gone = True
+        else:
+            self.co_do('khoa_ket', False)                 # chia cam luon trong o
+            self.open_safe()
+
     def open_safe(self):
         self.safe_open = True
         self.safe_t = 0.0
@@ -4733,25 +4841,23 @@ class Chapter:
         pass  # (da xoa cau tu noi)
 
     def set_objective(self):
-        mo2 = bool(self.cua2 and self.cua2['open'])
+        mo2 = bool(self.cua2 and not self.cua2['khoa'])
+        chet = bool(self.mon and self.mon.state == 'dead')
         if self.gate_open:
             self.objective = ""
-        elif self.inv['gatekey']:
-            self.objective = "Mang cục đỏ ra cho cánh cổng ngoài sân"
+        elif self.co('tim'):
+            self.objective = "Mang trái tim ra cho cánh cổng ngoài sân"
+        elif chet:
+            self.objective = "Lấy trái tim của nó"
+        elif self.inv['gun']:
+            self.objective = "Giết thằng mù"
         elif self.safe_open:
             self.objective = "Lấy đồ trong két sắt"
-        elif len(self.inv['keys']) >= 3 and self.inv['paper']:
-            self.objective = "Mở két sắt ở phòng làm việc"
-        elif not mo2 and not self.inv['key2']:
-            self.objective = "Lục tủ tầng 1 tìm chìa khoá cửa cầu thang"
-        elif not mo2:
-            self.objective = "Lên đầu cầu thang, mở khoá cửa tầng 2"
+        elif mo2:
+            self.objective = "Tìm chìa khoá két và mật mã két trên tầng 2"
         else:
-            n = len(self.inv['keys'])
-            p = "có" if self.inv['paper'] else "chưa"
-            self.objective = f"Lục tủ trên tầng 2: chìa ({n}/3) · mật mã: {p}"
+            self.objective = "Tìm mật mã mở cửa cầu thang"
 
-    # ------------------------------------------------------------- ve
     def cull(self):
         eye = self.pos
         for n in self.N.values():
@@ -4867,11 +4973,6 @@ class Chapter:
                 pct = int(self.torch_batt / 210 * 100)
                 bits.append(f"Đèn {'BẬT' if self.torch_on else 'tắt'} · pin {max(0,pct)}%"
                             f" · dự phòng {self.inv['batt']}")
-            if self.inv['keys']:
-                bits.append(f"Chìa {len(self.inv['keys'])}/3" +
-                            ("  · mật mã ✓" if self.inv['paper'] else ""))
-            elif self.inv['paper']:
-                bits.append("Mật mã ✓")
             if self.inv['gun']:
                 if self.nap > 0:
                     n = int(round((1.0 - self.nap / NAP_LAU) * 10))
@@ -4882,11 +4983,14 @@ class Chapter:
             if bits:
                 out.append(('corner', bits))
             gi = self.giay_hand()
-            if gi:
-                out.append(('giay', (self.doc_k, gi)))
-            if self.doc_k < .5:
+            if gi and not self.zoom:
+                out.append(('giay', (self.doc_k, gi, self.holding(gi))))
+            if self.zoom:
+                out.append(('zoom', self.zoom))
+            if self.doc_k < .5 and not self.zoom:
                 out.append(('cross', bool(self.gun_hand())))
-            out.append(('hotbar', (self.slots, self.hand)))
+            if not self.zoom:
+                out.append(('hotbar', (self.slots, self.hand)))
             if getattr(self, 'near_mon', 99) < 7.0:
                 out.append(('dread', _clamp(1.0 - self.near_mon / 7.0, 0, 1)))
         if self.phase == "END":
@@ -14642,7 +14746,14 @@ DEN_NEM_TOI = (6.00, 1.05)    # (x, z) cho den pin roi xuong, giua minh va cong
 GIAY_NEM_TOI = (6.35, 2.10)   # (x, z) cho manh giay roi xuong
 NEM_DEN_T = 0.55              # den pin bay bao lau
 NEM_GIAY_T = 0.85             # manh giay bay cham hon (giay nhe)
-GIAY_CHU = ["Shift", "để đi rón rén"]   # chu viet tren manh giay
+MA_CUA = "18"                 # ma khoa so o cua cau thang (2 so - doan duoc: tuoi 18)
+# Chu tren tung manh giay (dong dau viet to). Them giay moi thi them vao day
+# va them mot o do cung ten trong self.slots.
+GIAY_DOC = {
+    'giay':   ["Shift", "để đi rón rén"],
+    'ma_cua': [" ".join(MA_CUA), "cửa cầu thang"],
+    'ma_ket': [CODE, "két sắt"],
+}
 MON_WAKE = 30.0
 GAN_QUAI_LAN_DAU = 5.5     # quai lai gan hon chung nay (m) lan dau thi nhan vat noi          # dung bang so giay cai cong noi o tren
 SCARE_L = (0.30, -0.20, 1.30, 3.2)   # den roi vao mat no luc hu: (truoc, cao, do sang, tam)
@@ -14733,7 +14844,7 @@ def _icon_ve(ten):
         hcn(13, 4, 13, 11, (255, 236, 150))        # mat kinh
         hcn(14, 5, 14, 10, (255, 250, 214))        # anh sang loe ra
         px(15, 6, (255, 250, 214, 150)); px(15, 9, (255, 250, 214, 150))
-    elif ten == 'giay':                            # manh giay nhau, vang ua
+    elif ten in ('giay', 'ma_cua', 'ma_ket'):      # manh giay nhau, vang ua
         r = random.Random(7)
         shape = set()
         for y in range(2, 14):
@@ -14749,10 +14860,20 @@ def _icon_ve(ten):
             px(4 + k, 3 + k, (186, 160, 84))
             px(4 + k, 2 + k, (246, 232, 170)) if (4 + k, 2 + k) in shape else None
             px(12 - k, 4 + k, (192, 166, 88)) if (12 - k, 4 + k) in shape else None
-        for y, x0, x1 in ((5, 5, 10), (8, 5, 11), (11, 5, 8)):   # dong chu
-            for x in range(x0, x1 + 1):
-                if (x, y) in shape and r.random() < .8:
-                    px(x, y, (96, 70, 40))
+        if ten == 'giay':
+            for y, x0, x1 in ((5, 5, 10), (8, 5, 11), (11, 5, 8)):   # dong chu
+                for x in range(x0, x1 + 1):
+                    if (x, y) in shape and r.random() < .8:
+                        px(x, y, (96, 70, 40))
+        elif ten == 'ma_cua':                      # hai con so to: 1 8
+            hcn(5, 5, 5, 10, (70, 44, 24))
+            hcn(8, 5, 10, 5, (70, 44, 24)); hcn(8, 7, 10, 7, (70, 44, 24))
+            hcn(8, 10, 10, 10, (70, 44, 24)); hcn(8, 5, 8, 10, (70, 44, 24))
+            hcn(10, 5, 10, 10, (70, 44, 24))
+        else:                                      # bon cham so + dau do
+            for x in (5, 7, 9, 11):
+                hcn(x, 7, x, 8, (70, 44, 24))
+            hcn(6, 10, 10, 11, (178, 32, 28))
         vien = (110, 84, 36)
     elif ten == 'sung':                            # sung ngan
         hcn(2, 4, 13, 6, (84, 86, 94))
@@ -14778,7 +14899,7 @@ def _icon_ve(ten):
             hcn(5, y, 10, y, (120, 96, 66))
         hcn(2, 2, 13, 3, (150, 104, 60)); hcn(2, 12, 13, 13, (150, 104, 60))
         hcn(2, 2, 13, 2, (186, 136, 84)); hcn(2, 12, 13, 12, (186, 136, 84))
-    elif ten == 'khoa':                            # chia khoa
+    elif ten in ('khoa', 'khoa_ket'):              # chia khoa
         for (x, y) in ((3, 2), (4, 2), (5, 2), (2, 3), (6, 3), (2, 4), (6, 4),
                        (2, 5), (6, 5), (3, 6), (4, 6), (5, 6)):
             px(x, y, (220, 186, 80))
@@ -14792,6 +14913,16 @@ def _icon_ve(ten):
         for k in range(-2, 3):
             px(4 + k, 11 + k, (200, 170, 70))      # chan kiem
         hcn(1, 13, 2, 14, (96, 64, 40)); px(3, 12, (96, 64, 40))
+    elif ten == 'tim':                             # trai tim that, do sam, mach mau
+        for y, x0, x1 in ((3, 4, 6), (3, 9, 11), (4, 3, 12), (5, 2, 13), (6, 2, 13),
+                          (7, 2, 13), (8, 3, 12), (9, 4, 11), (10, 5, 10), (11, 6, 9),
+                          (12, 7, 8)):
+            hcn(x0, y, x1, y, (150, 18, 24))
+        hcn(4, 4, 6, 5, (196, 50, 52)); px(5, 6, (196, 50, 52))      # vet bong
+        hcn(7, 1, 8, 3, (120, 30, 50)); hcn(10, 1, 10, 3, (90, 30, 60))  # mach mau phia tren
+        for (x, y) in ((9, 6), (10, 7), (10, 8), (9, 9), (8, 10)):
+            px(x, y, (100, 10, 16))
+        vien = (40, 6, 8)
     else:
         return None
     # tu vien: o trong nao sat canh mot o co mau thi to mau vien
@@ -15004,13 +15135,17 @@ class UI:
                      center=False)
             y += int(H * .035)
 
-    def ve_giay(self, s, k, tay):
+    def ve_giay(self, s, k, tay, gid='giay'):
         """Cam manh giay kieu cam ban do Minecraft: binh thuong thi thap thoi o
         goc duoi man hinh, bam E / chuot trai thi gio len giua man hinh."""
         W, H = s.get_size()
-        if getattr(self, '_giay', None) is None:
+        if not hasattr(self, '_giay_cache'):
+            self._giay_cache = {}
+        if gid not in self._giay_cache:
             ph = int(H * .74)
-            self._giay = ve_to_giay(int(ph * .80), ph, self.f_sub, GIAY_CHU)
+            self._giay_cache[gid] = ve_to_giay(int(ph * .80), ph, self.f_sub,
+                                               GIAY_DOC.get(gid, ["?"]))
+        self._giay = self._giay_cache[gid]
         k = k * k * (3 - 2 * k)
         sd = 1 if tay == 'R' else -1
         sc = .36 + .64 * k
@@ -15022,6 +15157,123 @@ class UI:
         bong.fill((0, 0, 0, 110), special_flags=pygame.BLEND_RGBA_MIN)
         s.blit(bong, (cx - im.get_width() // 2 + 6, cy - im.get_height() // 2 + 8))
         s.blit(im, (cx - im.get_width() // 2, cy - im.get_height() // 2))
+
+    def ve_zoom(self, s, z):
+        """O khoa so / mat ket sat phong to giua man hinh."""
+        W, H = s.get_size()
+        vao = min(1.0, z['t'] / .25)
+        nen = pygame.Surface((W, H), pygame.SRCALPHA)
+        nen.fill((0, 0, 0, int(175 * vao)))
+        s.blit(nen, (0, 0))
+        sc = .82 + .18 * vao * vao * (3 - 2 * vao)          # phong to dan len
+        cx = W // 2 + int(math.sin(z['t'] * 70) * 9 * z['rung'])
+        cy = int(H * .47)
+        U = H * sc
+        if z['kind'] == 'khoa_so':
+            nhac = "A D: chọn bánh số  ·  W S / lăn chuột: đổi số  ·  E: mở  ·  Space: buông ra"
+            mo = min(1.0, max(0.0, z['ok']) * 3)
+            bw, bh = int(U * .40), int(U * .32)
+            # cang khoa (bat len khi dung ma)
+            ky = int(cy - bh * .5 - U * .07 * mo)
+            r = int(U * .12)
+            for d in range(int(U * .045)):
+                pygame.draw.arc(s, (150 + d, 150 + d, 158 + d),
+                                (cx - r - d // 2, ky - r - d // 2, 2 * r + d, 2 * r + d),
+                                0, math.pi, 1)
+            pygame.draw.rect(s, (150, 150, 158), (cx - r - int(U * .022), ky,
+                                                   int(U * .045), int(U * .09)))
+            pygame.draw.rect(s, (150, 150, 158), (cx + r - int(U * .022), ky,
+                                                   int(U * .045), int(U * .09 * (1 - mo))))
+            body = pygame.Rect(cx - bw // 2, cy - bh // 2, bw, bh)
+            pygame.draw.rect(s, (120, 92, 34), body.inflate(8, 8), border_radius=int(U * .05))
+            pygame.draw.rect(s, (196, 158, 66), body, border_radius=int(U * .045))
+            pygame.draw.rect(s, (226, 192, 100), (body.x + 8, body.y + 6, bw - 16,
+                                                  int(bh * .16)), border_radius=8)
+            n = len(z['so'])
+            ww, wh = int(U * .085), int(U * .17)
+            for i in range(n):
+                x = cx - (n * ww + (n - 1) * 14) // 2 + i * (ww + 14)
+                y = cy - wh // 2 + int(bh * .06)
+                pygame.draw.rect(s, (26, 20, 14), (x, y, ww, wh), border_radius=6)
+                v = z['so'][i]
+                for dv, fz, col in ((-1, .55, (110, 100, 86)), (1, .55, (110, 100, 86)),
+                                    (0, 1.0, (240, 232, 214))):
+                    im = self.f_big.render(str((v + dv) % 10), True, col)
+                    if fz != 1.0:
+                        im = pygame.transform.smoothscale(
+                            im, (int(im.get_width() * fz), int(im.get_height() * fz)))
+                    s.blit(im, (x + ww // 2 - im.get_width() // 2,
+                                y + wh // 2 - im.get_height() // 2 - int(dv * wh * .36)))
+                if i == z['sel']:
+                    pygame.draw.rect(s, (255, 236, 170), (x - 4, y - 4, ww + 8, wh + 8), 3,
+                                     border_radius=8)
+        else:
+            chua_cam = z['chia'] < 1.0
+            nhac = ("E: cắm chìa  ·  Space: buông ra" if chua_cam else
+                    "A D / lăn chuột: xoay núm  ·  E: chốt số  ·  Space: buông ra")
+            mo = min(1.0, max(0.0, z['ok']) * 1.6)
+            sz = int(U * .66)
+            cua = pygame.Rect(cx - sz // 2, cy - sz // 2, sz, sz)
+            pygame.draw.rect(s, (14, 14, 16), cua.inflate(16, 16))              # long ket
+            rong = int(sz * (1 - .85 * mo))                                      # canh cua mo ra
+            cua2 = pygame.Rect(cua.x, cua.y, max(6, rong), sz)
+            pygame.draw.rect(s, (82, 86, 94), cua2)
+            pygame.draw.rect(s, (112, 116, 126), (cua2.x, cua2.y, cua2.w, 10))
+            pygame.draw.rect(s, (46, 48, 54), cua2, 6)
+            if mo < .3:
+                for (ox, oy) in ((.07, .07), (.93, .07), (.07, .93), (.93, .93)):  # dinh tan
+                    pygame.draw.circle(s, (130, 134, 142),
+                                       (int(cua.x + sz * ox), int(cua.y + sz * oy)), int(U * .012))
+                # num xoay
+                dx, dy, R = cx - int(sz * .08), cy, int(U * .17)
+                pygame.draw.circle(s, (30, 30, 34), (dx, dy), R + int(U * .02))
+                pygame.draw.circle(s, (150, 152, 160), (dx, dy), R)
+                pygame.draw.circle(s, (120, 122, 130), (dx, dy), int(R * .45))
+                for so in range(10):
+                    a = z['goc'] + so * 2 * math.pi / 10 - math.pi / 2
+                    tx, ty = dx + math.cos(a) * R * .74, dy + math.sin(a) * R * .74
+                    im = self.f_name.render(str(so), True, (20, 20, 24))
+                    s.blit(im, (int(tx - im.get_width() / 2), int(ty - im.get_height() / 2)))
+                    pygame.draw.line(s, (40, 40, 46), (dx + math.cos(a) * R * .92, dy + math.sin(a) * R * .92),
+                                     (dx + math.cos(a) * R, dy + math.sin(a) * R), 2)
+                pygame.draw.polygon(s, (200, 30, 26), [(dx, dy - R - int(U * .005)),
+                                                       (dx - int(U * .02), dy - R - int(U * .045)),
+                                                       (dx + int(U * .02), dy - R - int(U * .045))])
+                # o so da chot
+                n = len(CODE.split())
+                for i in range(n):
+                    bx = dx - (n * 26) // 2 + i * 26
+                    by = dy + R + int(U * .045)
+                    pygame.draw.rect(s, (24, 24, 28), (bx, by, 22, 22))
+                    if i < len(z['nhap']):
+                        pygame.draw.circle(s, (120, 230, 140), (bx + 11, by + 11), 6)
+                # lo khoa + chia khoa
+                kx, ky = cx + int(sz * .30), cy
+                pygame.draw.circle(s, (34, 34, 38), (kx, ky), int(U * .05))
+                pygame.draw.circle(s, (150, 130, 70), (kx, ky), int(U * .05), 3)
+                pygame.draw.rect(s, (6, 6, 8), (kx - 3, ky - int(U * .025), 6, int(U * .05)))
+                if z['chia'] > 0:
+                    k1 = min(1.0, z['chia'] / .55)
+                    quay = max(0.0, (z['chia'] - .55) / .45)
+                    ks = pygame.Surface((int(U * .30), int(U * .10)), pygame.SRCALPHA)
+                    kw, kh = ks.get_size()
+                    pygame.draw.rect(ks, (214, 180, 80), (0, kh // 2 - 4, int(kw * .62), 8))
+                    pygame.draw.rect(ks, (214, 180, 80), (int(kw * .08), kh // 2 + 4, 8, 10))
+                    pygame.draw.rect(ks, (214, 180, 80), (int(kw * .22), kh // 2 + 4, 8, 7))
+                    pygame.draw.circle(ks, (214, 180, 80), (int(kw * .80), kh // 2), int(kh * .45))
+                    pygame.draw.circle(ks, (0, 0, 0, 0), (int(kw * .80), kh // 2), int(kh * .2))
+                    # xoay chia la xoay quanh than chia: nhin thang vao thi tay
+                    # cam dep lai (nhu dong xu lat nghieng)
+                    dep = max(.34, abs(math.cos(quay * math.pi / 2)))
+                    ks = pygame.transform.smoothscale(ks, (kw, max(2, int(kh * dep))))
+                    off = int((1 - k1) * U * .25)
+                    s.blit(ks, (kx - int(U * .012) + off, ky - ks.get_height() // 2))
+                # tay nam
+                pygame.draw.rect(s, (60, 62, 68), (cua.x + int(sz * .06), cy - int(U * .10),
+                                                   int(U * .035), int(U * .20)), border_radius=6)
+            if z['bao'] and z['rung'] > 0:
+                text_out(s, self.f_sub, z['bao'], (230, 200, 150), W // 2, int(H * .10))
+        text_out(s, self.f_small, nhac, (190, 186, 176), W // 2, int(H * .90))
 
     def ve_thanh_do(self, s, slots, hand):
         """Thanh do gon kieu Minecraft: chi co o so + icon. O dang cam tay
@@ -15064,7 +15316,7 @@ class UI:
         items = scene.hud()
         for kind, val in items:
             if kind == 'giay':                 # to giay nam duoi chu thoai / nhac
-                self.ve_giay(s, val[0], val[1])
+                self.ve_giay(s, val[0], val[1], val[2])
         for kind, val in items:
             if kind == 'dread':
                 self.dread.set_alpha(int(190 * val))
@@ -15094,6 +15346,8 @@ class UI:
                 self.ve_tam_ngam(s, bool(val))
             elif kind == 'hotbar':
                 self.ve_thanh_do(s, val[0], val[1])
+            elif kind == 'zoom':
+                self.ve_zoom(s, val)
             elif kind == 'title':
                 text_out(s, self.f_big, val, (226, 222, 214), W // 2, int(H * .40))
             elif kind == 'msg_mau':
