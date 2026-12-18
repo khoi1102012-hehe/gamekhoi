@@ -3178,7 +3178,8 @@ class Chapter:
         self.hand = {'L': 0, 'R': 0}
         self.blood = []
         self.mon = None
-        self.load_chasm()
+        # ca lan dau toi vuc cung di tren cay cau thang, khoi nhay qua cot
+        self.load_chasm(bridge=True)
 
     # ------------------------------------------------------------- khu vuc
     def load_chasm(self, bridge=False):
@@ -3302,7 +3303,8 @@ class Chapter:
 
     def platforms(self):
         out = list(self.base_platforms)
-        if self.area == 'chasm':
+        if self.area == 'chasm' and not self.bridge:
+            # co cau thi cot da da an di: khong de chung thanh mat dat vo hinh
             for i in range(len(PILLARS)):
                 out.append(pillar_rect(i, self.pillar_x[i]))
         return out
@@ -3617,7 +3619,7 @@ class Chapter:
         self.objective = "Sang bờ bên kia, bước vào cánh cổng"
         # ---------------- HD12: dong nhac o man vuc ----------------
         if self.t < 6 and not self.sub:
-            self.prompt = "SPACE để nhảy · nhấn W hai lần để chạy nhanh"
+            self.prompt = "Đi thẳng qua cầu · nhấn W hai lần để chạy nhanh"
         else:
             self.prompt = ""
         g, idx = self.ground_at(float(self.pos[0]), float(self.pos[2]))
