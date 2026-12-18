@@ -25,6 +25,15 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 | Mở đầu nghĩa trang (cổng đỏ → cổng sắt, mũi tên máu) | `Chapter2.mo_dau()`, `NG_MO_DAU`, `NG_MO_Z`; khói: `khoi_tick()` |
 | Đầu lâu dưới đất / đặt lên bệ | `NG_DAU_DAT`, `NG_KEU_XA`, `dat_dau_len_be()`, `cam_dau()` |
 | Thần chú chữ chạy | `"{CHU}"` trong `start_ritual()`, thay ở `Chapter2.draw_hud()` |
+| Chương 3: đường đỏ đi cùng bộ xương | `DnWorld.build_cau()`, phase `'CAU'`, `DN_CAU_Z1`, `DN_CAU_SPAWN` |
+| Chương 3: bản đồ đền | `DN_X0/X1/Z0/Z1`, `DN_GIUA`, `DN_PHONG_Z`, `build_chapels()`, `build_throne()` |
+| Chương 3: 4 cột quỷ | `DN_SEALS`, `dn_build_cot_quy()` |
+| Chương 3: con quái (nhìn thì đứng im) | `class DnQuyHon`, `DN_QUY_SPD`, `DN_QUY_SPD_XA`, `DN_QUY_BAT`, `DN_NHIN_DU`, `DN_QUY_LUI` |
+| Chương 3: có đang nhìn quái không | `Chapter3.nhin_quy()`, `thay_xuyen()`, `DN_NHIN_COS` |
+| Chương 3: bẻ cổ | `be_co()`, `be_co_tick()` |
+| Chương 3: tia sáng gộp, cột bùa | `bat_dau_cuon()` (giờ là cảnh gộp), `hop_tick()`, `DN_CIRCLE` |
+| Chương 3: dán bùa, tan biến, chìa, cổng | `dan_bua()`, `tan_tick()`, nhánh trong `Chapter3.interact()` |
+| Chương 3: tờ giấy vàng có hình | `DN_GIAY_QUY`, `ve_to_giay_hinh()` |
 | Câu nhân vật nói (mới) | lần đầu gần quái: `GAN_QUAI_LAN_DAU`; bắn gục: trong `xac_tick()` |
 | Giơ giấy lên đọc | `ve_giay()` trong `class UI`, `ve_to_giay()` |
 | Thanh công cụ (icon) | `_icon_ve()` (vẽ pixel 16×16), `ve_thanh_do()` |
@@ -110,6 +119,29 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Tìm xương + lời thoại giữ nguyên. Câu thần chú "Ael'thar..." → ký tự loằng ngoằng chạy liên tục (như tên cổng lúc đầu).
 - Lúc đọc phép, ký tự trên cổng phong ấn sáng dần. Xong thì cổng hoá khói rồi biến mất, để lại cổng trắng.
 - Bộ xương đi ra đứng chờ trước cổng trắng; người chơi lại gần thì cả hai cùng đi vào.
+
+### ✅ 11. Chương 3 (đền) làm lại
+- Qua cổng trắng: cùng bộ xương đi trên con đường đỏ (cầu đá + lan can như 2 lần trước), bộ xương đi cạnh/đi trước một chút.
+  Hết cầu là cổng trắng của tiền phòng → giữ nguyên đoạn hai cánh cổng, mỗi người vào một cánh.
+- Lời bộ xương mới: "Thứ ở trong đó… ngày xưa cũng từng là người." / "Mọi người xa lánh nó, coi nó như không hề tồn tại." /
+  "Chuyện đó tích tụ mãi, tích tụ mãi, rồi nó bị quỷ hoá." / "Ta chỉ biết thế thôi."
+- Bản đồ mới, rộng hơn (60 × 62 m, trước 44 × 50): gian giữa có hai hàng cột lớn; hai bên 6 gian phòng tối, mỗi gian một lối vào;
+  4 gian có CỘT QUỶ (cao, sừng, mắt đỏ, nhe răng, tấm bảng phủ bụi); cuối đền là bức tượng lớn, sau tượng là cổng khổng lồ.
+- Vào đền: dưới đất có tờ giấy vàng cũ khoanh vòng máu, không phát sáng (tối thì khó thấy), phải nhìn trúng mới nhặt được.
+  Giơ lên xem (E / chuột trái): bên ✓ người nhìn thẳng vào con quái, bên ✗ người quay lưng, con quái áp sát sau lưng.
+- Con quái mới (cao gầy, không mắt, miệng dọc toác đầy răng): ĐANG NHÌN thì đứng im như tượng; quay đi thì nó lướt lại gần
+  (có tiếng lê bước sột soạt khi ở gần). Sát lưng mà không nhìn → camera bị bẻ ngoặt ra sau, nó cúi xuống ngoạm → chết.
+  Lau cột / giơ giấy đọc / đang nói chuyện = tính là KHÔNG nhìn.
+  Mỗi lần dời mắt rồi nhìn lại, nó có thể đã đổi tư thế (tay giơ ra trước).
+- Cân bằng (đã cho máy tự chơi thử): tốc độ 2,0 m/s khi gần, 3,4 m/s khi còn xa >15 m.
+  Thêm luật: nhìn chằm chằm vào nó ≥1,5 giây thì lúc quay đi nó chùn lại, lùi vào bóng tối 1,6 giây (hợp truyện: nó ghét bị nhìn thấy).
+  → Nhịp chơi được: lau 2–3 giây, quay lại nhìn chằm chằm ~1,5 giây, lau tiếp. Lau tham quá là chết.
+  Thánh giá vẫn dùng được: đẩy nó lùi 2,5 m. Súng bắn không ăn thua.
+- Lau đủ 4 cột: mỗi cột bắn một tia sáng xuống đất, bốn tia từ từ trôi về giữa đền gộp lại, lóe sáng, rồi một cột mới mọc lên, trên đỉnh là lá bùa.
+- Lấy bùa → đến sát con quái, nhìn thẳng vào nó, E "Dán lá bùa" → bùa dính lên mặt nó, nhân vật tự lùi vài bước,
+  nó tan thành khói từ đầu xuống chân (khoảng 5 giây), nói "Cảm ơn… đã giải thoát tôi." → còn lại chiếc chìa khoá.
+- Nhặt chìa → E ở cổng khổng lồ sau bức tượng → cổng tụt xuống đất, ánh sáng trắng → bước qua → hết chương.
+- Bỏ: cuộn giấy, 8 chữ bay, "NÓ ĐANG THẤY BẠN", dòng nhắc phím chương 3. Chương 5 vẫn tự có kiếm (không cần cuộn giấy).
 
 ### ⏳ Tiếp theo
 - Khôi sẽ kể tiếp các nâng cấp cho tất cả các chương.
