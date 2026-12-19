@@ -155,8 +155,25 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
   Bệ đá → một cây cột đá khắc chữ cổ (sáng mờ). Đầu lâu nằm ngay dưới chân cột; nhặt rồi đặt lên đỉnh cột.
 - Đầu lâu và xương giờ là VẬT PHẨM trong thanh đồ (icon đầu lâu / khúc xương, ô xương có số lượng), không cầm trước mặt nữa.
 
+### ✅ 13. Hai lỗi nặng (Khôi chơi thử)
+- Cổng ở sân: BỎ con mắt (Khôi không yêu cầu). Cổng nói bằng ánh đỏ toả ra, ký tự sáng lên khi nói.
+- Thiết kế lại nội thất căn nhà như nhà thật (tủ/ngăn kéo giờ quay được 4 hướng: `tu(..., huong=)`, `keo(..., huong=)`):
+  - Phòng khách: sofa sát tường tây, bàn trà, thảm, kệ TV + TV sát tường đông, tủ sách sát tường bắc.
+  - Bếp: quầy bếp dọc tường bắc (bồn rửa, vòi, bếp nấu), tủ bếp TREO TƯỜNG ngay trên quầy, tủ lạnh ở góc, bàn ăn 4 ghế.
+  - Phòng tắm: bồn tắm sát tường tây, bồn cầu ở góc, bồn rửa sát tường đông, TỦ GƯƠNG TREO TRÊN TƯỜNG phía trên bồn rửa (cánh tủ là tấm gương).
+  - Phòng làm việc: bàn sát tường nam (đèn bàn, giấy tờ), ghế, NGĂN KÉO NẰM GỌN DƯỚI MẶT BÀN kéo ra về phía ghế,
+    kệ sách đầy sách sát tường tây, KÉT SẮT dựa lưng tường đông, cửa quay ra phòng.
+  - Phòng ngủ: đầu giường áp tường, tủ đầu giường + đèn ngủ, thảm, tủ quần áo sát tường tây quay ra phòng (xác treo bên trong).
+  - Tầng 2: phòng ngủ trên (giường áp tường bắc, tủ đầu giường + đèn, bàn học sát tường đông có ngăn kéo, ghế, tủ áo);
+    phòng ngủ sau (giường áp tường, tủ đầu giường); buồng kho (tủ hồ sơ quay ra phòng); gác xép (rương sát tường).
+  - Tranh treo lại cho không đè lên tủ.
+- Thằng mù LÊN ĐƯỢC TẦNG 2: mỗi tầng một lưới tìm đường; tiếng động ở tầng khác → nó đi tới chân/đầu cầu thang rồi leo
+  (cao độ đổi theo bậc). Tiếng động qua sàn nghe nhỏ đi một nửa. Lang thang thỉnh thoảng tự lên/xuống tầng.
+  Cửa cầu thang còn khoá thì nó không qua được (mở khoá rồi mới lên được). Chỉ tóm/bắn được khi cùng tầng.
+  Xác/máu nằm đúng sàn tầng nó chết.
+- Sửa lỗi cũ: tiếng động liên tục làm thằng mù đứng tính đường mãi không đi.
+
 ### ⏳ Tiếp theo
-- Khôi còn 2 lỗi "nặng hơn" sẽ nói sau.
 - Khôi sẽ kể tiếp các nâng cấp cho tất cả các chương.
 
 ## Đăng game
