@@ -5427,7 +5427,7 @@ NG_X0, NG_X1, NG_Z0, NG_Z1 = -26.0, 26.0, -30.0, 17.0     # tuong bao quanh nghi
 NG_SKULL_XZ = (0.0, -25.0)
 NG_ALTAR_C = (0.0, -22.4)
 NG_SPAWN = (0.0, 14.6)
-NG_DAU_DAT = (3.4, -4.2)        # dau lau nam lan duoi dat (Khoi: be chi con cai be da)
+NG_DAU_DAT = (1.15, -23.8)      # dau lau lan ngay duoi chan cot da khac chu co
 NG_KEU_XA = 7.0                 # lai gan hon chung nay thi dau lau keu cuu
 NG_MO_DAU = 17.0                # canh mo dau dai bao lau roi moi tra quyen dieu khien
 NG_MO_Z = 12.4                  # cho dung luc mo dau (cach cong do ~5 m)
@@ -5994,17 +5994,7 @@ class NgWorld:
                             base = np.array((70, 70, 80), np.float32)
                         m.quad((x, 0, z), (x + T, 0, z), (x + T, 0, z + T), (x, 0, z + T), base)
                 self.add(m)
-        # vong tron nghi le
-        m = Mesh()
-        for r0, r1 in ((0, 1.2), (1.2, 2.4), (2.4, 3.4)):
-            ng_annulus(m, r0, r1, .02, (58, 56, 70), 28, c=NG_ALTAR_C)
-        ng_annulus(m, 3.40, 3.52, .03, (150, 120, 255), 36, em=1.3, c=NG_ALTAR_C)
-        ng_annulus(m, 2.20, 2.28, .03, (150, 120, 255), 30, em=1.0, c=NG_ALTAR_C)
-        for i in range(12):
-            a = 2 * math.pi * i / 12
-            m.box((NG_ALTAR_C[0] + math.cos(a) * 2.8, .04, NG_ALTAR_C[1] + math.sin(a) * 2.8),
-                  (.22, .03, .22), (170, 140, 255), em=1.2)
-        self.add(m, always=True)
+        # (da bo vong tron nghi le duoi dat)
 
     def build_entrance(self):
         m = Mesh()
@@ -6051,12 +6041,25 @@ class NgWorld:
         self.keep.append((0, NG_Z0, 6))
 
     def build_altar(self):
+        # cot da khac chu co (thay cho cai be): dau lau dat len dinh cot
         m = Mesh()
-        m.box((0, .6, NG_SKULL_XZ[1]), (1.5, 1.2, 1.5), NG_STONE)
-        m.box((0, .12, NG_SKULL_XZ[1] + .3), (2.2, .24, 2.0), NG_STONE_D)
-        m.box((0, 1.25, NG_SKULL_XZ[1]), (1.8, .12, 1.8), NG_STONE_D)
+        zc = NG_SKULL_XZ[1]
+        m.box((0, .15, zc), (1.3, .30, 1.3), NG_STONE_D)
+        m.box((0, .95, zc), (.80, 1.30, .80), NG_STONE)
+        m.box((0, 1.66, zc), (1.00, .12, 1.00), NG_STONE_D)
+        rr = random.Random(25)
+        for (nx, nz) in ((0, 1), (0, -1), (1, 0), (-1, 0)):        # chu co khac bon mat cot
+            for k in range(7):
+                y = .48 + k * .15
+                u = rr.uniform(-.26, .26)
+                ln = rr.uniform(.07, .2)
+                px_, pz_ = (u, nz * .405) if nx == 0 else (nx * .405, u)
+                dx_, dz_ = (ln, 0) if nx == 0 else (0, ln)
+                m.quad((px_ - dx_ / 2, y, zc + pz_ - dz_ / 2), (px_ + dx_ / 2, y, zc + pz_ + dz_ / 2),
+                       (px_ + dx_ / 2, y + .045, zc + pz_ + dz_ / 2), (px_ - dx_ / 2, y + .045, zc + pz_ - dz_ / 2),
+                       (120, 224, 255), em=.7)
         self.add(m)
-        self.solid(-.9, .9, NG_SKULL_XZ[1] - .9, NG_SKULL_XZ[1] + .9, 1.3)
+        self.solid(-.65, .65, zc - .65, zc + .65, 1.72)
         # be chi con cai be da: dau lau lan duoi dat giua nghia trang
         sk = self.add(ng_build_skull(), (NG_DAU_DAT[0], .12, NG_DAU_DAT[1]), always=True)
         sk.yaw, sk.pitch = 2.2, .45
@@ -6119,25 +6122,8 @@ class NgWorld:
         self.keep.append((17, -17, 4.2))
 
     def build_lights(self):
-        posts = [(-3.4, 11), (3.4, 2), (-3.4, -6.5), (3.6, -14), (-5.2, -20.5), (5.2, -20.5)]
-        for i, (x, z) in enumerate(posts):
-            self.add(ng_build_lamp_post(), (x, 0, z))
-            self.add(ng_build_lamp_flame(), (x, 0, z), always=True)
-            self.solid(x - .17, x + .17, z - .17, z + .17, 3.3)
-            L = Light((x, 2.76, z), (255, 196, 128), 1.9, 5.6)
-            self.lamps.append((L, 1.9, i * 1.7))
-            self.keep.append((x, z, 1.2))
-        lanterns = [(7.0, 10.6, 3.1), (-7.5, 6.0, 1.4), (9.5, -3.0, 3.3), (-9.0, -9.5, 0.2),
-                    (-20.0, -24.0, 1.6), (21.0, -22.0, 4.7), (-6.0, -25.5, 2.4), (11.0, -19.5, 0.0)]
-        for i, (x, z, yaw) in enumerate(lanterns):
-            self.add(ng_build_lantern_post(), (x, 0, z), yaw)
-            c, s = math.cos(yaw), math.sin(yaw)
-            lx, lz = x + .42 * c, z - .42 * s
-            self.add(ng_build_lantern_body(), (x, 0, z), yaw, always=True)
-            self.solid(x - .08, x + .08, z - .08, z + .08, 2.0)
-            L = Light((lx, 1.5, lz), (255, 110, 70), 1.5, 3.8)
-            self.lamps.append((L, 1.5, i * 2.3 + 1))
-            self.keep.append((x, z, 1.2))
+        """Da bo het cot den va den long: nghia trang toi om, phai dua vao den pin."""
+        return
 
     def build_trees(self):
         rng = self.rng
@@ -6584,7 +6570,7 @@ class Chapter2:
         if self.dau == 'dat':
             return "Tìm người vừa kêu cứu" if self.nghe_keu else "Đi theo mũi tên máu"
         if self.dau == 'cam':
-            return "Đặt đầu lâu lên bệ đá ở cuối nghĩa trang"
+            return "Đặt đầu lâu lên cột đá khắc chữ"
         if not self.met:
             return "Nói chuyện với đầu lâu"
         return f"Tìm xương mang về cho đầu lâu: {self.placed}/{len(self.W.bones)}"
@@ -6643,7 +6629,7 @@ class Chapter2:
                 return
         elif self.dau == 'cam':
             if self.skull_dist() < 3.0:
-                self.prompt = "[E]  Đặt đầu lâu lên bệ"
+                self.prompt = "[E]  Đặt đầu lâu lên cột đá"
                 if pressed:
                     self.dat_dau_len_be()
                 return
@@ -6680,7 +6666,8 @@ class Chapter2:
 
     def dat_dau_len_be(self):
         sk, jw = self.W.N['skull'], self.W.N['jaw']
-        sp = (NG_SKULL_XZ[0], 1.44, NG_SKULL_XZ[1] + .05)
+        sp = (NG_SKULL_XZ[0], 1.86, NG_SKULL_XZ[1] + .05)
+        sk.visible = jw.visible = True
         sk.pos[:] = sp
         sk.yaw, sk.pitch = 0.0, 0.0
         jw.pos[:] = (sp[0], sp[1] - .064, sp[2])
@@ -6703,9 +6690,10 @@ class Chapter2:
         jw.pos[:] = p + Rs @ np.array([0, -.064, 0], np.float32)
 
     # ------------------------------------------------------------ ba lo
-    TEN_DO = {'den': 'Đèn pin', 'sung': 'Súng'}
+    TEN_DO = {'den': 'Đèn pin', 'sung': 'Súng', 'dau_lau': 'Đầu lâu', 'xuong': 'Xương'}
 
-    O_DO = (('den', lambda g: g.inv['torch']), ('sung', lambda g: g.inv['gun']))
+    O_DO = (('den', lambda g: g.inv['torch']), ('sung', lambda g: g.inv['gun']),
+            ('dau_lau', lambda g: g.dau == 'cam'), ('xuong', lambda g: bool(g.carried)))
 
     def thanh_do(self):
         """Dung ra danh sach o do cho thanh hai tay o cuoi man hinh.
@@ -6713,6 +6701,8 @@ class Chapter2:
         slots = [dict(id='tay', label='Trống', have=True)]
         for k, co in self.O_DO:
             slots.append(dict(id=k, label=self.TEN_DO.get(k, k), have=bool(co(self))))
+            if k == 'xuong':
+                slots[-1]['so'] = len(self.carried)        # dang mang bao nhieu khuc
         idx = {st['id']: i for i, st in enumerate(slots)}
         return slots, {'L': idx.get(self.hL or 'tay', 0),
                        'R': idx.get(self.hR or 'tay', 0)}
@@ -7129,8 +7119,8 @@ class Chapter2:
             self.say_timed("???", "Hình như có người đến hả. Cứuu!!", 3.6)
             self.talk = 2.0
             self.objective = self.obj_text()
-        if self.dau == 'cam':
-            self.cam_dau(self.eye_pos())
+        if self.dau == 'cam':                     # dau lau nam trong tui do, khong cam truoc mat
+            W.N['skull'].visible = W.N['jaw'].visible = False
         # --- tuong tac va dieu kien
         self.interact(bool(inp['interact']) and not self.dlg and not locked)
         if self.phase in ('PLAY', 'OPEN') and self.pos[2] < NG_Z0 - 3.2 and 'door' and self.door_y < -4:
@@ -7209,7 +7199,7 @@ class Chapter2:
         co_den = (self.hL == 'den' or self.hR == 'den')
         sang = co_den and self.torch_on and self.torch_batt > 0
         co_sung = (self.hL == 'sung' or self.hR == 'sung')
-        cam_xuong = bool(self.carried) and not co_sung
+        cam_xuong = False                         # xuong nam trong tui do, khong cam tren tay
         self.vmTorch.visible = co_den
         self.vmLens.visible = sang
         self.vmL.visible = not co_den and not self.inv['torch']   # den long cu
@@ -7469,7 +7459,6 @@ DN_BRAZ_R = 3.10
 
 # --- do vat nam trong den
 DN_ITEMS = [
-    dict(id='cross', ten="Thánh giá gỗ", at=(-9.6, 13.0), y=1.06, kind='cross'),
     dict(id='pin1', ten="Pin dự phòng", at=(22.0, 9.0), y=0.34, kind='batt'),
     dict(id='pin2', ten="Pin dự phòng", at=(-24.0, -20.0), y=0.34, kind='batt'),
     dict(id='dan1', ten="Hộp đạn", at=(25.0, 3.0), y=0.34, kind='ammo'),
@@ -8232,7 +8221,8 @@ class DnWorld:
             a = 2 * math.pi * i / 8
             m.box((cx + math.cos(a) * 2.62, .04, cz + math.sin(a) * 2.62),
                   (.26, .03, .26), (255, 150, 90), em=1.3)
-        self.add(m, always=True, name='vong')
+        nd = self.add(m, always=True, name='vong')
+        nd.visible = False                       # chi hien khi cot bua moc len
 
     def build_throne(self):
         """Bo tuong Chua Te khong lo, sau lung la cong khong lo."""
@@ -9194,6 +9184,8 @@ class Chapter3:
         slots = [dict(id='tay', label='Trống', have=True)]
         for k, co in self.O_DO:
             slots.append(dict(id=k, label=self.TEN_DO.get(k, k), have=bool(co(self))))
+            if k == 'xuong':
+                slots[-1]['so'] = len(self.carried)        # dang mang bao nhieu khuc
         idx = {st['id']: i for i, st in enumerate(slots)}
         return slots, {'L': idx.get(self.hL or 'tay', 0),
                        'R': idx.get(self.hR or 'tay', 0)}
@@ -9332,17 +9324,14 @@ class Chapter3:
         d = np.array([self.lord.pos[0] - self.pos[0], 0.0,
                       self.lord.pos[2] - self.pos[2]], np.float32)
         dist = float(np.linalg.norm(d))
-        self.lord.alarm((float(self.pos[0]), float(self.pos[2])), mad=8.0)
         if dist < 24 and dist > .3 and not self.lord_chet:
             d /= dist
             if float(f[0] * d[0] + f[2] * d[2]) > 0.90:
-                r = self.lord.shot(self.events)
-                if r == 'stun':
-                    self.toast("Nó khuỵu xuống! Chạy đi!")
-                else:
-                    self.toast(f"Đạn lút vào thịt nó. ({self.lord.hits % 4}/4)")
-                return
-        self.toast("Trượt. Tiếng súng vang khắp đền.")
+                self.lord.shot(self.events)      # dan khong ten tuoi gi voi no
+                for e in self.events:
+                    if isinstance(e, tuple):
+                        self.sfx.play(e[0], e[1])
+                self.events = []
 
     # ------------------------------------------------------------ chet
     def die(self, ly_do):
@@ -9677,6 +9666,7 @@ class Chapter3:
             self.sfx.play('rumble', 1.0)
             self.cot_bua.visible = True
             self.bua_nd.visible = True
+            self.W.N['vong'].visible = True      # vong ma phap hien ra cung cot bua
         if t >= 5.0:
             k = e(min(1.0, (t - 5.0) / 2.6))                       # cot moc len tu duoi dat
             self.cot_bua.pos[1] = -3.2 * (1 - k)
@@ -11584,6 +11574,8 @@ class Chapter4:
         slots = [dict(id='tay', label='Trống', have=True)]
         for k, co in self.O_DO:
             slots.append(dict(id=k, label=self.TEN_DO.get(k, k), have=bool(co(self))))
+            if k == 'xuong':
+                slots[-1]['so'] = len(self.carried)        # dang mang bao nhieu khuc
         idx = {st['id']: i for i, st in enumerate(slots)}
         return slots, {'L': idx.get(self.hL or 'tay', 0),
                        'R': idx.get(self.hR or 'tay', 0)}
@@ -16031,6 +16023,22 @@ def _icon_ve(ten):
             hcn(5, y, 10, y, (120, 96, 66))
         hcn(2, 2, 13, 3, (150, 104, 60)); hcn(2, 12, 13, 13, (150, 104, 60))
         hcn(2, 2, 13, 2, (186, 136, 84)); hcn(2, 12, 13, 12, (186, 136, 84))
+    elif ten == 'dau_lau':                         # dau lau
+        hcn(4, 2, 11, 9, (226, 218, 196))
+        hcn(3, 4, 12, 8, (226, 218, 196))
+        hcn(5, 10, 10, 12, (210, 202, 180))
+        hcn(5, 5, 6, 7, (30, 26, 26)); hcn(9, 5, 10, 7, (30, 26, 26))   # hoc mat
+        px(7, 8, (60, 50, 50)); px(8, 8, (60, 50, 50))
+        for x in (6, 8, 10):
+            px(x, 11, (90, 80, 70))
+        hcn(4, 2, 11, 2, (246, 240, 222))
+        vien = (60, 54, 46)
+    elif ten == 'xuong':                           # khuc xuong cheo
+        for k in range(9):
+            px(4 + k, 11 - k, (226, 218, 196)); px(4 + k, 12 - k, (200, 192, 170))
+        hcn(2, 11, 4, 13, (226, 218, 196)); hcn(1, 12, 3, 14, (226, 218, 196))
+        hcn(12, 2, 14, 4, (226, 218, 196)); hcn(13, 1, 15, 3, (226, 218, 196))
+        vien = (60, 54, 46)
     elif ten == 'bua':                             # la bua vang, chu do
         hcn(5, 1, 10, 14, (232, 204, 96))
         hcn(5, 1, 5, 14, (250, 228, 140))
@@ -16510,6 +16518,9 @@ class UI:
             if ic is not None:
                 s.blit(ic, (x + bw // 2 - ic.get_width() // 2,
                             yy + bw // 2 - ic.get_height() // 2 + int(bw * .04)))
+            if st.get('so', 0) > 1 and st['have']:          # so luong (vd: may khuc xuong)
+                so = self.f_small.render(str(st['so']), True, (240, 236, 226))
+                s.blit(so, (x + bw - so.get_width() - 3, yy + bw - so.get_height() - 1))
 
     def draw(self, scene):
         s, W, H = self.s, self.W, self.H

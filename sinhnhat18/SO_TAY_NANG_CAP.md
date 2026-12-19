@@ -147,7 +147,16 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Nhặt chìa → E ở cổng khổng lồ sau bức tượng → cổng tụt xuống đất, ánh sáng trắng → bước qua → hết chương.
 - Bỏ: cuộn giấy, 8 chữ bay, "NÓ ĐANG THẤY BẠN", dòng nhắc phím chương 3. Chương 5 vẫn tự có kiếm (không cần cuộn giấy).
 
+### ✅ 12. Sửa sau lần chơi thử đầu tiên của Khôi
+- VĂNG GAME khi bắn con quái ở đền → đã sửa (bắn trúng giờ không tác dụng, không văng).
+- Bỏ thánh giá trong đền (chương 5 vẫn có thánh giá riêng của nó).
+- Đền: vòng ma pháp dưới đất ẩn lúc đầu, chỉ hiện ra cùng lúc cột bùa mọc lên.
+- Nghĩa trang: bỏ vòng ma pháp dưới đất; bỏ HẾT cột đèn + đèn lồng (phải dựa vào đèn pin).
+  Bệ đá → một cây cột đá khắc chữ cổ (sáng mờ). Đầu lâu nằm ngay dưới chân cột; nhặt rồi đặt lên đỉnh cột.
+- Đầu lâu và xương giờ là VẬT PHẨM trong thanh đồ (icon đầu lâu / khúc xương, ô xương có số lượng), không cầm trước mặt nữa.
+
 ### ⏳ Tiếp theo
+- Khôi còn 2 lỗi "nặng hơn" sẽ nói sau.
 - Khôi sẽ kể tiếp các nâng cấp cho tất cả các chương.
 
 ## Đăng game
