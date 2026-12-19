@@ -173,6 +173,14 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
   Xác/máu nằm đúng sàn tầng nó chết.
 - Sửa lỗi cũ: tiếng động liên tục làm thằng mù đứng tính đường mãi không đi.
 
+### ✅ 14. Căn nhà MỚI HOÀN TOÀN (Khôi: "thay map mới đi")
+- Bỏ hẳn mặt bằng cũ chật chội. Nhà mới 20m x 14m, 2 tầng, trần 3.2m. Cửa trước ở đầu đông, một HÀNH LANG rộng 2.4m chạy dọc giữa nhà;
+  mọi phòng mở cửa ra hành lang (không phòng nào phải đi xuyên phòng khác).
+- Tầng 1 — phía bắc: sảnh cầu thang (tây) | bếp + bàn ăn 6 ghế | phòng khách. Phía nam: phòng ngủ | phòng làm việc (két sắt) | phòng tắm.
+- Tầng 2 — phía bắc: sảnh cầu thang | gác xép | phòng ngủ trên (chìa + mật mã két). Phía nam: phòng ngủ sau | buồng trống | buồng kho.
+- Cửa cầu thang (khoá số 18) nằm ở hành lang, đầu tây. Thằng mù vẫn lên xuống được 2 tầng.
+- Đồ đạc đặt sát tường, không chắn cửa, ngăn kéo nằm dưới mặt bàn, két dựa lưng tường quay ra phòng.
+
 ### ⏳ Tiếp theo
 - Khôi sẽ kể tiếp các nâng cấp cho tất cả các chương.
 

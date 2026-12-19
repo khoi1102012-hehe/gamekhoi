@@ -1153,20 +1153,25 @@ RUST = (118, 72, 44)
 
 WALL_H = 3.20              # tran tang 1 (truoc 2.70: nhay len la dau xuyen tran)
 DOOR_H = 2.05
-HOUSE = dict(x0=-14.0, x1=-2.0, z0=-8.0, z1=4.0)
-YARD_R = dict(x0=-16.5, x1=8.0, z0=-11.0, z1=7.0)
+HOUSE = dict(x0=-22.0, x1=-2.0, z0=-7.0, z1=7.0)      # nha moi 20 x 14 m (truoc 12 x 12)
+YARD_R = dict(x0=-24.5, x1=8.0, z0=-9.5, z1=9.5)
 GATE_Z = (0.6, 2.3)
-# Mat bang tang 1: mot hanh lang chay giua, cac phong mo ra hai ben,
-# cuoi hanh lang (phia tay) la sanh cau thang.
-CUA_TRUOC = -0.4                           # cua truoc o tuong dong, z -0.4..0.8
+# Mat bang tang 1 (nhin tu tren xuong, bac o tren):
+#   | SANH CAU THANG | BEP (ban an) | PHONG KHACH |
+#   |---------------- HANH LANG 2.4 m ------------- cua truoc (tuong dong)
+#   | PHONG NGU      | LAM VIEC     | PHONG TAM   |
+CUA_TRUOC = -0.6                           # cua truoc o tuong dong, z -0.6..0.6
+HL = (-1.2, 1.2)                           # hanh lang chay doc giua nha
+CUA_BAC = [(-19.2, -18.2), (-12.6, -11.4), (-6.0, -4.8)]   # cua tu hanh lang vao 3 phong phia bac
+CUA_NAM = [(-17.8, -16.8), (-10.0, -9.0), (-4.6, -3.6)]    # cua vao 3 phong phia nam
 ROOMS = {                                  # ten: (x0,x1,z0,z1)
-    'hanhlang': (-10.0, -2.0, -0.9, 0.9),
-    'sanh':     (-14.0, -10.0, -0.9, 4.0),
-    'khach':    (-6.0, -2.0, 0.9, 4.0),
-    'bep':      (-10.0, -6.0, 0.9, 4.0),
-    'tam':      (-6.0, -2.0, -8.0, -0.9),
-    'lamviec':  (-10.0, -6.0, -8.0, -0.9),
-    'ngu':      (-14.0, -10.0, -8.0, -0.9),
+    'hanhlang': (-22.0, -2.0, -1.2, 1.2),
+    'sanh':     (-22.0, -15.0, 1.2, 7.0),
+    'bep':      (-15.0, -9.0, 1.2, 7.0),
+    'khach':    (-9.0, -2.0, 1.2, 7.0),
+    'ngu':      (-22.0, -13.0, -7.0, -1.2),
+    'lamviec':  (-13.0, -6.0, -7.0, -1.2),
+    'tam':      (-6.0, -2.0, -7.0, -1.2),
 }
 ROOM_TEN = {'hanhlang': 'Hành lang', 'sanh': 'Sảnh cầu thang',
             'khach': 'Phòng khách', 'bep': 'Bếp', 'tam': 'Phòng tắm',
@@ -1176,16 +1181,16 @@ FLOOR2_Y = 3.35            # cao do mat san tang 2
 WALL_H2 = 3.00             # tuong tang 2 cao bao nhieu
 ROOF_Y = FLOOR2_Y + WALL_H2
 # Cau thang nam trong sanh, chay theo huong bac: chan thang o phia nam.
-STAIR = dict(x0=-13.80, x1=-12.10, z_chan=-0.60, z_dinh=3.10, bac=15)
-LO2 = (-13.85, -12.05, -0.80, 3.40)    # lo thung tren san tang 2 (x0,x1,z0,z1)
+STAIR = dict(x0=-21.80, x1=-20.10, z_chan=1.60, z_dinh=5.70, bac=17)   # sat tuong tay sanh
+LO2 = (-21.85, -20.05, 1.40, 6.00)    # lo thung tren san tang 2 (x0,x1,z0,z1)
 ROOMS2 = {                                 # ten: (x0,x1,z0,z1)
-    'g2_sanh': (-14.0, -10.0, -0.9, 4.0),
-    'g2_hanh': (-10.0, -2.0, -0.9, 0.9),
-    'g2_ngu':  (-6.0, -2.0, 0.9, 4.0),
-    'g2_gac':  (-10.0, -6.0, 0.9, 4.0),
-    'g2_kho':  (-6.0, -2.0, -8.0, -0.9),
-    'g2_trong': (-10.0, -6.0, -8.0, -0.9),
-    'g2_ngu2': (-14.0, -10.0, -8.0, -0.9),
+    'g2_sanh': (-22.0, -15.0, 1.2, 7.0),
+    'g2_hanh': (-22.0, -2.0, -1.2, 1.2),
+    'g2_ngu':  (-9.0, -2.0, 1.2, 7.0),
+    'g2_gac':  (-15.0, -9.0, 1.2, 7.0),
+    'g2_kho':  (-6.0, -2.0, -7.0, -1.2),
+    'g2_trong': (-13.0, -6.0, -7.0, -1.2),
+    'g2_ngu2': (-22.0, -13.0, -7.0, -1.2),
 }
 ROOM_TEN2 = {'g2_sanh': 'Sảnh trên', 'g2_hanh': 'Hành lang trên',
              'g2_ngu': 'Phòng ngủ trên', 'g2_gac': 'Gác xép',
@@ -1611,23 +1616,26 @@ def build_house():
         _wz2(m, blockers, z, x0, x1, FLOOR2_Y, ROOF_Y, gap, col)
         walls.append(m)
 
-    HL = (-0.9, 0.9)          # hanh lang rong chung nay theo z
+    def WZn(WZf, z, x0, x1, cua_ds):
+        """Tuong theo truc x co nhieu o cua: chia thanh tung doan, moi doan mot o."""
+        cur = x0
+        for (a, b) in sorted(cua_ds):
+            WZf(z, cur, b, gap=(a, b))
+            cur = b
+        WZf(z, cur, x1)
+
     for y0, WXf, WZf in ((0.0, WX, WZ), (FLOOR2_Y, WX2, WZ2)):
         WXf(H['x0'], H['z0'], H['z1'], col=W_OUT)
         WXf(H['x1'], H['z0'], H['z1'],
             gap=(CUA_TRUOC, CUA_TRUOC + 1.2) if y0 == 0 else None, col=W_OUT)
         WZf(H['z0'], H['x0'], H['x1'], col=W_OUT)
         WZf(H['z1'], H['x0'], H['x1'], col=W_OUT)
-        WXf(-10.0, HL[1], H['z1'])                       # sanh | bep
-        WXf(-10.0, H['z0'], HL[0])                       # ngu  | lam viec
-        WXf(-10.0, HL[0], HL[1], gap=(-0.5, 0.5))        # sanh | hanh lang
-        WXf(-6.0, HL[1], H['z1'])                        # bep  | khach
+        WZn(WZf, HL[1], H['x0'], H['x1'], CUA_BAC)       # tuong bac hanh lang
+        WZn(WZf, HL[0], H['x0'], H['x1'], CUA_NAM)       # tuong nam hanh lang
+        WXf(-15.0, HL[1], H['z1'])                       # sanh | bep
+        WXf(-9.0, HL[1], H['z1'])                        # bep  | khach
+        WXf(-13.0, H['z0'], HL[0])                       # ngu  | lam viec
         WXf(-6.0, H['z0'], HL[0])                        # lam viec | tam
-        WZf(HL[1], -10.0, -4.6, gap=(-8.6, -7.6))        # cua bep
-        WZf(HL[1], -4.6, -2.0, gap=(-4.6, -3.6))         # cua khach
-        WZf(HL[0], -14.0, -8.6, gap=(-12.6, -11.6))      # cua phong ngu
-        WZf(HL[0], -8.6, -4.6, gap=(-8.6, -7.6))         # cua lam viec
-        WZf(HL[0], -4.6, -2.0, gap=(-4.6, -3.6))         # cua tam
 
     # ================= CANH CUA DONG MO DUOC =================
     def add_cua(idd, nhan, truc, x, z, w, y=0.0, mo=-1.45, khoa=False):
@@ -1654,29 +1662,29 @@ def build_house():
                         open=False, k=0.0, yaw=mo, blk=blk, khoa=khoa))
 
     add_cua('truoc', 'cửa trước', 'z', -2.0, CUA_TRUOC, 1.2, mo=1.45)
-    add_cua('khach', 'cửa phòng khách', 'x', -4.6, HL[1], 1.0)
-    add_cua('bep', 'cửa bếp', 'x', -8.6, HL[1], 1.0)
+    add_cua('khach', 'cửa phòng khách', 'x', -6.0, HL[1], 1.2)
+    add_cua('bep', 'cửa bếp', 'x', -12.6, HL[1], 1.2)
     add_cua('tam', 'cửa phòng tắm', 'x', -4.6, HL[0], 1.0, mo=1.45)
-    add_cua('lamviec', 'cửa phòng làm việc', 'x', -8.6, HL[0], 1.0, mo=1.45)
-    add_cua('ngu', 'cửa phòng ngủ', 'x', -12.6, HL[0], 1.0, mo=1.45)
-    for idd, nhan, tr, x, z, w in (
-            ('g2khach', 'cửa phòng ngủ trên', 'x', -4.6, HL[1], 1.0),
-            ('g2bep', 'cửa gác xép', 'x', -8.6, HL[1], 1.0),
-            ('g2tam', 'cửa buồng kho', 'x', -4.6, HL[0], 1.0),
-            ('g2lam', 'cửa phòng trống', 'x', -8.6, HL[0], 1.0),
-            ('g2ngu', 'cửa phòng ngủ sau', 'x', -12.6, HL[0], 1.0),
-            ('g2sanh', 'cửa sảnh trên', 'z', -10.0, -0.5, 1.0)):
-        add_cua(idd, nhan, tr, x, z, w, y=FLOOR2_Y, mo=-1.45)
+    add_cua('lamviec', 'cửa phòng làm việc', 'x', -10.0, HL[0], 1.0, mo=1.45)
+    add_cua('ngu', 'cửa phòng ngủ', 'x', -17.8, HL[0], 1.0, mo=1.45)
+    for idd, nhan, tr, x, z, w, mo_ in (
+            ('g2khach', 'cửa phòng ngủ trên', 'x', -6.0, HL[1], 1.2, -1.45),
+            ('g2bep', 'cửa gác xép', 'x', -12.6, HL[1], 1.2, -1.45),
+            ('g2tam', 'cửa buồng kho', 'x', -4.6, HL[0], 1.0, 1.45),
+            ('g2lam', 'cửa phòng trống', 'x', -10.0, HL[0], 1.0, 1.45),
+            ('g2ngu', 'cửa phòng ngủ sau', 'x', -17.8, HL[0], 1.0, 1.45),
+            ('g2sanh', 'cửa sảnh trên', 'x', -19.2, HL[1], 1.0, -1.45)):
+        add_cua(idd, nhan, tr, x, z, w, y=FLOOR2_Y, mo=mo_)
 
-    # cua sanh cau thang: khoa, phai co chia moi mo duoc
-    add_cua('sanh', 'cửa lên cầu thang', 'z', -10.0, -0.5, 1.0, mo=-1.45, khoa=True)
+    # cua sanh cau thang: khoa so, phai co ma moi mo duoc
+    add_cua('sanh', 'cửa lên cầu thang', 'x', -19.2, HL[1], 1.0, mo=-1.45, khoa=True)
     cua2 = cua[-1]
     km_ = Mesh()
     km_.box((0, 0, 0), (.06, .16, .12), (176, 140, 60), em=.25)       # than o khoa
     km_.box((0, .11, 0), (.03, .07, .09), (150, 150, 156))            # cang khoa
     km_.box((.032, -.02, -.025), (.006, .05, .03), (40, 30, 20))      # hai banh so
     km_.box((.032, -.02, .025), (.006, .05, .03), (40, 30, 20))
-    nodes['o_khoa_so'] = Node(km_, pos=(-9.90, 1.05, 0.25))
+    nodes['o_khoa_so'] = Node(km_, pos=(-18.45, 1.05, HL[1] - .09), yaw=math.pi / 2)
 
     # ================= HANG RAO + CONG =================
     for (a, b, c) in ((Y['x0'], Y['x1'], Y['z0']), (Y['x0'], Y['x1'], Y['z1'])):
@@ -1730,7 +1738,7 @@ def build_house():
     lc = Mesh()                                   # lan can quanh mieng lo
     for (a, b, c, d) in ((LO2[0], LO2[1], LO2[2] - .06, LO2[2] + .06),
                          (LO2[0], LO2[1], LO2[3] - .06, LO2[3] + .06),
-                         (LO2[1] - .06, LO2[1] + .06, LO2[2], 2.50)):
+                         (LO2[1] - .06, LO2[1] + .06, LO2[2], LO2[3] - .9)):
         lc.box(((a + b) / 2, FLOOR2_Y + .50, (c + d) / 2),
                (b - a, 1.00, d - c), (82, 62, 42))
         blockers.append((a, b, c, d, FLOOR2_Y, FLOOR2_Y + 1.00))
@@ -1801,88 +1809,103 @@ def build_house():
         m.box((x, y0 + .70, zc - sg * .25), (w - .06, .05, dai * .55), (92, 30, 34))   # chan dap
         m.box((x, y0 + .55, z_dau - sg * .04), (w, 1.1, .08), WOOD)                  # thanh dau giuong
 
-    def f_khach(m):                      # x -6..-2, z 0.9..4 (cua o z 0.9, x -4.6..-3.6)
-        m.quad((-5.4, .015, 1.5), (-3.4, .015, 1.5), (-3.4, .015, 3.5), (-5.4, .015, 3.5),
-               (88, 28, 30))                                            # tham
-        _solid(m, blockers, (-5.55, .22, 2.5), (.85, .44, 2.0), (82, 74, 86))      # sofa
-        m.box((-5.50, .50, 2.5), (.75, .12, 1.9), (98, 88, 102))
-        m.box((-5.90, .75, 2.5), (.18, .6, 2.0), (70, 62, 74))
-        for z_ in (1.53, 3.47):
-            m.box((-5.55, .52, z_), (.85, .30, .14), (70, 62, 74))
-        ban(m, -4.45, 2.5, .6, 1.1, h=.42)                              # ban tra
-        _solid(m, blockers, (-2.27, .25, 2.2), (.45, .5, 1.4), WOOD_D)  # ke TV sat tuong dong
-        m.box((-2.30, .86, 2.2), (.06, .62, 1.05), (22, 22, 26))         # TV
-        m.box((-2.27, .53, 2.2), (.2, .06, .3), (40, 40, 44))
-        add_blood(m, -3.6, .03, 1.5, .8)
+    def f_khach(m):                      # x -9..-2, z 1.2..7 (cua x -6..-4.8 o tuong nam)
+        m.quad((-8.0, .015, 2.6), (-4.8, .015, 2.6), (-4.8, .015, 5.6), (-8.0, .015, 5.6),
+               (88, 28, 30))                                                # tham
+        _solid(m, blockers, (-8.52, .22, 4.1), (.85, .44, 2.2), (82, 74, 86))      # sofa sat tuong tay
+        m.box((-8.47, .50, 4.1), (.75, .12, 2.1), (98, 88, 102))
+        m.box((-8.88, .75, 4.1), (.18, .6, 2.2), (70, 62, 74))
+        for z_ in (3.03, 5.17):
+            m.box((-8.52, .52, z_), (.85, .30, .14), (70, 62, 74))
+        ban(m, -7.0, 4.1, .6, 1.1, h=.42)                                    # ban tra
+        _solid(m, blockers, (-6.6, .22, 6.35), (.8, .44, .8), (82, 74, 86))  # ghe banh
+        m.box((-6.6, .7, 6.68), (.8, .55, .14), (70, 62, 74))
+        _solid(m, blockers, (-2.27, .25, 4.1), (.45, .5, 1.6), WOOD_D)      # ke TV sat tuong dong
+        m.box((-2.30, .86, 4.1), (.06, .62, 1.10), (22, 22, 26))              # TV
+        m.box((-2.27, .53, 4.1), (.2, .06, .3), (40, 40, 44))
+        m.box((-2.4, .8, 6.6), (.05, 1.6, .05), (60, 58, 50))                 # den cay o goc
+        m.box((-2.4, 1.65, 6.6), (.32, .26, .32), (200, 180, 120), em=.3)
+        add_blood(m, -5.6, .03, 2.4, .8)
     room_node('do_khach', f_khach)
 
-    def f_bep(m):                        # x -10..-6, z 0.9..4 (cua o z 0.9, x -8.6..-7.6)
-        _solid(m, blockers, (-8.625, .45, 3.70), (2.65, .9, .6), (116, 112, 106))  # quay bep
-        m.box((-8.625, .925, 3.70), (2.7, .05, .64), (82, 80, 78))
-        m.box((-8.45, .955, 3.68), (.62, .02, .42), (150, 150, 148))     # bon rua
-        m.box((-8.45, 1.05, 3.92), (.05, .18, .05), (180, 180, 184))     # voi nuoc
-        m.box((-9.55, .955, 3.68), (.62, .02, .50), (36, 36, 40))        # bep nau
+    def f_bep(m):                        # x -15..-9, z 1.2..7 (cua x -12.6..-11.4)
+        _solid(m, blockers, (-12.95, .45, 6.70), (3.9, .9, .6), (116, 112, 106))   # quay bep doc tuong bac
+        m.box((-12.95, .925, 6.70), (3.95, .05, .64), (82, 80, 78))
+        m.box((-12.5, .955, 6.68), (.62, .02, .42), (150, 150, 148))         # bon rua
+        m.box((-12.5, 1.05, 6.92), (.05, .18, .05), (180, 180, 184))         # voi nuoc
+        m.box((-14.3, .955, 6.68), (.62, .02, .50), (36, 36, 40))            # bep nau
         for dx in (-.15, .15):
             for dz in (-.12, .12):
-                m.box((-9.55 + dx, .97, 3.68 + dz), (.16, .01, .16), (70, 70, 74))
-        ban(m, -7.10, 2.05, 1.2, .8)                                      # ban an
-        for (x_, z_, yw) in ((-7.4, 1.38, 0.0), (-6.8, 1.38, 0.0),
-                             (-7.4, 2.72, math.pi), (-6.8, 2.72, math.pi)):
+                m.box((-14.3 + dx, .97, 6.68 + dz), (.16, .01, .16), (70, 70, 74))
+        ban(m, -12.0, 3.9, 1.6, .9)                                          # ban an 6 ghe
+        for (x_, z_, yw) in ((-12.5, 3.12, 0.0), (-11.5, 3.12, 0.0),
+                             (-12.5, 4.68, math.pi), (-11.5, 4.68, math.pi),
+                             (-13.15, 3.9, -math.pi / 2), (-10.85, 3.9, math.pi / 2)):
             ghe(m, x_, z_, yw)
-        add_blood(m, -8.2, .03, 2.9, .7)
-        add_blood(m, -9.0, .95, 3.6, .3, col=BLOOD_D)
+        add_blood(m, -10.5, .03, 2.6, .7)
+        add_blood(m, -13.6, .95, 6.6, .3, col=BLOOD_D)
     room_node('do_bep', f_bep)
 
-    def f_tam(m):                        # x -6..-2, z -8..-0.9 (cua o z -0.9, x -4.6..-3.6)
-        _solid(m, blockers, (-5.22, .33, -6.60), (1.5, .66, 2.6), (186, 186, 182))  # bon tam
-        m.grid_quad((-5.87, .5, -7.8), (-4.57, .5, -7.8), (-4.57, .5, -5.4), (-5.87, .5, -5.4),
-                    (52, 56, 58), 2, 3)
-        _solid(m, blockers, (-2.70, .35, -7.45), (.5, .7, .5), WHITE)     # bon cau
-        m.box((-2.70, .72, -7.45), (.52, .08, .54), (214, 212, 206))
-        m.box((-2.70, .95, -7.82), (.48, .5, .18), WHITE)
-        _solid(m, blockers, (-2.30, .42, -3.60), (.5, .84, .75), WHITE)   # bon rua sat tuong dong
-        m.box((-2.30, .86, -3.60), (.52, .04, .77), (214, 212, 206))
-        m.box((-2.33, .87, -3.60), (.32, .02, .46), (120, 140, 150))
-        m.box((-2.10, .98, -3.60), (.05, .16, .05), (180, 180, 184))
-        add_blood(m, -5.2, .52, -6.9, .55)
+    def f_tam(m):                        # x -6..-2, z -7..-1.2 (cua x -4.6..-3.6)
+        _solid(m, blockers, (-4.65, .33, -6.35), (2.6, .66, 1.25), (186, 186, 182))  # bon tam sat tuong nam
+        m.grid_quad((-5.8, .5, -6.85), (-3.5, .5, -6.85), (-3.5, .5, -5.85), (-5.8, .5, -5.85),
+                    (52, 56, 58), 3, 2)
+        _solid(m, blockers, (-5.65, .35, -2.0), (.5, .7, .5), WHITE)        # bon cau goc tay bac
+        m.box((-5.65, .72, -2.0), (.52, .08, .54), (214, 212, 206))
+        m.box((-5.88, .95, -2.0), (.18, .5, .48), WHITE)
+        _solid(m, blockers, (-2.30, .42, -3.40), (.5, .84, .75), WHITE)     # bon rua sat tuong dong
+        m.box((-2.30, .86, -3.40), (.52, .04, .77), (214, 212, 206))
+        m.box((-2.33, .87, -3.40), (.32, .02, .46), (120, 140, 150))
+        m.box((-2.10, .98, -3.40), (.05, .16, .05), (180, 180, 184))
+        m.box((-2.06, 1.2, -5.0), (.06, .05, .7), (180, 180, 184))           # thanh treo khan
+        m.box((-2.12, .95, -5.0), (.04, .5, .6), (160, 70, 60))
+        add_blood(m, -4.6, .52, -6.4, .55)
         add_blood(m, -4.0, .03, -3.0, .9)
     room_node('do_tam', f_tam)
 
-    def f_lamviec(m):                    # x -10..-6, z -8..-0.9 (cua o z -0.9, x -8.6..-7.6)
-        ban(m, -8.0, -7.55, 1.8, .8)                                       # ban lam viec sat tuong nam
-        m.box((-8.6, .80, -7.75), (.12, .06, .12), (60, 58, 50))           # den ban
-        m.box((-8.6, .95, -7.75), (.03, .28, .03), (60, 58, 50))
-        m.box((-8.6, 1.10, -7.70), (.2, .08, .16), (200, 180, 120), em=.25)
-        m.box((-7.4, .78, -7.65), (.36, .02, .26), (214, 206, 186))        # giay to
-        ghe(m, -8.0, -6.55, math.pi)
-        _solid(m, blockers, (-9.75, 1.0, -5.0), (.45, 2.0, 1.4), WOOD_D)   # ke sach sat tuong tay
+    def f_lamviec(m):                    # x -13..-6, z -7..-1.2 (cua x -10..-9)
+        ban(m, -9.6, -6.55, 2.0, .8)                                         # ban lam viec sat tuong nam
+        _solid(m, blockers, (-8.95, .26, -6.55), (.66, .52, .74), WOOD_D)    # hoc ban (chua ngan keo)
+        m.box((-10.3, .80, -6.75), (.12, .06, .12), (60, 58, 50))             # den ban
+        m.box((-10.3, .95, -6.75), (.03, .28, .03), (60, 58, 50))
+        m.box((-10.3, 1.10, -6.70), (.2, .08, .16), (200, 180, 120), em=.25)
+        m.box((-9.6, .78, -6.65), (.36, .02, .26), (214, 206, 186))           # giay to
+        ghe(m, -9.9, -5.55, 0.0)
+        _solid(m, blockers, (-12.75, 1.0, -4.0), (.45, 2.0, 1.6), WOOD_D)    # ke sach sat tuong tay
         rr = random.Random(9)
         for i_ in range(4):
             y_ = .35 + i_ * .5
-            m.box((-9.75, y_, -5.0), (.42, .04, 1.35), WOOD)
-            zz = -5.62
-            while zz < -4.42:
+            m.box((-12.75, y_, -4.0), (.42, .04, 1.55), WOOD)
+            zz = -4.72
+            while zz < -3.32:
                 wb = rr.uniform(.05, .12)
                 hb = rr.uniform(.22, .38)
-                m.box((-9.70, y_ + hb / 2 + .02, zz + wb / 2), (.3, hb, wb),
+                m.box((-12.70, y_ + hb / 2 + .02, zz + wb / 2), (.3, hb, wb),
                       rr.choice([(90, 40, 36), (50, 60, 80), (70, 76, 52), (120, 100, 70)]))
                 zz += wb + .01
-        add_blood(m, -8.0, .03, -5.2, .8)
+        _solid(m, blockers, (-11.5, .22, -2.2), (.8, .44, .8), (70, 62, 74))  # ghe doc sach
+        m.box((-11.5, .7, -1.87), (.8, .55, .14), (60, 52, 64))
+        add_blood(m, -8.2, .03, -3.8, .8)
     room_node('do_lamviec', f_lamviec)
 
-    def f_ngu(m):                        # x -14..-10, z -8..-0.9 (cua o z -0.9, x -12.6..-11.6)
-        giuong(m, -12.6, -7.96)                                             # dau giuong ap tuong nam
-        _solid(m, blockers, (-11.45, .28, -7.65), (.45, .56, .40), WOOD_D)  # tu dau giuong
-        m.quad((-13.4, .015, -5.6), (-11.8, .015, -5.6), (-11.8, .015, -4.6), (-13.4, .015, -4.6),
+    def f_ngu(m):                        # x -22..-13, z -7..-1.2 (cua x -17.8..-16.8)
+        giuong(m, -18.5, -6.96)                                              # dau giuong ap tuong nam
+        _solid(m, blockers, (-19.62, .28, -6.65), (.45, .56, .40), WOOD_D)   # hai tu dau giuong
+        _solid(m, blockers, (-17.38, .28, -6.65), (.45, .56, .40), WOOD_D)
+        _solid(m, blockers, (-13.27, .45, -4.0), (.5, .9, 1.4), WOOD)        # ban phan sat tuong dong
+        m.box((-13.06, 1.45, -4.0), (.04, .9, .8), (140, 160, 168), em=.1)   # guong
+        m.quad((-19.6, .015, -4.6), (-17.4, .015, -4.6), (-17.4, .015, -3.0), (-19.6, .015, -3.0),
                (70, 60, 50))
-        add_blood(m, -11.6, .03, -4.0, .9)
-        add_blood(m, -12.9, .61, -7.2, .45)
+        add_blood(m, -16.0, .03, -3.0, .9)
+        add_blood(m, -18.9, .61, -6.2, .45)
     room_node('do_ngu', f_ngu)
 
-    def f_sanh(m):                       # x -14..-10, z -0.9..4 (cau thang x -13.8..-12.1)
-        for k in range(3):                                                  # moc treo ao
-            m.box((-10.06, 1.7, 2.2 + k * .35), (.08, .05, .05), (150, 140, 110))
-        add_blood(m, -11.4, .03, 1.2, .7)
+    def f_sanh(m):                       # x -22..-15, z 1.2..7 (cau thang sat tuong tay)
+        for k in range(3):                                                   # moc treo ao
+            m.box((-15.06, 1.7, 5.4 + k * .35), (.08, .05, .05), (150, 140, 110))
+        m.quad((-19.0, .015, 2.2), (-16.4, .015, 2.2), (-16.4, .015, 4.4), (-19.0, .015, 4.4),
+               (60, 40, 36))
+        add_blood(m, -17.5, .03, 3.0, .7)
     room_node('do_sanh', f_sanh)
 
     # ---------------- ket sat (phong lam viec)
@@ -1895,7 +1918,7 @@ def build_house():
     sm2.box((0, .025, 0), (.72, .05, .62), SF_D)
     sm2.box((0, .05, .02), (.62, .01, .54), SF_I)
     # dua lung vao tuong dong phong lam viec (x = -6), cua quay vao trong phong (-x)
-    SAFE_C, SAFE_YAW = (-6.38, -2.20), math.pi / 2
+    SAFE_C, SAFE_YAW = (-6.38, -3.20), math.pi / 2
     Rk = rot_y(SAFE_YAW)
     nodes['ketsat'] = Node(sm2, pos=(SAFE_C[0], 0, SAFE_C[1]), yaw=SAFE_YAW)
     bl = Rk @ np.array([-.33, 0, -.32], np.float32)
@@ -2053,108 +2076,112 @@ def build_house():
 
     F2 = FLOOR2_Y
     # --- TANG 1 ---
-    tu('tusach', -3.30, 0.0, 3.58, 'tủ sách', 1.10, 1.60, .45,
-       [hidden('pin3', 'battery', (-3.30, .55, 3.58), m_batt(), 'Viên pin')],
+    tu('tusach', -4.0, 0.0, 6.77, 'tủ sách', 1.10, 1.60, .45,
+       [hidden('pin3', 'battery', (-4.0, .55, 6.77), m_batt(), 'Viên pin')],
        'Toàn sách ẩm. Có viên pin kẹt giữa hai cuốn.', mo=1.35)
-    tu('tulanh', -6.80, 0.0, 3.55, 'tủ lạnh', .95, 1.75, .70,
-       [hidden('pin4', 'battery', (-6.80, .30, 3.55), m_batt(), 'Viên pin')],
+    tu('tulanh', -10.0, 0.0, 6.60, 'tủ lạnh', .95, 1.75, .70,
+       [hidden('pin4', 'battery', (-10.0, .30, 6.60), m_batt(), 'Viên pin')],
        'Trong tủ lạnh có người. Bị nhét vào đây từ lâu rồi.', col=(158, 156, 152),
-       mo=-1.35, xac=build_corpse('nhoi'), xac_pos=(-6.80, 0.12, 3.30))
+       mo=-1.35, xac=build_corpse('nhoi'), xac_pos=(-10.0, 0.12, 6.35))
     # tu bep treo tuong ngay tren quay bep
-    tu('tubep', -8.45, 1.45, 3.78, 'tủ bếp', 1.0, .70, .40,
-       [dict(hidden('ma_cua', 'note', (-8.45, 1.51, 3.78), m_giay_nhau(), 'Mảnh giấy'),
+    tu('tubep', -13.2, 1.45, 6.80, 'tủ bếp', 1.0, .70, .40,
+       [dict(hidden('ma_cua', 'note', (-13.2, 1.51, 6.80), m_giay_nhau(), 'Mảnh giấy'),
              slot='ma_cua')],
        'Trong tủ bếp có một cái chìa treo trên móc. Như cố tình để sẵn.',
        mo=-1.35)
     # tu guong treo tren tuong, ngay phia tren bon rua; canh cua chinh la tam guong
-    tu('tuguong', -2.15, 1.20, -3.60, 'tủ gương', .75, .70, .26,
-       [hidden('pin5', 'battery', (-2.15, 1.40, -3.60), m_batt(), 'Viên pin')],
+    tu('tuguong', -2.15, 1.20, -3.40, 'tủ gương', .75, .70, .26,
+       [hidden('pin5', 'battery', (-2.15, 1.40, -3.40), m_batt(), 'Viên pin')],
        'Sau cánh gương là mấy lọ thuốc hết hạn. Và một viên pin.', mo=-1.35,
        col=(206, 204, 198), huong='tay', mau_cua=(150, 170, 178))
-    # ngan keo nam duoi mat ban lam viec, keo ra ve phia ghe ngoi
-    keo('keolamviec', -8.0, .52, -7.55, 'ngăn kéo bàn', .80, .56,
-        [hidden('pin6', 'battery', (-8.1, .55, -7.55), m_batt(), 'Viên pin')],
+    # ngan keo nam trong hoc ban ben phai, keo ra ve phia phong (ghe ngoi o ben trai)
+    keo('keolamviec', -8.95, .52, -6.55, 'ngăn kéo bàn', .56, .62,
+        [hidden('pin6', 'battery', (-8.95, .55, -6.55), m_batt(), 'Viên pin')],
         'Ngăn kéo đầy giấy tờ cũ. Có một viên pin lăn ở góc.', huong='bac')
-    tu('tuao', -13.68, 0.0, -3.00, 'tủ quần áo', 1.10, 2.00, .58,
+    tu('tuao', -21.68, 0.0, -3.50, 'tủ quần áo', 1.10, 2.00, .58,
        [], 'Có người treo trong tủ. Chân không chạm đất.', mo=1.35,
-       xac=build_corpse('treo'), xac_pos=(-13.62, 0.62, -3.00), xac_yaw=np.pi / 2,
+       xac=build_corpse('treo'), xac_pos=(-21.62, 0.62, -3.50), xac_yaw=np.pi / 2,
        huong='dong')
-    tu('tugiay', -11.20, 0.0, 3.55, 'tủ giày', .80, 1.05, .46,
-       [hidden('pin7', 'battery', (-11.20, .36, 3.55), m_batt(), 'Viên pin')],
-       'Tủ giày. Giày của cả nhà vẫn còn đủ đôi.', mo=-1.35)
+    tu('tugiay', -15.25, 0.0, 3.00, 'tủ giày', .80, 1.05, .46,
+       [hidden('pin7', 'battery', (-15.25, .36, 3.00), m_batt(), 'Viên pin')],
+       'Tủ giày. Giày của cả nhà vẫn còn đủ đôi.', mo=-1.35, huong='tay')
 
     # --- TANG 2: do dac ---
-    def f_g2ngu(m):                      # x -6..-2, z 0.9..4 (cua o z 0.9, x -4.6..-3.6)
-        giuong(m, -5.10, 3.96, y0=F2, w=1.2, dai=2.0, dau_bac=True, col=(146, 140, 144))
-        _solid(m, blockers, (-4.10, F2 + .25, 3.72), (.40, .50, .40), WOOD_D)   # tu dau giuong
-        ban(m, -2.40, 1.75, .70, 1.20, y0=F2)                                    # ban hoc sat tuong dong
-        m.box((-2.30, F2 + .79, 2.10), (.26, .02, .34), (214, 206, 186))
-        ghe(m, -3.10, 1.75, math.pi / 2, y0=F2)
-        add_blood(m, -3.0, F2 + .03, 1.6, .85)
+    def f_g2ngu(m):                      # phong ngu cua minh: x -9..-2, z 1.2..7
+        giuong(m, -4.2, 6.96, y0=F2, w=1.4, dai=2.0, dau_bac=True, col=(146, 140, 144))
+        _solid(m, blockers, (-5.25, F2 + .25, 6.7), (.40, .50, .40), WOOD_D)   # tu dau giuong
+        ban(m, -2.35, 3.0, .70, 1.30, y0=F2)                                    # ban hoc sat tuong dong
+        m.box((-2.30, F2 + .79, 3.4), (.26, .02, .34), (214, 206, 186))
+        ghe(m, -3.45, 3.25, -math.pi / 2, y0=F2)
+        m.quad((-6.0, F2 + .015, 3.0), (-3.2, F2 + .015, 3.0), (-3.2, F2 + .015, 4.8),
+               (-6.0, F2 + .015, 4.8), (60, 50, 70))
+        add_blood(m, -5.0, F2 + .03, 2.4, .85)
     chunk('dg2_ngu', f_g2ngu)
 
-    def f_g2gac(m):                      # gac xep: thung, ke sat tuong
-        for (bx, bz, sz) in ((-9.40, 3.45, .75), (-8.60, 3.55, .62), (-6.90, 1.50, .70)):
+    def f_g2gac(m):                      # gac xep: x -15..-9
+        for (bx, bz, sz) in ((-14.4, 6.4, .75), (-13.55, 6.45, .62), (-9.7, 2.0, .70),
+                             (-10.5, 2.0, .55)):
             _solid(m, blockers, (bx, F2 + sz / 2, bz), (sz, sz, sz), RUST)
-        _solid(m, blockers, (-9.72, F2 + 1.0, 1.70), (.5, 2.0, 1.1), WOOD_D)
+        _solid(m, blockers, (-14.72, F2 + 1.0, 3.5), (.5, 2.0, 1.4), WOOD_D)
         for i in range(4):
-            m.box((-9.72, F2 + .35 + i * .5, 1.70), (.46, .05, 1.05), WOOD)
-        add_blood(m, -7.6, F2 + .03, 2.6, .9)
+            m.box((-14.72, F2 + .35 + i * .5, 3.5), (.46, .05, 1.35), WOOD)
+        add_blood(m, -12.0, F2 + .03, 3.0, .9)
     chunk('dg2_gac', f_g2gac)
 
-    def f_g2kho(m):                      # buong kho
-        _solid(m, blockers, (-5.72, F2 + 1.0, -7.20), (.5, 2.0, 1.4), WOOD_D)
+    def f_g2kho(m):                      # buong kho: x -6..-2, z -7..-1.2
+        _solid(m, blockers, (-4.2, F2 + 1.0, -6.72), (1.6, 2.0, .5), WOOD_D)
         for i in range(4):
-            m.box((-5.72, F2 + .35 + i * .5, -7.20), (.46, .05, 1.35), WOOD)
-        for (bx, bz, sz) in ((-2.9, -3.1, .66), (-3.6, -2.9, .54)):
+            m.box((-4.2, F2 + .35 + i * .5, -6.72), (1.55, .05, .46), WOOD)
+        for (bx, bz, sz) in ((-5.4, -2.1, .66), (-5.35, -2.9, .54)):
             _solid(m, blockers, (bx, F2 + sz / 2, bz), (sz, sz, sz), RUST)
-        add_blood(m, -4.2, F2 + .03, -5.6, .7)
+        add_blood(m, -4.2, F2 + .03, -4.6, .7)
     chunk('dg2_kho', f_g2kho)
 
-    def f_g2ngu2(m):                     # x -14..-10, z -8..-0.9
-        giuong(m, -12.6, -7.96, y0=F2, col=(142, 136, 140))
-        add_blood(m, -11.4, F2 + .03, -3.4, .8)
+    def f_g2ngu2(m):                     # phong ngu sau: x -22..-13
+        giuong(m, -18.5, -6.96, y0=F2, col=(142, 136, 140))
+        _solid(m, blockers, (-13.27, F2 + .45, -4.0), (.5, .9, 1.4), WOOD)
+        add_blood(m, -16.0, F2 + .03, -3.4, .8)
     chunk('dg2_ngu2', f_g2ngu2)
 
-    tu('tuao2', -3.00, F2, 3.68, 'tủ quần áo', 1.0, 2.00, .58,
-       [hidden('khoa_ket', 'khoaket', (-3.00, F2 + .12, 3.68), m_key((196, 160, 86)),
+    tu('tuao2', -8.68, F2, 5.50, 'tủ quần áo', 1.0, 2.00, .58,
+       [hidden('khoa_ket', 'khoaket', (-8.68, F2 + .12, 5.50), m_key((196, 160, 86)),
                'Chìa khoá két')],
-       'Trong tủ toàn áo của mình. Cái nào cũng ướt.', mo=1.35)
-    keo('keoban2', -2.42, F2 + .52, 1.75, 'ngăn kéo bàn', .80, .52,
-        [dict(hidden('ma_ket', 'note', (-2.42, F2 + .55, 1.75), m_giay_nhau(), 'Mảnh giấy'),
+       'Trong tủ toàn áo của mình. Cái nào cũng ướt.', mo=1.35, huong='dong')
+    keo('keoban2', -2.40, F2 + .52, 2.70, 'ngăn kéo bàn', .60, .52,
+        [dict(hidden('ma_ket', 'note', (-2.40, F2 + .55, 2.70), m_giay_nhau(), 'Mảnh giấy'),
               slot='ma_ket')],
         'Trong ngăn kéo có một tờ giấy. Chữ viết run run.', huong='tay')
-    tu('ruong2', -7.40, F2, 3.60, 'rương gỗ', 1.20, .80, .70,
-       [hidden('pin10', 'battery', (-7.40, F2 + .18, 3.60), m_batt(), 'Viên pin')],
+    tu('ruong2', -12.0, F2, 6.55, 'rương gỗ', 1.20, .80, .70,
+       [hidden('pin10', 'battery', (-12.0, F2 + .18, 6.55), m_batt(), 'Viên pin')],
        'Trong rương có tóc. Rất nhiều tóc.', col=(96, 62, 38), mo=-1.35)
-    tu('tukho2', -2.30, F2, -4.60, 'tủ hồ sơ', .75, 1.50, .50,
-       [hidden('pin11', 'battery', (-2.30, F2 + .60, -4.60), m_batt(), 'Viên pin')],
+    tu('tukho2', -2.30, F2, -3.50, 'tủ hồ sơ', .75, 1.50, .50,
+       [hidden('pin11', 'battery', (-2.30, F2 + .60, -3.50), m_batt(), 'Viên pin')],
        'Tủ hồ sơ. Trong mỗi ngăn là một tập ảnh của mình.', mo=-1.35, huong='tay')
-    tu('tudaugiuong2', -11.45, F2, -7.65, 'tủ đầu giường', .50, .62, .44,
-       [hidden('pin8', 'battery', (-11.45, F2 + .22, -7.65), m_batt(), 'Viên pin')],
+    tu('tudaugiuong2', -17.38, F2, -6.70, 'tủ đầu giường', .50, .62, .44,
+       [hidden('pin8', 'battery', (-17.38, F2 + .22, -6.70), m_batt(), 'Viên pin')],
        'Ngăn tủ đầu giường. Một viên pin và một cái răng.', col=WOOD, mo=1.35,
        huong='bac')
-    tu('thung2', -7.40, F2, -6.20, 'thùng gỗ', .85, .85, .80,
-       [hidden('pin9', 'battery', (-7.40, F2 + .20, -6.20), m_batt(), 'Viên pin')],
+    tu('thung2', -9.5, F2, -4.50, 'thùng gỗ', .85, .85, .80,
+       [hidden('pin9', 'battery', (-9.5, F2 + .20, -4.50), m_batt(), 'Viên pin')],
        'Trong thùng cũng có một người. Cuộn tròn như đang ngủ.',
        col=(112, 70, 44), mo=-1.35,
-       xac=build_corpse('nhoi'), xac_pos=(-7.40, F2 + .08, -6.00))
+       xac=build_corpse('nhoi'), xac_pos=(-9.5, F2 + .08, -4.30))
 
     # ================= TRANH TREO TUONG + DEN NGU =================
     tm_ = Mesh()
-    add_tranh(tm_, -4.60, 2.05, 3.96, '-z', .95, .70, 'trang_do')       # phong khach
-    add_tranh(tm_, -10.04, 1.95, -4.60, '-x', .70, .90, 'chan_dung')    # phong ngu (tuong dong)
-    add_tranh(tm_, -8.10, 2.00, -7.96, '+z', 1.00, .70, 'gia_dinh')     # phong lam viec
-    add_tranh(tm_, -11.6, 2.10, 3.96, '-z', .60, .80, 'chan_dung')      # sanh cau thang
-    add_tranh(tm_, -4.70, F2 + 1.85, 3.96, '-z', .85, .65, 'gia_dinh')  # phong ngu tren
-    add_tranh(tm_, -13.96, F2 + 1.80, -3.30, '+x', .80, .60, 'trang_do')  # phong ngu sau
-    add_tranh(tm_, -9.96, F2 + 1.80, -4.40, '+x', .60, .80, 'chan_dung')  # phong trong (tuong tay)
+    add_tranh(tm_, -6.8, 2.05, 6.96, '-z', .95, .70, 'trang_do')        # phong khach
+    add_tranh(tm_, -20.5, 1.95, -1.24, '-z', .70, .90, 'chan_dung')     # phong ngu
+    add_tranh(tm_, -9.6, 2.00, -6.96, '+z', 1.00, .70, 'gia_dinh')      # phong lam viec
+    add_tranh(tm_, -17.5, 2.10, 6.96, '-z', .60, .80, 'chan_dung')      # sanh cau thang
+    add_tranh(tm_, -4.2, F2 + 1.85, 6.96, '-z', .85, .65, 'gia_dinh')   # phong ngu tren
+    add_tranh(tm_, -21.96, F2 + 1.80, -4.0, '+x', .80, .60, 'trang_do')  # phong ngu sau
+    add_tranh(tm_, -12.96, F2 + 1.80, -4.4, '+x', .60, .80, 'chan_dung')  # phong trong
     nodes['tranh'] = Node(tm_)
 
     den_ngu = []
-    for i, (dx, dy, dz) in enumerate(((-11.45, .56, -7.65),       # den ngu tren tu dau giuong
-                                      (-11.45, F2 + .62, -7.65),
-                                      (-4.10, F2 + .50, 3.72))):
+    for i, (dx, dy, dz) in enumerate(((-17.38, .56, -6.65),       # den ngu tren tu dau giuong
+                                      (-17.38, F2 + .62, -6.70),
+                                      (-5.25, F2 + .50, 6.70))):
         nodes[f'den_ngu{i}'] = Node(build_den_ngu(), pos=(dx, dy, dz))
         den_ngu.append(Light((dx, dy + .26, dz), (255, 168, 92), .85, 3.4))
 
@@ -2163,7 +2190,7 @@ def build_house():
         hidden('sung', 'gun', (SAFE_C[0] + .10, .18, SAFE_C[1] + .15), m_pistol(), 'Khẩu súng'),
         hidden('hopdan', 'ammo', (SAFE_C[0] + .08, .18, SAFE_C[1] - .15), m_ammo(), 'Hộp đạn'),
     ]
-    item('pin0', 'battery', (-6.60, .02, 0.10), m_batt(), 'Viên pin')
+    item('pin0', 'battery', (-7.60, .02, 0.30), m_batt(), 'Viên pin')
 
     # Hai mon cong nem ra sau khi noi xong: an di, ph_cong moi cho hien ra.
     # Den pin nam ngang (pitch pi/2) thi dau den chi theo huong yaw.
@@ -2171,7 +2198,7 @@ def build_house():
     nodes['it_den_nem']._gone = True
     nodes['it_giay_nem'] = Node(m_giay_nhau(), pos=(0, -9, 0))
     nodes['it_giay_nem']._gone = True
-    item('pin1', 'battery', (-10.60, .02, 0.30), m_batt(), 'Viên pin')
+    item('pin1', 'battery', (-15.80, .02, -0.40), m_batt(), 'Viên pin')
 
     # (khong rai manh kinh vo nua - dap phai la no nghe thay, kho qua)
 
@@ -3635,7 +3662,7 @@ class Chapter:
             tents.append((nd, np.array(root, np.float32), i * 1.7))
         nav2 = Nav((HOUSE['x0'], HOUSE['x1'], HOUSE['z0'], HOUSE['z1']), self.nav_blk2)
         self.mon = Monster(self.N['mon_b'], self.N['mon_h'], limbs, tents,
-                           None, (-11.2, -5.0), nav2=nav2)
+                           None, (-16.0, -3.6), nav2=nav2)
         self.lam_nav()
         self.mon_wake = 14.0
         for i in range(6):
@@ -3816,7 +3843,7 @@ class Chapter:
         else:
             self.yaw = math.pi / 2
             if self.mon and self.mon.state not in ('dead',):
-                self.mon.pos = np.array([-11.2, 0, -5.0], np.float32)
+                self.mon.pos = np.array([-16.0, 0, -3.6], np.float32)
                 self.mon.tang, self.mon.cau = 0, None
                 self.mon.state = 'wander'
                 self.mon.target = None
