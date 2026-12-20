@@ -8155,7 +8155,8 @@ DN_TI_Z0, DN_TI_Z1 = 19.0, 33.0
 DN_TI_SPAWN = (0.0, 30.2)
 DN_CONG_XUONG = (-4.3, 19.6)             # cong cua bo xuong
 DN_CONG_TA = (4.3, 19.6)                 # cong cua nguoi choi
-DN_SKEL_STAND = (-0.5, 27.2)             # cho bo xuong dung noi chuyen
+DN_SKEL_STAND = (0.0, 21.7)              # bo xuong dung truoc bang chu la tinh
+DN_BANG_LA_TINH = (0.0, 19.75)            # bang chu la tinh, sat tuong giua hai cong
 DN_CAU_Z1 = 58.0                         # duong do: tu z 33.9 toi 58, bo dau cau 58..63
 DN_CAU_SPAWN = (0.0, 61.0)
 
@@ -8163,6 +8164,69 @@ DN_CAU_SPAWN = (0.0, 61.0)
 # =============================================================================
 # 2. TIEN ICH TAO HINH
 # =============================================================================
+# "Chu la tinh": loai ki tu dac biet chay loan luc dau lau doc phep (GLYPH_CONG).
+# Day la cung loai chu do, nhung khac co dinh len bang - khong chay nua.
+# Moi chu la vai net thang trong o vuong 0..1.
+LA_TINH_NET = {
+    'Λ': [((0, 0), (.5, 1)), ((.5, 1), (1, 0))],
+    'Δ': [((0, 0), (.5, 1)), ((.5, 1), (1, 0)), ((0, 0), (1, 0))],
+    'Ξ': [((0, 1), (1, 1)), ((.15, .5), (.85, .5)), ((0, 0), (1, 0))],
+    'Ψ': [((.5, 0), (.5, 1)), ((0, 1), (.1, .55)), ((.1, .55), (.5, .4)),
+          ((.5, .4), (.9, .55)), ((.9, .55), (1, 1))],
+    'Ω': [((.05, 0), (.35, 0)), ((.35, 0), (.12, .4)), ((.12, .4), (.25, .85)),
+          ((.25, .85), (.5, 1)), ((.5, 1), (.75, .85)), ((.75, .85), (.88, .4)),
+          ((.88, .4), (.65, 0)), ((.65, 0), (.95, 0))],
+    'Σ': [((1, 1), (0, 1)), ((0, 1), (.5, .5)), ((.5, .5), (0, 0)), ((0, 0), (1, 0))],
+    'Γ': [((0, 0), (0, 1)), ((0, 1), (1, 1))],
+    'Φ': [((.5, 0), (.5, 1)), ((.1, .5), (.5, .8)), ((.5, .8), (.9, .5)),
+          ((.9, .5), (.5, .2)), ((.5, .2), (.1, .5))],
+    'Θ': [((.5, 0), (.9, .3)), ((.9, .3), (.9, .7)), ((.9, .7), (.5, 1)),
+          ((.5, 1), (.1, .7)), ((.1, .7), (.1, .3)), ((.1, .3), (.5, 0)),
+          ((.28, .5), (.72, .5))],
+    'Π': [((0, 0), (0, 1)), ((0, 1), (1, 1)), ((1, 1), (1, 0))],
+    '/': [((0, 0), (1, 1))],
+    '\\': [((0, 1), (1, 0))],
+    '|': [((.5, 0), (.5, 1))],
+    '~': [((0, .42), (.33, .6)), ((.33, .6), (.66, .4)), ((.66, .4), (1, .58))],
+    '^': [((0, .35), (.5, .9)), ((.5, .9), (1, .35))],
+    '<': [((1, 1), (0, .5)), ((0, .5), (1, 0))],
+    '>': [((0, 1), (1, .5)), ((1, .5), (0, 0))],
+}
+
+
+def dn_build_bang_la_tinh():
+    """Tam bang da dung tren hai chan, khac kin chu la tinh. Mat bang huong +z."""
+    m = Mesh()
+    W2, y0, y1 = 1.25, .55, 2.45
+    for sx in (-1, 1):                                   # hai chan bang
+        m.box((sx * (W2 - .18), y0 / 2, 0), (.16, y0, .16), (52, 44, 40))
+    m.box((0, (y0 + y1) / 2, 0), (2 * W2, y1 - y0, .14), (46, 42, 50))       # mat bang
+    m.box((0, y1 + .05, 0), (2 * W2 + .14, .10, .22), (30, 26, 30))           # vien tren
+    m.box((0, y0 - .05, 0), (2 * W2 + .14, .10, .22), (30, 26, 30))           # vien duoi
+    r = random.Random(1971)
+    chu = list(LA_TINH_NET)
+    s_, net = .17, .022
+    zf = .075
+    for hang in range(6):
+        y = y1 - .22 - hang * .29
+        x = -W2 + .16
+        while True:
+            k = r.choice(chu)
+            if x + s_ * .8 > W2 - .14:
+                break
+            for (a, b) in LA_TINH_NET[k]:
+                ax, ay = x + a[0] * s_ * .8, y - s_ + a[1] * s_
+                bx_, by = x + b[0] * s_ * .8, y - s_ + b[1] * s_
+                dx, dy = bx_ - ax, by - ay
+                L = math.hypot(dx, dy) or 1.0
+                nx, ny = -dy / L * net, dx / L * net
+                m.quad((ax - nx, ay - ny, zf), (bx_ - nx, by - ny, zf),
+                       (bx_ + nx, by + ny, zf), (ax + nx, ay + ny, zf),
+                       (226, 204, 150), em=.75)
+            x += s_ * .8 + (.07 if r.random() < .75 else .17)
+    return m
+
+
 def dn_rune3d(m, cx, cy, cz, idx, s=0.30, col=(255, 226, 150), em=2.0):
     """Khac mot chu co len mat phang XY bang cac thanh nho."""
     for (x0, y0, x1, y1) in DN_CHU_NET[idx]:
@@ -8756,6 +8820,12 @@ class DnWorld:
             self.solid(x - .5, x + .5, z - .5, z + .5, 1.3)
             L = Light((x, 2.0, z), (150, 150, 210), 1.15, 6.5)
             self.lamps.append((L, 1.15, x))
+        # bang chu la tinh: bo xuong dung doc luc minh vua toi
+        bx, bz = DN_BANG_LA_TINH
+        self.add(dn_build_bang_la_tinh(), (bx, 0, bz), name='bang_la_tinh')
+        self.solid(bx - 1.35, bx + 1.35, bz - .25, bz + .25, 2.6)
+        L = Light((bx, 2.2, bz + 1.4), (200, 180, 140), .8, 4.5)
+        self.lamps.append((L, .8, 3.3))
         # chu khac tren nen giua phong
         mm = Mesh()
         ng_annulus(mm, 1.5, 1.68, .02, (120, 126, 180), 28, em=.9, c=(0.0, 25.0))
@@ -8763,39 +8833,18 @@ class DnWorld:
         self._zone = 'den'
 
     def build_cau(self):
-        """Con duong do bac qua vuc: tu cho dung luc dau toi cong trang cua
-        tien phong. Y het hai lan duong do truoc (cau da, lan can)."""
+        """Con duong do tu cho dung luc dau toi cong trang cua tien phong.
+        Dung CHUNG ham build_duong_do voi chuong 4 va 5 cho ba doan y het nhau."""
         self._zone = 'tien'
-        z0, z1, bw = DN_TI_Z1 + .9, DN_CAU_Z1, 1.75
-        bm = Mesh()
-        _rock_block(bm, -bw, bw, z0, z1, -0.02, depth=6.0, col=ROCK_L)
-        _rock_block(bm, -4.0, 4.0, z1, z1 + 5.0, 0.0, depth=8.0)      # bo dau cau
-        r3 = np.random.default_rng(77)
-        for i in range(18):                         # lan can hai ben
-            z = z0 + (z1 - z0) * (i + .5) / 18
-            for sx in (-1, 1):
-                bm.box((sx * (bw - .12), .34, z), (.14, .72, .14), ROCK_D)
-        for i in range(10):
-            z = z0 + (z1 - z0) * (i + .5) / 10
-            add_blood(bm, float(r3.uniform(-bw + .4, bw - .4)), .005, z,
-                      float(r3.uniform(.25, .6)))
-        self.add(bm)
-        vm = Mesh()                                 # vach vuc hai ben, toi va xa
-        for sx in (-12.0, 12.0):
-            vm.grid_quad((sx, 9.0, z0), (sx, 9.0, z1 + 5), (sx, -14.0, z1 + 5), (sx, -14.0, z0),
-                         (34, 27, 26), 4, 3)
-        vm.grid_quad((-12, -14, z0), (12, -14, z0), (12, -14, z1 + 5), (-12, -14, z1 + 5),
-                     (14, 8, 8), 3, 4)
-        self.add(vm)
-        self.solid(-bw - .45, -bw + .15, z0, z1, 1.2, nav=False)   # vat chan vo hinh:
-        self.solid(bw - .15, bw + .45, z0, z1, 1.2, nav=False)     # khong rot khoi cau
-        for sx in (-1, 1):
-            self.solid(sx * 4.0 - .15, sx * 4.0 + .15, z1, z1 + 5.0, 1.2, nav=False)
-        self.solid(-4.0, 4.0, z1 + 5.0, z1 + 5.3, 1.2, nav=False)
-        for i, z in enumerate((z0 + 4, (z0 + z1) / 2, z1 - 3)):
-            L = Light((0.0, 3.0, z), (236, 80, 54), 1.2, 9.0)
-            self.lamps.append((L, 1.2, 10 + i))
+        nb = len(self.blockers)
+        build_duong_do(self, DN_TI_Z1 + .9, DN_CAU_Z1 + 4.0, C4_DU_W,
+                       cong_cuoi=True, hat=5)
+        del self.blockers[nb:]                # duong nam ngoai den: quai khong can biet
         self._zone = 'den'
+
+    def lamp(self, L, base, pha=0.0):
+        self.lamps.append((L, base, pha))
+        return L
 
     def build_floor(self):
         rng = self.rng
@@ -10623,7 +10672,7 @@ class Chapter3:
                 self.pos[:] = (DN_TI_SPAWN[0], 0.0, DN_TI_SPAWN[1])
                 self.yaw, self.pitch = 0.0, -.04
                 self.skel_root[:] = (DN_SKEL_STAND[0], 0.0, DN_SKEL_STAND[1])
-                self.skel_yaw = 0.0
+                self.skel_yaw = math.pi              # dang nhin vao bang chu la tinh
                 W.N['cong_den_tu'].E[:] = 0.0
                 W.solid(-1.8, 1.8, DN_TI_Z1 - .2, DN_TI_Z1 + .4, 5.0, nav=False)
                 self.phase, self.t = 'INTRO', 3.3
@@ -10633,19 +10682,22 @@ class Chapter3:
         if self.phase == 'INTRO':
             if self.t > 3.4:
                 self.phase = 'TIEN'
-                self.start_dialog([
-                    ("Bộ Xương", "Dừng lại. Đừng bước thêm."),
-                    ("Bộ Xương", "Hai cánh cổng kia là một thử thách. "
-                                 "Ai muốn đi tiếp đều phải qua."),
-                    ("Bộ Xương", "Ta không qua hộ ngươi được, cũng như ngươi "
-                                 "không qua hộ ta."),
-                    ("Bộ Xương", "Ta lấy cánh bên trái. Ngươi lấy cánh còn lại."),
-                    ("", "…"),
-                    ("Bộ Xương", "Thứ ở trong đó… ngày xưa cũng từng là người."),
-                    ("Bộ Xương", "Mọi người xa lánh nó, coi nó như không hề tồn tại."),
-                    ("Bộ Xương", "Chuyện đó tích tụ mãi, tích tụ mãi, rồi nó bị quỷ hoá."),
-                    ("Bộ Xương", "Ta chỉ biết thế thôi."),
-                ], then=self.skel_di)
+                self.doc_bang = 0.0          # bo xuong con dang nhin bang chu la tinh
+        if self.phase == 'TIEN' and getattr(self, 'doc_bang', None) is not None:
+            self.doc_bang += dt
+            if self.doc_bang > 2.4:          # quay mat ve phia nguoi choi
+                want = math.atan2(float(self.pos[0] - self.skel_root[0]),
+                                  float(self.pos[2] - self.skel_root[2]))
+                dy = (want - self.skel_yaw + math.pi) % (2 * math.pi) - math.pi
+                self.skel_yaw += dy * min(1.0, dt * 2.4)
+                if abs(dy) < .06 and self.doc_bang > 3.4:
+                    self.doc_bang = None
+                    self.start_dialog([
+                        ("Bộ Xương", "Bên đây là cánh cổng dẫn đến một nơi có cả ngàn con "
+                                     "thây ma đang ở đó."),
+                        ("Bộ Xương", "Đối với một thằng 71 phép thần thông như ta thì "
+                                     "dễ như ăn kẹo ấy mà."),
+                    ], then=self.skel_di)
 
         if self.phase not in ('INTRO', 'CAU'):
             self.fade = max(0.0, self.fade - dt * 1.2)
@@ -11049,11 +11101,15 @@ class Chapter3:
         if self.shake:
             yaw += math.sin(self.total * 51) * self.shake
             pitch += math.sin(self.total * 43) * self.shake
-        amb = DN_TI_AMB if self.phase in ('INTRO', 'TIEN', 'CAU') else DN_AMB
+        amb = DN_TI_AMB if self.phase in ('INTRO', 'TIEN') else DN_AMB
+        if self.phase == 'CAU':
+            amb = C4_DU_AMB                         # duong do: cung mau voi chuong 4, 5
         k = self.flash * 46 + (34 if self.cuon_cam else 0)
         if k:
             amb = (amb[0] + k, amb[1] + k, amb[2] + k * 1.2)
         fog = DN_FOG if self.opt.get('fog', True) else (0.012, DN_FOG[1])
+        if self.phase == 'CAU' and self.opt.get('fog', True):
+            fog = C4_FOG
         return self.R.render(nodes, eye, yaw, pitch, self.lights(eye),
                              ambient=amb, fog=fog, grain=1.8)
 
