@@ -3535,8 +3535,7 @@ class Monster:
         if self.hp <= 0:
             self.state = 'dead'                     # khong an di nua: xac do Chapter lo
             return 'kill'
-        self.stun = 3.2
-        self.state = 'stun'
+        # trung dan chi giat nguoi (flinch) chu khong dung im - van lao tiep
         return 'hit'
 
     def wander_pt(self):
@@ -3902,6 +3901,18 @@ class Chapter:
             nd = Node(vm)
             nd._gone = True
             self.N[f'vung_xac{i}'] = nd
+        vm = Mesh()                                          # mau chay ra luc moi tim
+        r3 = np.random.default_rng(7)
+        n_ = 18
+        for i in range(n_):
+            a0, a1 = 2 * np.pi * i / n_, 2 * np.pi * (i + 1) / n_
+            q0, q1 = r3.uniform(.75, 1.0), r3.uniform(.75, 1.0)
+            vm.tri((0, 0, 0), (math.cos(a0) * q0, 0, math.sin(a0) * q0),
+                   (math.cos(a1) * q1, 0, math.sin(a1) * q1), (92, 6, 9), em=.08)
+        nd = Node(vm)
+        nd._gone = True
+        nd.Rm = np.eye(3, dtype=np.float32)
+        self.N['vung_moi'] = nd
         self.xac = None
         self.cui = 0.0
         self.khoa_xac = False
@@ -4746,7 +4757,11 @@ class Chapter:
                 self.events.append(('growl', 1.0))           # rong len vi dau
                 if r == 'kill':
                     self.events.append('stinger')
+                    m.sync()
                     self.xac = dict(p=m.pos.copy(), yaw=float(m.yaw), nga=0.0, lat=0.0,
+                                    dung=0.0, vung=0.0,
+                                    p0={k: float(nd.pitch) for k, nd in m.limbs.items()},
+                                    b0=float(m.b.pitch), h0=float(m.h.pitch),
                                     lat_on=False, moi=-1.0, xong=False, keu=False,
                                     nen=FLOOR2_Y if m.tang == 1 else 0.0)
 
@@ -4917,7 +4932,8 @@ class Chapter:
                     self.mon.vet = [tuple(v) for v in xs.get('vet', [])]
                     self.xac = dict(p=np.array(xs['p'], np.float32), yaw=xs['yaw'], nga=9.0,
                                     lat=xs['lat'], lat_on=False, moi=-1.0,
-                                    xong=xs['xong'], keu=True, nen=xs.get('nen', 0.0))
+                                    xong=xs['xong'], keu=True, nen=xs.get('nen', 0.0),
+                                    vung=1.0 if xs['xong'] else 0.0)
                     self.N['lo_tim']._gone = not xs['xong']
                     self.xac_pose()
                 else:
@@ -5006,13 +5022,20 @@ class Chapter:
         return self.xac_goc() + self.xac_R() @ np.array(off, np.float32)
 
     def xac_pose(self):
+        """Tu the xac. Luc moi chet (dung < 2s): dung im, chan tay tu tu thu
+        ve thang. Nam xuong roi thi tay xuoi doc than, hai chan khep."""
         m = self.mon
+        X = self.xac
         Rc, P = self.xac_R(), self.xac_goc()
-        parts = [(m.b, (0, 0, 0), np.eye(3, dtype=np.float32)),
-                 (m.h, (0, MON_NECK, 0), rot_x(-.18))]
-        for key, (sx, pv, rz) in (('legL', (-1, MON_HIP, .10)), ('legR', (1, MON_HIP, -.10)),
-                                  ('armL', (-1, MON_SHO, .55)), ('armR', (1, MON_SHO, -.55))):
-            parts.append((m.limbs[key], (sx * pv[0], pv[1], pv[2]), rot_z(rz)))
+        u = min(1.0, X.get('dung', 2.0) / 2.0)
+        k = u * u * (3 - 2 * u)
+        p0 = X.get('p0', {})
+        parts = [(m.b, (0, 0, 0), rot_x(X.get('b0', 0.0) * (1 - k))),
+                 (m.h, (0, MON_NECK, 0), rot_x(X.get('h0', -.18) * (1 - k) - .18 * k))]
+        for key, (sx, pv, rz) in (('legL', (-1, MON_HIP, -.02)), ('legR', (1, MON_HIP, .02)),
+                                  ('armL', (-1, MON_SHO, -.06)), ('armR', (1, MON_SHO, .06))):
+            rest = rot_z(rz * k) @ rot_x(p0.get(key, 0.0) * (1 - k))
+            parts.append((m.limbs[key], (sx * pv[0], pv[1], pv[2]), rest))
         for nd, off, rest in parts:
             nd.Rm = Rc @ rest
             nd.pos = P + Rc @ np.array(off, np.float32)
@@ -5039,8 +5062,12 @@ class Chapter:
     def xac_tick(self, dt):
         X = self.xac
         e = lambda k: k * k * (3 - 2 * k)
-        if X['nga'] < 1.0:                                   # dang do xuong
-            X['nga'] = min(1.0, X['nga'] + dt / .85)
+        if X.get('dung', 2.0) < 2.0:                         # dung im 2 giay roi moi do
+            X['dung'] = min(2.0, X['dung'] + dt)
+            self.xac_pose()
+            return
+        if X['nga'] < 1.0:                                   # tu tu do xuong
+            X['nga'] = min(1.0, X['nga'] + dt / 1.5)
             if X['nga'] >= 1.0:
                 self.events.append('land')
                 self.noise(8.0)
@@ -5070,6 +5097,18 @@ class Chapter:
                 self.spray_blood(self.xac_diem((0, 1.05, -.1)), 10)
         if X['moi'] >= 0 and not X['xong']:
             self.moi_tick(dt)
+        # mau tu lo nguc chay ra, loang rong dan tren san (khong vang)
+        if X['moi'] >= 2.7:
+            X['vung'] = min(1.0, X.get('vung', 0.0) + dt / 9.0)
+        vm = self.N['vung_moi']
+        if X.get('vung', 0.0) > 0:
+            r = .08 + .92 * (1 - (1 - X['vung']) ** 2)
+            vm._gone = False
+            c_ = self.xac_diem((0, 1.05, -.16))
+            vm.pos = np.array([c_[0], X.get('nen', 0.0) + .022, c_[2]], np.float32)
+            vm.Rm = rot_y(X['yaw']) @ np.diag(np.array([r * .85, 1.0, r * 1.15], np.float32))
+        else:
+            vm._gone = True
         self.xac_pose()
 
     def nhin_toi(self, diem, dt, toc=3.0):
@@ -5108,14 +5147,10 @@ class Chapter:
             tay = tay + np.array([math.sin(t * 23) * .02, math.sin(t * 31) * .025,
                                   math.cos(t * 19) * .02], np.float32)
             if int(t / .38) != int((t - dt) / .38):
-                self.spray_blood(nguc, 5)
-                self.events.append(('land', .45))
-                self.red = max(self.red, .28)
-            self.rung_cam = .012
+                self.events.append(('land', .30))
         elif t < 6.2:                                        # rut ra, dua len truoc mat
             k = e((t - 4.8) / 1.4)
             tay = nguc + (truoc_mat - nguc) * k
-            self.rung_cam = 0.0
         else:
             tay = None
         tm = self.N['tay_moi']

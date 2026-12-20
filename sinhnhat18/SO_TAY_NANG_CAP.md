@@ -191,6 +191,12 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Rào xi măng cao 2,2m → rào gỗ thưa ngang ngực để nhìn ra rừng (vẫn không trèo qua được).
 - Màu sương ngoài trời hơi xanh xám hơn để bóng cây nổi lên. Cây ở xa/sau lưng không vẽ cho nhẹ máy.
 
+### ✅ 16. Thằng mù trúng đạn / chết / moi tim
+- Trúng đạn KHÔNG đứng im nữa: chỉ giật người rồi vẫn lao tới.
+- Phát chết: đứng im 2 giây, tay chân từ từ thu về thẳng (chân hết dạng, tay xuôi), rồi mới từ từ đổ xuống.
+- Nằm xuống: tay xuôi thẳng dọc người (trước bị đan chéo), hai chân khép.
+- Moi tim: bỏ rung màn hình, bỏ máu văng, bỏ chớp đỏ; thay bằng vũng máu chảy ra từ ngực, loang rộng dần trên sàn.
+
 ### ⏳ Tiếp theo
 - Khôi sẽ kể tiếp các nâng cấp cho tất cả các chương.
 
