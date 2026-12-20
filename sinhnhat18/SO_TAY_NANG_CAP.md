@@ -197,6 +197,15 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Nằm xuống: tay xuôi thẳng dọc người (trước bị đan chéo), hai chân khép.
 - Moi tim: bỏ rung màn hình, bỏ máu văng, bỏ chớp đỏ; thay bằng vũng máu chảy ra từ ngực, loang rộng dần trên sàn.
 
+### ✅ 17. Nghĩa trang: 8 khúc xương, xếp xương bằng tay
+- Thêm khúc thứ 8: **Xương đòn**, nằm ở góc tường xa phía sau bên phải.
+- Bỏ cột sáng nhỏ (wisp) ở chỗ xương.
+- Mang xương về thì bỏ vào **một đống** cạnh cột đá (vẫn bấm E).
+- Đủ 8 khúc thì sang màn **xếp xương**: cầm từng khúc trên tay, đất ở chỗ cần đặt sáng nhẹ lên, nhìn vào đó và **bấm chuột** thì tay từ từ đặt khúc xương xuống.
+- Khúc cuối luôn là **cánh tay trái**: bấm đâu cũng bị "đặt nhầm" vào giữa hai chân, đầu lâu nói "Ể. Đặt nhầm rồi kìa. Chân giữa?". Sau đó bấm vào chỗ sáng để đặt lại cho đúng.
+- Xếp xong thì nhân vật **tự đi ra xa** (khoảng 4,8 m) rồi quay lại nhìn bộ xương, sau đó mới đọc phép.
+- Đọc phép xong, bộ xương quay mặt sang người chơi và chỉ nói "Cảm ơn cậu rất nhiều.", rồi cùng người chơi đi vào cổng trắng.
+
 ### ⏳ Tiếp theo
 - Khôi sẽ kể tiếp các nâng cấp cho tất cả các chương.
 

@@ -5926,6 +5926,7 @@ NG_SKEL_GOC = {
     'ribs':   ((0.0, 2.95, .02), 0.0, -_P2),
     'armL':   ((-.53, 2.62, .06), 0.0, _P2),
     'armR':   ((.53, 2.62, .06), 0.0, _P2),
+    'vai':    ((0.0, 3.32, .02), 0.0, 0.0),        # xuong don ngang vai
 }
 NG_SKEL = {k: (_tl(off), yw, pt) for k, (off, yw, pt) in NG_SKEL_GOC.items()}
 NG_SKULL_ON = _tl((0.0, 3.80, .02))   # so gan len dinh co
@@ -6058,6 +6059,12 @@ def ng_build_bone(kind):
         m.box((0, .05, .60), (.16, .06, .16), B2)
         for i in range(4):
             ng_prism(m, (-.06 + i * .04, .05, .66), (-.06 + i * .04, .05, .80), .014, .01, B)
+    elif kind == 'vai':                     # hai xuong don, nam ngang theo truc x
+        m.box((0, .08, 0), (.16, .12, .18), B2)
+        for sx in (-1, 1):
+            ng_prism(m, (sx * .07, .08, 0), (sx * .28, .10, .05), .04, .036, B)
+            ng_prism(m, (sx * .28, .10, .05), (sx * .50, .09, -.02), .036, .034, B)
+            m.box((sx * .53, .09, -.02), (.11, .11, .12), B2)
     elif kind == 'leg':
         ng_prism(m, (0, .09, -.88), (0, .09, -.02), .085, .065, B)
         m.box((0, .09, -.92), (.22, .17, .16), B2)
@@ -6065,6 +6072,14 @@ def ng_build_bone(kind):
         ng_prism(m, (0, .08, .04), (0, .07, .76), .06, .045, B)
         m.box((0, .05, .84), (.18, .08, .26), B2)
     return ng_thu_nho(m)
+
+
+def ng_build_o_sang():
+    """Vet dat sang nhe cho biet dat khuc xuong vao dau (keo gian theo khuc xuong)."""
+    m = Mesh()
+    ng_annulus(m, 0.0, 1.0, .016, (112, 126, 102), segs=24, em=.45)
+    ng_annulus(m, 1.0, 1.35, .014, (64, 74, 60), segs=24, em=.3)
+    return m
 
 
 def ng_build_wisp():
@@ -6096,7 +6111,20 @@ NG_BONES = [
     dict(id='legR', mesh='leg', name="Chân phải", at=(2.0, -7.7),
          hint="nằm dưới chân bức tượng thiên thần gãy cánh ở giữa nghĩa địa",
          slot=(.26, 1.10)),
+    # khuc thu tam. giu=False: khong dat vung cam mo, de bai mo cu khong doi cho
+    dict(id='vai', mesh='vai', name="Xương đòn", at=(22.4, -26.8),
+         hint="nằm ở góc tường xa tít phía sau bên phải",
+         slot=(0.0, -.47), giu=False),
 ]
+# --- xep xuong: thu tu dat (khuc cuoi luon la mot canh tay) va cho nam cua tung khuc
+NG_XEP_THU = ('legL', 'legR', 'pelvis', 'spine', 'ribs', 'vai', 'armR', 'armL')
+NG_XEP_O = {k: (NG_ALTAR_C[0] + off[0] * NG_TL, NG_ALTAR_C[1] + .85 - off[1] * NG_TL)
+            for k, (off, _y, _p) in NG_SKEL_GOC.items()}
+NG_XEP_KT = {'legL': (.09, .38), 'legR': (.09, .38), 'pelvis': (.24, .16), 'spine': (.08, .32),
+             'ribs': (.20, .20), 'vai': (.26, .08), 'armL': (.08, .32), 'armR': (.08, .32)}
+NG_CHAN_GIUA = (NG_ALTAR_C[0], NG_ALTAR_C[1] + .50)     # dat nham: thanh "chan giua"
+NG_DONG = (NG_ALTAR_C[0] + 1.55, NG_ALTAR_C[1] + .9)     # dong xuong mang ve
+NG_LUI_TOI = (0.0, NG_ALTAR_C[1] + 4.8)                  # xep xong thi lui ra day de nhin
 
 
 def ng_build_skull():
@@ -6609,7 +6637,8 @@ class NgWorld:
         placed = []
         tries = 0
         for b in NG_BONES:
-            self.keep.append((b['at'][0], b['at'][1], 2.0))
+            if b.get('giu', True):
+                self.keep.append((b['at'][0], b['at'][1], 2.0))
         while len(placed) < 52 and tries < 1500:
             tries += 1
             x = rng.uniform(-23.5, 23.5)
@@ -6636,9 +6665,8 @@ class NgWorld:
             x, z = b['at']
             y = self.ground_at(x, z, 10.0)
             nd = self.add(ng_build_bone(b['mesh']), (x, y + .02, z), random.Random(b['id']).uniform(-1.2, 1.2))
-            wm = self.add(ng_build_wisp(), (x, y, z))
             rec = dict(b)
-            rec.update(node=nd, wisp=wm, state='field', y=y)
+            rec.update(node=nd, state='field', y=y)
             self.bones.append(rec)
             for k in range(len(nd.E)):
                 nd.E[k] = 0.30
@@ -6869,6 +6897,19 @@ class Chapter2:
         self.rune_sang = False
         self.objective = ""
         self.cong_do_light = Light((0, 1.6, NG_Z1 - 1.0), (236, 60, 42), 0.0, 7.0)
+        # --- xep xuong bang tay
+        self.dong = []             # xuong da bo vao dong truoc cot da
+        self.xep_i = 0
+        self.xep_anim = None
+        self.xep_tay = 0.0         # tay dang voi ra dat xuong (0..1)
+        self.xep_nham = 0          # 0 chua, 1 dang dat nham, 2 da bi che "chan giua"
+        self.xep_nham_t = 0.0
+        self.lui = None
+        self.nhin_nguoi = False
+        self.mo_rt = 21.0
+        self.o_sang = Node(ng_build_o_sang())
+        self.o_sang.visible = False
+        self.W.always.append(self.o_sang)
 
     # ------------------------------------------------------------ khoi
     def khoi_tick(self, tam, rx, ry, dam, bay=0.0):
@@ -7028,7 +7069,7 @@ class Chapter2:
                 (S, "Nhưng thân thể ta đã bị Chúa Tể xé ra, vứt rải rác khắp nghĩa địa này."),
                 (S, "Hãy tìm lại từng phần xương, mang về đặt trước mặt ta. Ta sẽ tự đọc phép, thân thể sẽ lành lại."),
                 (S, "Khi đó ta sẽ mở cổng cho ngươi. Và nếu sau này ngươi cần, ta sẽ còn giúp ngươi thêm nữa."),
-                (S, "Có bảy phần tất cả. Đi đi… và đừng ở ngoài trời tối quá lâu.")]
+                (S, "Có tám phần tất cả. Đi đi… và đừng ở ngoài trời tối quá lâu.")]
 
     def after_meet(self):
         self.met = True
@@ -7060,14 +7101,17 @@ class Chapter2:
     def deposit(self):
         n = len(self.carried)
         for b in self.carried:
-            b['state'] = 'placed'
+            b['state'] = 'placed'          # nam trong dong xuong truoc cot da
             nd = b['node']
-            sx, sz = b['slot']
-            nd.pos[:] = (NG_ALTAR_C[0] + sx, .05, NG_ALTAR_C[1] + sz)
-            nd.yaw = 0.0
+            r = random.Random(b['id'] + 'dong')
+            i = len(self.dong)
+            nd.pos[:] = (NG_DONG[0] + r.uniform(-.16, .16), .02 + .032 * i,
+                         NG_DONG[1] + r.uniform(-.16, .16))
+            nd.yaw = r.uniform(-3.1, 3.1)
+            nd.pitch = r.uniform(-.12, .12)
+            nd.Rm = None
             nd.visible = True
-            for k in range(len(nd.E)):
-                nd.E[k] = .55
+            self.dong.append(b)
             self.placed += 1
         self.carried = []
         self.sfx.play('place', .9)
@@ -7076,7 +7120,10 @@ class Chapter2:
         self.objective = self.obj_text()
         S = "Đầu Lâu"
         if self.placed >= len(self.W.bones):
-            self.start_ritual()
+            self.phase = 'XEP'
+            self.xep_i = 0
+            self.objective = self.xep_muc()
+            self.start_dialog([(S, "Đủ cả rồi. Giờ xếp từng khúc lại cho ta, đúng chỗ đất đang sáng.")])
             return
         self.start_dialog([(S, f"Ahh… ta cảm thấy {n} phần trở về. Còn {len(self.remaining())} phần nữa.")]
                           + self.hint_lines())
@@ -7112,7 +7159,6 @@ class Chapter2:
             if pressed:
                 best['state'] = 'held'
                 best['node'].visible = False
-                best['wisp'].visible = False
                 self.carried.append(best)
                 self.sfx.play('chime', .7)
                 self.flash = .25
@@ -7262,6 +7308,168 @@ class Chapter2:
         self.sfx.play('rumble', .35)
         self.flash = max(self.flash, .18)
 
+    # ------------------------------------------------------------ xep xuong
+    def xep_muc(self):
+        return f"Xếp xương vào chỗ đất sáng: {self.xep_i}/{len(NG_XEP_THU)}"
+
+    def xuong(self, bid):
+        for b in self.W.bones:
+            if b['id'] == bid:
+                return b
+
+    def tay_xuong(self, eye):
+        """Khuc xuong sap dat dang cam tren tay phai."""
+        if self.phase != 'XEP' or self.xep_anim or self.xep_nham == 2 or self.xep_i >= len(NG_XEP_THU):
+            return
+        nd = self.xuong(NG_XEP_THU[self.xep_i])['node']
+        R = rot_y(self.yaw) @ rot_x(self.pitch)
+        nd.pos[:] = eye + R @ np.array([.15, -.22, -.55], np.float32)
+        nd.Rm = (R @ rot_y(.9)) * .5
+
+    def ban_dat(self):
+        """Tam ngam cham dat o dau (None neu dang nhin len troi / qua xa)."""
+        e = self.eye_pos()
+        f = self.forward()
+        if f[1] > -.04:
+            return None
+        t = -float(e[1]) / float(f[1])
+        if t > 6.0:
+            return None
+        return float(e[0] + f[0] * t), float(e[2] + f[2] * t)
+
+    def xep_bat_dau(self, b, p0, y0, s0, dich, xong, x0=0.0):
+        y1 = y0 + ((0.0 - y0 + math.pi) % (2 * math.pi) - math.pi)
+        self.xep_anim = dict(b=b, t=0.0, dur=1.5, p0=np.array(p0, np.float32),
+                             p1=np.array((dich[0], .03, dich[1]), np.float32),
+                             y0=y0, y1=y1, s0=s0, x0=x0, xong=xong)
+        self.prompt = ""
+
+    def xep_tick(self, dt, click):
+        if self.phase != 'XEP':
+            return
+        o = self.o_sang
+        if self.xep_anim:                           # tay tu tu dat khuc xuong xuong dat
+            A = self.xep_anim
+            A['t'] += dt
+            k = min(1.0, A['t'] / A['dur'])
+            e = ng_smooth(k)
+            self.xep_tay = math.sin(math.pi * min(1.0, k * 1.15))
+            nd = A['b']['node']
+            p = A['p0'] * (1 - e) + A['p1'] * e
+            p[1] += math.sin(math.pi * e) * .10
+            nd.pos[:] = p
+            nd.Rm = (rot_y(A['y0'] * (1 - e) + A['y1'] * e) @ rot_x(A['x0'] * (1 - e))
+                     * (A['s0'] * (1 - e) + e))
+            if k >= 1.0:
+                nd.Rm = None
+                nd.yaw, nd.pitch = 0.0, 0.0
+                nd.pos[:] = A['p1']
+                self.xep_anim = None
+                self.xep_tay = 0.0
+                self.sfx.play('place', .6)
+                A['xong']()
+            return
+        if self.dlg or self.xep_i >= len(NG_XEP_THU):
+            return
+        if self.xep_nham == 2 and self.total < self.xep_nham_t:
+            o.visible = False
+            return
+        bid = NG_XEP_THU[self.xep_i]
+        b = self.xuong(bid)
+        sx, sz = NG_XEP_O[bid]
+        w, l = NG_XEP_KT[bid]
+        o.visible = True
+        o.pos[:] = (sx, 0.0, sz)
+        o.Rm = np.diag([w + .06, 1.0, l + .06]).astype(np.float32)
+        o.E[:] = .32 + .12 * math.sin(self.total * 2.6)
+        self.objective = self.xep_muc()
+        hit = self.ban_dat()
+        px, pz = float(self.pos[0]), float(self.pos[2])
+        cuoi = self.xep_i == len(NG_XEP_THU) - 1
+        if hit is None:
+            trung = False
+        elif cuoi and self.xep_nham == 0:            # dat dau cung bi "nham" thanh chan giua
+            trung = math.hypot(hit[0] - px, hit[1] - pz) < 4.0
+        else:
+            trung = (math.hypot(sx - px, sz - pz) < 3.6
+                     and ((hit[0] - sx) / (w + .3)) ** 2 + ((hit[1] - sz) / (l + .3)) ** 2 < 1.0)
+        self.prompt = f"[Chuột]  Đặt {b['name']}" if trung else ""
+        if not (trung and click):
+            return
+        nd = b['node']
+        if self.xep_nham == 2:                       # nhat chan giua len, dat lai cho dung
+            p0, y0, s0 = nd.pos.copy(), 0.0, 1.0
+        else:
+            p0, y0, s0 = nd.pos.copy(), self.yaw + .9, .5
+        if cuoi and self.xep_nham == 0:
+            self.xep_nham = 1
+
+            def nham():
+                self.xep_nham = 2
+                self.xep_nham_t = self.total + 2.4
+                self.say_timed("Đầu Lâu", "Ể. Đặt nhầm rồi kìa. Chân giữa?", 3.6)
+            self.xep_bat_dau(b, p0, y0, s0, NG_CHAN_GIUA, nham, x0=self.pitch)
+            return
+
+        def dung():
+            self.xep_i += 1
+            self.xep_nham = 0 if cuoi else self.xep_nham
+            if self.xep_i >= len(NG_XEP_THU):
+                self.bat_dau_lui()
+        self.xep_bat_dau(b, p0, y0, s0, (sx, sz), dung,
+                         x0=0.0 if self.xep_nham == 2 else self.pitch)
+
+    def bat_dau_lui(self):
+        """Xep xong: tu buoc ra mot doan roi quay lai nhin bo xuong."""
+        self.phase = 'LUI'
+        self.o_sang.visible = False
+        self.prompt = ""
+        self.objective = ""
+        px, pz = float(self.pos[0]), float(self.pos[2])
+        pts = []
+        if pz < NG_SKULL_XZ[1] + .9 and abs(px) < 1.2:      # dang dung sau cot da: vong ra
+            pts.append((1.6 if px >= 0 else -1.6, pz))
+        pts.append(NG_LUI_TOI)
+        self.lui = dict(pts=pts, i=0)
+
+    def lui_tick(self, dt):
+        L = self.lui
+        if L is None:
+            return
+        quay = lambda a: (a + math.pi) % (2 * math.pi) - math.pi
+        px, pz = float(self.pos[0]), float(self.pos[2])
+        if L['i'] < len(L['pts']):
+            tx, tz = L['pts'][L['i']]
+            dx, dz = tx - px, tz - pz
+            d = math.hypot(dx, dz)
+            if d < .06:
+                L['i'] += 1
+                return
+            dy = quay(math.atan2(-dx, -dz) - self.yaw)
+            self.yaw += max(-2.6 * dt, min(2.6 * dt, dy))
+            self.pitch += (-.05 - self.pitch) * min(1.0, dt * 4)
+            if abs(dy) < .7:
+                st = min(d, NG_SPD_WALK * dt)
+                self.pos[0] += dx / d * st
+                self.pos[2] += dz / d * st
+                self.bob = 1.0
+                self.step_t += dt
+                self.step_cd -= dt
+                if self.step_cd <= 0:
+                    self.step_cd = .55
+                    self.sfx.play('step', .5)
+            return
+        e = self.eye_pos()                                  # quay lai nhin bo xuong
+        tx, ty, tz = NG_ALTAR_C[0], .55, NG_ALTAR_C[1] + .3
+        wy = math.atan2(-(tx - float(e[0])), -(tz - float(e[2])))
+        wp = math.atan2(ty - float(e[1]), math.hypot(tx - float(e[0]), tz - float(e[2])))
+        dy = quay(wy - self.yaw)
+        self.yaw += max(-2.2 * dt, min(2.2 * dt, dy))
+        self.pitch += max(-1.2 * dt, min(1.2 * dt, wp - self.pitch))
+        if abs(dy) < .02 and abs(wp - self.pitch) < .02:
+            self.lui = None
+            self.start_ritual()
+
     # ------------------------------------------------------------ nghi le
     def start_ritual(self):
         S = "Đầu Lâu"          # luc nay van moi la cai dau lau
@@ -7271,21 +7479,19 @@ class Chapter2:
         self.ritual_i = 0
         self.objective = "Đứng yên nghe đầu lâu đọc phép"
         self.ritual = [
-            (0.0, lambda: self.say_timed(S, "Đủ rồi… bảy phần đã về đủ. Đứng yên, hãy nghe ta đọc phép.", 4.2)),
+            (0.0, lambda: self.say_timed(S, "Đủ rồi… tám phần đã về đủ. Đứng yên, hãy nghe ta đọc phép.", 4.2)),
             (4.4, lambda: (self.say_timed(S, "{CHU}", 3.8),          # thần chú: chữ chạy loạn
                            self.glow(1.0), setattr(self, 'rune_sang', True))),
             (8.4, lambda: (self.say_timed(S, "Xương về với xương, tro về với tro… LÀNH LẠI!", 3.6),
                            self.sfx.play('rumble', .9), self.glow(2.0),
                            self.begin_assemble())),
             (12.6, lambda: self.begin_skull()),
-            (14.6, lambda: (self.say_timed(X, "…Ta đứng được rồi. Sau ngần ấy năm.", 3.6),
+            (14.6, lambda: setattr(self, 'nhin_nguoi', True)),      # quay mat sang nguoi choi
+            (15.4, lambda: (self.say_timed(X, "Cảm ơn cậu rất nhiều.", 3.4),
                             self.glow(1.4))),
-            (18.4, lambda: self.say_timed(X, "Cảm ơn ngươi. Nếu sau này ngươi cần, cứ gọi tên ta — ta sẽ tới.", 4.6)),
-            (21.0, lambda: (self.say_timed(X, "Còn bây giờ, ta đi trước. Phong ấn đã tan.", 3.4),
-                            setattr(self, 'opening', True),
+            (19.2, lambda: (setattr(self, 'opening', True), setattr(self, 'mo_rt', self.rt),
                             self.sfx.play('rumble', .7))),
-            (24.6, lambda: setattr(self, 'walk_i', 0)),
-            (33.0, lambda: self.finish_ritual()),
+            (22.6, lambda: (setattr(self, 'walk_i', 0), self.finish_ritual())),
         ]
 
     # --- rap xuong
@@ -7347,6 +7553,10 @@ class Chapter2:
         if self.walk_i >= 0 and not self.skel_gone:
             tx, tz = NG_WALK[min(self.walk_i, len(NG_WALK) - 1)]
             want = math.atan2(tx - self.skel_root[0], tz - self.skel_root[2])
+            d = (want - self.skel_yaw + math.pi) % (2 * math.pi) - math.pi
+            self.skel_yaw += d * min(1.0, dt * 2.2)
+        elif self.nhin_nguoi and not self.skel_gone:
+            want = math.atan2(float(self.pos[0] - self.skel_root[0]), float(self.pos[2] - self.skel_root[2]))
             d = (want - self.skel_yaw + math.pi) % (2 * math.pi) - math.pi
             self.skel_yaw += d * min(1.0, dt * 2.2)
         swing = math.sin(self.skel_step) * (0.42 if self.walk_i >= 0 and not self.skel_gone else 0.0)
@@ -7429,12 +7639,15 @@ class Chapter2:
         self.talk = max(0.0, self.talk - dt)
         W = self.W
         px = float(self.pos[0])
-        if self.phase != 'INTRO':
+        if self.phase not in ('INTRO', 'LUI'):
             self.look(inp['look'])
         if self.phase == 'INTRO':
             self.mo_dau(dt)
+        if self.phase == 'LUI':
+            self.lui_tick(dt)
+        dlg_truoc = self.dlg is not None
 
-        locked = self.dlg is not None or self.phase in ('RITUAL', 'END', 'INTRO')
+        locked = self.dlg is not None or self.phase in ('RITUAL', 'END', 'INTRO', 'LUI')
         if self.phase == 'END':
             self.white = min(1.0, self.white + dt * .5)
             if self.white >= 1.0 and inp['interact']:
@@ -7453,7 +7666,7 @@ class Chapter2:
                 W.N['runes'].E[:] = 1.6 + 2.6 * k
                 self.gate_light.intensity = .9 + 2.2 * k
             if self.opening:                                  # cong hoa khoi roi bien mat
-                k = min(1.0, (self.rt - 21.0) / 3.0)
+                k = min(1.0, (self.rt - self.mo_rt) / 3.0)
                 tam = (0.0, 3.0, NG_Z0 + 1.7)            # truoc mat tam cua da
                 if k < .45:
                     self.khoi_tick(tam, 3.0, 3.0, k / .45)
@@ -7571,11 +7784,11 @@ class Chapter2:
                 self.nap_i += 1
             if self.nap <= 0:
                 self.nap_xong()
-        elif inp.get('reload') and not locked:
+        elif inp.get('reload') and not locked and self.phase != 'XEP':
             if self.hL == 'sung' or self.hR == 'sung':
                 self.nap_dan()
         if (inp.get('shoot') and (self.hL == 'sung' or self.hR == 'sung')
-                and not locked):
+                and not locked and self.phase != 'XEP'):
             self.shoot()
 
         # --- dau lau keu cuu khi minh lai gan lan dau
@@ -7591,6 +7804,7 @@ class Chapter2:
             W.N['skull'].visible = W.N['jaw'].visible = False
         # --- tuong tac va dieu kien
         self.interact(bool(inp['interact']) and not self.dlg and not locked)
+        self.xep_tick(dt, bool(inp.get('click')) and not dlg_truoc)
         if self.phase in ('PLAY', 'OPEN') and self.pos[2] < NG_Z0 - 3.2 and 'door' and self.door_y < -4:
             self.phase = 'END'
             self.objective = ""
@@ -7617,10 +7831,6 @@ class Chapter2:
             self.gate_light.intensity = 0.0
         for (L, base, ph) in W.lamps:
             L.intensity = base * (1 + .07 * math.sin(self.total * 7 + ph) + .05 * math.sin(self.total * 13 + ph * 2))
-        # wisp nhay nhe
-        for b in W.bones:
-            if b['state'] == 'field':
-                b['wisp'].pos[1] = b['y'] + .05 * math.sin(self.total * 2 + b['at'][0])
         # cap nhat tay
         if self.sub and self.total > self.sub[2]:
             self.sub = None
@@ -7676,6 +7886,12 @@ class Chapter2:
         self.vmBang.visible = co_sung and bang_hien
         self.vmFlash.visible = self.muzzle > 0 and self.nap <= 0
         self.vmR.visible = not cam_xuong and not co_sung and co_den
+        if self.phase == 'XEP':                  # hai tay ranh de xep xuong
+            self.vmGun.visible = self.vmBang.visible = self.vmFlash.visible = False
+            self.vmR.visible = True
+            k = self.xep_tay
+            self.vmR.pos = base + R @ np.array([-.03 * k, -.10 * k, -.26 * k], np.float32)
+            self.vmR.pitch = self.pitch - .5 * k
 
     def pick_nodes(self, eye, fwd):
         out = []
@@ -7741,6 +7957,7 @@ class Chapter2:
     def frame(self):
         eye = self.eye_pos()
         self.sync_hands(eye)
+        self.tay_xuong(eye)
         fwd = self.forward()
         nodes = self.pick_nodes(eye, fwd) + self.vms
         yaw, pitch = self.yaw, self.pitch
