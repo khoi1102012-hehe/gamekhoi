@@ -181,6 +181,16 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Cửa cầu thang (khoá số 18) nằm ở hành lang, đầu tây. Thằng mù vẫn lên xuống được 2 tầng.
 - Đồ đạc đặt sát tường, không chắn cửa, ngăn kéo nằm dưới mặt bàn, két dựa lưng tường quay ra phòng.
 
+### ✅ 15. Cửa sổ, ban công, nhà giữa rừng
+- Tường ngoài 2 tầng có cửa sổ khung gỗ chữ thập (để trống, nhìn ra ngoài được nhưng không chui qua được). Nhà tắm cửa sổ đặt cao.
+  Cửa sổ né hết tủ, tranh, kệ.
+- Ban công tầng 2 phía trước, ngay trên cửa chính: cửa ban công ở cuối hành lang tầng 2, lan can gỗ 3 mặt, 2 cột đỡ xuống sân
+  (thành mái hiên cho cửa chính). Thằng mù đi ra ban công được.
+- Nhà nằm giữa rừng: đất rừng quanh sân, ~170 cây (thông + cây chết trơ cành) mọc dày sát rào, càng xa càng thưa,
+  chừa lối mòn đất từ cổng đi vào rừng. Trong sân: 3 cây thông, 1 cây chết, bụi cây hai bên cửa chính, gốc cây, đá.
+- Rào xi măng cao 2,2m → rào gỗ thưa ngang ngực để nhìn ra rừng (vẫn không trèo qua được).
+- Màu sương ngoài trời hơi xanh xám hơn để bóng cây nổi lên. Cây ở xa/sau lưng không vẽ cho nhẹ máy.
+
 ### ⏳ Tiếp theo
 - Khôi sẽ kể tiếp các nâng cấp cho tất cả các chương.
 

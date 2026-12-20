@@ -1252,6 +1252,159 @@ def _wz2(m, blk, z, x0, x1, y0, y1, gap=None, col=W_IN):
                     (gap[1], y1, z), (gap[0], y1, z), col, 1, 1)
 
 
+KHUNG_CS = (70, 56, 42)       # khung cua so go
+
+
+def _tuong_ngoai(m, blk, truc, c, a, b, y0, y1, cua=None, cs=(), col=W_OUT):
+    """Tuong ngoai co o cua di (cua) va cac o cua so (cs).
+
+    truc='x': tuong nam o x=c, chay theo z tu a->b. truc='z': tuong o z=c.
+    cs: list (u0, u1, bau, dau) - bau/dau la do cao (tinh tu y0) cua mep
+    duoi / mep tren o cua so. Cua so de trong (nhin ra ngoai duoc) nhung
+    van chan nguoi, nen vat chan van la ca buc tuong."""
+    def P(u, v):
+        return (c, y0 + v, u) if truc == 'x' else (u, y0 + v, c)
+    h = y1 - y0
+    lo = list(cs)
+    if cua:
+        lo.append((cua[0], cua[1], 0.0, DOOR_H))
+    moc = sorted({a, b} | {q for l in lo for q in (l[0], l[1])})
+    for u0, u1 in zip(moc, moc[1:]):
+        if u1 - u0 < .01:
+            continue
+        um = (u0 + u1) / 2
+        o = next((l for l in lo if l[0] <= um <= l[1]), None)
+        dai = [(0.0, h)] if o is None else [(0.0, o[2]), (o[3], h)]
+        for v0, v1 in dai:
+            if v1 - v0 > .01:
+                m.grid_quad(P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1), col,
+                            max(1, min(4, int(round((u1 - u0) / 1.95)))), 1)
+    # vat chan: ca buc tuong tru o cua di
+    doan = [(a, b)] if not cua else [(a, cua[0]), (cua[1], b)]
+    for u0, u1 in doan:
+        if u1 - u0 > .02:
+            blk.append((c - .07, c + .07, u0, u1, y0, y1) if truc == 'x'
+                       else (u0, u1, c - .07, c + .07, y0, y1))
+    # khung cua so: bau, lanh to, hai thanh dung, chu thap o giua
+    for (u0, u1, vb, vd) in cs:
+        def B(u, v, su, sv, sd):
+            if truc == 'x':
+                m.box((c, y0 + v, u), (sd, sv, su), KHUNG_CS)
+            else:
+                m.box((u, y0 + v, c), (su, sv, sd), KHUNG_CS)
+        um, w = (u0 + u1) / 2, u1 - u0
+        B(um, vb - .03, w + .16, .06, .30)          # bau cua so nho ra
+        B(um, vd + .03, w + .12, .06, .18)
+        for ue in (u0 - .03, u1 + .03):
+            B(ue, (vb + vd) / 2, .06, vd - vb, .18)
+        B(um, (vb + vd) / 2, .05, vd - vb, .06)     # chan song dung
+        B(um, (vb + vd) / 2 + .1, w, .05, .06)      # chan song ngang
+
+
+def _cay_thong(m, x, z, h, r, rng):
+    """Cay thong: than go + ba tang tan hinh non sau mat."""
+    m.box((x, h * .18, z), (.26, h * .36, .26), (40, 32, 26), em=.08)
+    xanh = np.array((34, 58, 44), np.float32) * rng.uniform(.8, 1.15)
+    for k in range(3):
+        yb = h * (.22 + .24 * k)
+        yt = yb + h * .42
+        rk = r * (1.0 - .27 * k)
+        n = 6
+        for i in range(n):
+            a0 = 2 * np.pi * i / n + k * .5
+            a1 = 2 * np.pi * (i + 1) / n + k * .5
+            sh = .75 + .25 * math.cos(a0 - 1.0)
+            m.tri((x, yt, z), (x + rk * math.cos(a0), yb, z + rk * math.sin(a0)),
+                  (x + rk * math.cos(a1), yb, z + rk * math.sin(a1)),
+                  np.clip(xanh * sh, 0, 255), em=.10)
+
+
+def _cay_chet(m, x, z, h, rng):
+    """Cay chet tro canh, khong con la."""
+    vo = (44, 40, 38)
+    m.box((x, h / 2, z), (.24, h, .24), vo, em=.08)
+    for i in range(3):
+        a = rng.uniform(0, 2 * np.pi)
+        y = h * rng.uniform(.45, .85)
+        L = rng.uniform(.8, 1.5)
+        dx, dz = math.cos(a), math.sin(a)
+        p0 = (x, y, z)
+        p1 = (x + dx * L, y + L * .7, z + dz * L)
+        ox, oz = -dz * .06, dx * .06
+        m.quad((p0[0] - ox, p0[1], p0[2] - oz), (p0[0] + ox, p0[1], p0[2] + oz),
+               (p1[0] + ox, p1[1], p1[2] + oz), (p1[0] - ox, p1[1], p1[2] - oz), vo, em=.08)
+        m.quad((p0[0], p0[1] - .06, p0[2]), (p0[0], p0[1] + .06, p0[2]),
+               (p1[0], p1[1] + .04, p1[2]), (p1[0], p1[1] - .04, p1[2]), vo, em=.08)
+
+
+def _bui(m, x, z, r):
+    m.box((x, r * .45, z), (r * 1.6, r * .9, r * 1.4), (30, 44, 30))
+    m.box((x + r * .2, r * .8, z - r * .1), (r * 1.1, r * .6, r * 1.0), (36, 52, 34))
+
+
+def build_rung(nodes, blockers):
+    """Nha nam giua rung: dat rung ngoai hang rao, cay thong + cay chet moc
+    day xung quanh, chua mot loi mon tu cong san di vao rung."""
+    Y = YARD_R
+    X0, X1, Z0, Z1 = -58.0, 40.0, -42.0, 42.0
+    DAT, DAT2 = (36, 40, 30), (31, 35, 26)
+    dm = Mesh()
+    for (a, b, c, d) in ((X0, X1, Y['z1'], Z1), (X0, X1, Z0, Y['z0']),
+                         (X0, Y['x0'], Y['z0'], Y['z1']), (Y['x1'], X1, Y['z0'], Y['z1'])):
+        dm.grid_quad((a, 0, c), (b, 0, c), (b, 0, d), (a, 0, d), DAT,
+                     max(2, int((b - a) / 9)), max(2, int((d - c) / 9)), checker=DAT2)
+    gz = (GATE_Z[0] + GATE_Z[1]) / 2           # loi mon dat ra khoi cong
+    dm.quad((Y['x1'], .01, gz - .9), (X1, .01, gz - 1.6), (X1, .01, gz + 1.6),
+            (Y['x1'], .01, gz + .9), (44, 38, 30))
+    nodes['rung_dat'] = Node(dm)
+
+    rng = np.random.RandomState(1818)
+    pts = []
+    for _ in range(4000):
+        if len(pts) >= 170:
+            break
+        x = rng.uniform(X0 + 4, X1 - 4)
+        z = rng.uniform(Z0 + 4, Z1 - 4)
+        if Y['x0'] - 1.4 < x < Y['x1'] + 1.4 and Y['z0'] - 1.4 < z < Y['z1'] + 1.4:
+            continue
+        if x > Y['x1'] and abs(z - gz) < 3.2:           # chua loi mon
+            continue
+        # gan nha thi day, xa thi thua (dang nao suong cung nuot het)
+        dx = max(Y['x0'] - x, 0, x - Y['x1'])
+        dz = max(Y['z0'] - z, 0, z - Y['z1'])
+        if rng.uniform() < min(1.0, math.hypot(dx, dz) / 34.0):
+            continue
+        if any((x - px) ** 2 + (z - pz) ** 2 < 2.4 ** 2 for px, pz in pts):
+            continue
+        pts.append((x, z))
+    nhom = {}
+    for (x, z) in pts:
+        k = (int((x - X0) // 8), int((z - Z0) // 8))
+        mm = nhom.setdefault(k, Mesh())
+        if rng.uniform() < .78:
+            _cay_thong(mm, x, z, rng.uniform(6.5, 11.0), rng.uniform(1.4, 2.2), rng)
+        else:
+            _cay_chet(mm, x, z, rng.uniform(4.0, 6.5), rng)
+    for k, mm in nhom.items():
+        nodes[f'rung_{k[0]}_{k[1]}'] = Node(mm)
+
+    # vai cay, bui, goc cay trong san truoc
+    sm = Mesh()
+    for (x, z, h) in ((5.2, -7.6, 7.5), (6.6, 7.4, 8.5), (-0.6, -8.4, 6.8)):
+        _cay_thong(sm, x, z, h, 1.5, rng)
+        blockers.append((x - .2, x + .2, z - .2, z + .2, 0.0, 3.0))
+    _cay_chet(sm, 2.2, 8.2, 5.0, rng)
+    blockers.append((2.0, 2.4, 8.0, 8.4, 0.0, 3.0))
+    for (x, z) in ((-1.45, 3.6), (-1.45, 5.4), (-1.45, -3.6), (-1.45, -5.6)):
+        _bui(sm, x, z, .45)
+        blockers.append((x - .3, x + .3, z - .3, z + .3, 0.0, .8))
+    sm.cyl((3.4, 0, -5.4), .38, .42, (62, 48, 36), segs=8, cap_col=(110, 90, 66))   # goc cay
+    blockers.append((3.1, 3.7, -5.7, -5.1, 0.0, .42))
+    for (x, z, r) in ((4.4, 5.2, .32), (-0.9, 8.6, .4), (6.8, -4.6, .28)):
+        sm.box((x, r * .4, z), (r * 1.6, r * .8, r * 1.3), (70, 68, 66))
+    nodes['san_cay'] = Node(sm)
+
+
 def _quad_lo(m, x0, x1, z0, z1, y, lo, col, checker=None):
     """Tam san (hoac tran) co duc san mot cai lo chu nhat o giua.
 
@@ -1624,12 +1777,29 @@ def build_house():
             cur = b
         WZf(z, cur, x1)
 
+    def TN(truc, c, a, b, y0, y1, cua_=None, cs=()):
+        m = Mesh()
+        _tuong_ngoai(m, blockers, truc, c, a, b, y0, y1, cua_, cs)
+        walls.append(m)
+    CS1 = dict(        # cua so tang 1: (u0, u1, mep duoi, mep tren)
+        bac=[(-16.7, -15.7, .95, 2.15), (-12.55, -11.35, 1.05, 2.15),
+             (-8.7, -7.7, .95, 2.15), (-6.1, -5.0, .95, 2.15)],
+        nam=[(-21.4, -20.4, .95, 2.15), (-15.6, -14.4, .95, 2.15),
+             (-12.4, -11.4, .95, 2.15), (-7.6, -6.6, .95, 2.15), (-4.4, -3.6, 1.45, 2.15)],
+        tay=[(-6.2, -5.2, .95, 2.15), (-.5, .5, .95, 2.15)],
+        dong=[(5.2, 6.2, .95, 2.15), (-6.4, -5.6, 1.45, 2.15)])
+    CS2 = dict(
+        bac=[(-16.7, -15.7, .95, 2.05), (-12.3, -11.1, .95, 2.05), (-7.9, -6.9, .95, 2.05)],
+        nam=[(-21.4, -20.4, .95, 2.05), (-15.6, -14.4, .95, 2.05), (-10.2, -8.8, .95, 2.05)],
+        tay=[(-6.4, -5.4, .95, 2.05), (-.5, .5, .95, 2.05)],
+        dong=[(2.4, 3.6, .95, 2.05)])
+    for y0, y1, CS in ((0.0, WALL_H, CS1), (FLOOR2_Y, ROOF_Y, CS2)):
+        TN('x', H['x0'], H['z0'], H['z1'], y0, y1, cs=CS['tay'])
+        TN('x', H['x1'], H['z0'], H['z1'], y0, y1,
+           cua_=(CUA_TRUOC, CUA_TRUOC + 1.2), cs=CS['dong'])
+        TN('z', H['z0'], H['x0'], H['x1'], y0, y1, cs=CS['nam'])
+        TN('z', H['z1'], H['x0'], H['x1'], y0, y1, cs=CS['bac'])
     for y0, WXf, WZf in ((0.0, WX, WZ), (FLOOR2_Y, WX2, WZ2)):
-        WXf(H['x0'], H['z0'], H['z1'], col=W_OUT)
-        WXf(H['x1'], H['z0'], H['z1'],
-            gap=(CUA_TRUOC, CUA_TRUOC + 1.2) if y0 == 0 else None, col=W_OUT)
-        WZf(H['z0'], H['x0'], H['x1'], col=W_OUT)
-        WZf(H['z1'], H['x0'], H['x1'], col=W_OUT)
         WZn(WZf, HL[1], H['x0'], H['x1'], CUA_BAC)       # tuong bac hanh lang
         WZn(WZf, HL[0], H['x0'], H['x1'], CUA_NAM)       # tuong nam hanh lang
         WXf(-15.0, HL[1], H['z1'])                       # sanh | bep
@@ -1675,6 +1845,34 @@ def build_house():
             ('g2ngu', 'cửa phòng ngủ sau', 'x', -17.8, HL[0], 1.0, 1.45),
             ('g2sanh', 'cửa sảnh trên', 'x', -19.2, HL[1], 1.0, -1.45)):
         add_cua(idd, nhan, tr, x, z, w, y=FLOOR2_Y, mo=mo_)
+    add_cua('bancong', 'cửa ban công', 'z', -2.0, CUA_TRUOC, 1.2, y=FLOOR2_Y, mo=1.45)
+
+    # ================= BAN CONG TANG 2 (ngay tren cua truoc) =================
+    BC = (H['x1'], H['x1'] + 2.4, -2.2, 2.2)
+    bm = Mesh()
+    bm.box(((BC[0] + BC[1]) / 2, FLOOR2_Y - .09, 0), (BC[1] - BC[0], .18, BC[3] - BC[2]),
+           (78, 64, 50))
+    bm.grid_quad((BC[0], FLOOR2_Y + .005, BC[2]), (BC[1], FLOOR2_Y + .005, BC[2]),
+                 (BC[1], FLOOR2_Y + .005, BC[3]), (BC[0], FLOOR2_Y + .005, BC[3]),
+                 FLOOR_H, 3, 4, checker=FLOOR_H2)
+    platforms.append((BC[0], BC[1], BC[2], BC[3], FLOOR2_Y))
+    LAN = (82, 62, 42)
+    for (a, b, c, d) in ((BC[1] - .06, BC[1], BC[2], BC[3]),
+                         (BC[0], BC[1], BC[2], BC[2] + .06),
+                         (BC[0], BC[1], BC[3] - .06, BC[3])):
+        bm.box(((a + b) / 2, FLOOR2_Y + 1.0, (c + d) / 2), (b - a + .04, .07, d - c + .04), LAN)
+        bm.box(((a + b) / 2, FLOOR2_Y + .12, (c + d) / 2), (b - a, .05, d - c), LAN)
+        blockers.append((a - .04, b + .04, c - .04, d + .04, FLOOR2_Y, FLOOR2_Y + 1.05))
+        L = max(b - a, d - c)
+        for i in range(int(L / .28) + 1):
+            t = min(i * .28, L)
+            px = a + (b - a) / 2 if b - a < .1 else a + t
+            pz = c + (d - c) / 2 if d - c < .1 else c + t
+            bm.box((px, FLOOR2_Y + .52, pz), (.04, .92, .04), LAN)
+    for pz in (BC[2] + .12, BC[3] - .12):            # hai cot do ban cong
+        _solid(bm, blockers, (BC[1] - .14, FLOOR2_Y / 2 - .09, pz), (.2, FLOOR2_Y - .18, .2),
+               (70, 56, 42))
+    nodes['bancong'] = Node(bm)
 
     # cua sanh cau thang: khoa so, phai co ma moi mo duoc
     add_cua('sanh', 'cửa lên cầu thang', 'x', -19.2, HL[1], 1.0, mo=-1.45, khoa=True)
@@ -1686,23 +1884,39 @@ def build_house():
     km_.box((.032, -.02, .025), (.006, .05, .03), (40, 30, 20))
     nodes['o_khoa_so'] = Node(km_, pos=(-18.45, 1.05, HL[1] - .09), yaw=math.pi / 2)
 
-    # ================= HANG RAO + CONG =================
-    for (a, b, c) in ((Y['x0'], Y['x1'], Y['z0']), (Y['x0'], Y['x1'], Y['z1'])):
+    # ================= HANG RAO GO THUA + CONG =================
+    # Rao go cao ngang nguc, ho giua cac thanh - dung trong san nhin ra
+    # thay rung. Vat chan van cao 2.2 cho khong treo qua duoc.
+    GO_R, GO_R2 = (74, 60, 46), (62, 50, 38)
+
+    def rao(truc, c, a, b):
         fm = Mesh()
-        fm.grid_quad((a, 0, c), (b, 0, c), (b, 2.2, c), (a, 2.2, c), (58, 56, 54), 6, 2)
+        L = b - a
+        def P(u, y):
+            return (c, y, u) if truc == 'x' else (u, y, c)
+        for i in range(int(L / .30)):
+            u = a + .08 + i * .30
+            col = GO_R if i % 3 else GO_R2
+            hh = 1.30 + .06 * ((i * 7) % 3)
+            fm.quad(P(u, 0), P(u + .15, 0), P(u + .15, hh), P(u, hh), col)
+            fm.tri(P(u, hh), P(u + .15, hh), P(u + .075, hh + .10), col)
+        for y in (.32, 1.05):                         # hai thanh ngang
+            fm.quad(P(a, y), P(b, y), P(b, y + .09), P(a, y + .09), GO_R2)
+        n = max(1, int(L / 2.4))
+        for i in range(n + 1):                        # cot rao
+            u = a + L * i / n
+            q = P(u, .75)
+            fm.box(q, (.14, 1.5, .14), (58, 46, 34))
         walls.append(fm)
-        blockers.append((a, b, c - .12, c + .12, 0, 2.2))
-    fm = Mesh()
-    fm.grid_quad((Y['x0'], 0, Y['z0']), (Y['x0'], 0, Y['z1']),
-                 (Y['x0'], 2.2, Y['z1']), (Y['x0'], 2.2, Y['z0']), (58, 56, 54), 5, 2)
-    walls.append(fm)
-    blockers.append((Y['x0'] - .12, Y['x0'] + .12, Y['z0'], Y['z1'], 0, 2.2))
-    fm = Mesh()
-    for a, b in ((Y['z0'], GATE_Z[0]), (GATE_Z[1], Y['z1'])):
-        fm.grid_quad((Y['x1'], 0, a), (Y['x1'], 0, b), (Y['x1'], 2.2, b), (Y['x1'], 2.2, a),
-                     (58, 56, 54), 3, 2)
-        blockers.append((Y['x1'] - .12, Y['x1'] + .12, a, b, 0, 2.2))
-    walls.append(fm)
+        blockers.append((c - .12, c + .12, a, b, 0, 2.2) if truc == 'x'
+                        else (a, b, c - .12, c + .12, 0, 2.2))
+    rao('z', Y['z0'], Y['x0'], Y['x1'])
+    rao('z', Y['z1'], Y['x0'], Y['x1'])
+    rao('x', Y['x0'], Y['z0'], Y['z1'])
+    rao('x', Y['x1'], Y['z0'], GATE_Z[0])
+    rao('x', Y['x1'], GATE_Z[1], Y['z1'])
+
+    build_rung(nodes, blockers)
 
     # ================= CAU THANG + TANG 2 =================
     sm = Mesh()
@@ -3660,7 +3874,7 @@ class Chapter:
             nd = Node(tm)
             self.N[f'mon_t{i}'] = nd
             tents.append((nd, np.array(root, np.float32), i * 1.7))
-        nav2 = Nav((HOUSE['x0'], HOUSE['x1'], HOUSE['z0'], HOUSE['z1']), self.nav_blk2)
+        nav2 = Nav((HOUSE['x0'], HOUSE['x1'] + 2.5, HOUSE['z0'], HOUSE['z1']), self.nav_blk2)
         self.mon = Monster(self.N['mon_b'], self.N['mon_h'], limbs, tents,
                            None, (-16.0, -3.6), nav2=nav2)
         self.lam_nav()
@@ -5388,6 +5602,17 @@ class Chapter:
     def tang_minh(self):
         return 1 if float(self.pos[1]) > 1.6 else 0
 
+    def loc_cay(self, eye):
+        """Cay sau lung hoac chim han trong suong thi khoi ve cho nhe may."""
+        fx, fz = -math.sin(self.yaw), -math.cos(self.yaw)
+        xa = 24.0 if self.opt.get("fog", True) else 60.0
+        for k, nd in self.N.items():
+            if not k.startswith('rung_') or k == 'rung_dat':
+                continue
+            dx, dz = nd.bc[0] - eye[0], nd.bc[2] - eye[2]
+            d = math.hypot(dx, dz)
+            nd.visible = d - nd.br < xa and (dx * fx + dz * fz) > -nd.br - 2.0
+
     def mo_loi_cong(self):
         """Cong nhan tim xong thi cho di qua: bo vat chan o long cong."""
         for b in list(self.blockers):
@@ -5539,9 +5764,10 @@ class Chapter:
                 lights = lights + [self.den_bao]
             lights = lights + [l for l in self.den_ngu
                                if (l.pos[0] - eye[0]) ** 2 + (l.pos[2] - eye[2]) ** 2 < 100]
-            amb, fog = (11, 11, 15), (0.095, (5, 5, 8))
+            amb, fog = (11, 11, 15), (0.095, (15, 17, 25))
             if not self.opt.get('fog', True):
-                amb, fog = (26, 26, 32), (0.016, (5, 5, 8))
+                amb, fog = (26, 26, 32), (0.016, (15, 17, 25))
+            self.loc_cay(eye)
         shake = 0.0
         if self.dead_t > 0:
             shake = 0.035
