@@ -206,8 +206,8 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Xếp xong thì nhân vật **tự đi ra xa** (khoảng 4,8 m) rồi quay lại nhìn bộ xương, sau đó mới đọc phép.
 - Đọc phép xong, bộ xương quay mặt sang người chơi và chỉ nói "Cảm ơn cậu rất nhiều.", rồi cùng người chơi đi vào cổng trắng.
 
-### ✅ 18. Ch3: con đường đỏ giống ch4/ch5, bảng chữ la tinh, thoại mới
-- Con đường đỏ ở chương 3 trước là cây cầu đá qua vực. Giờ nó dùng **chung hàm `build_duong_do`** với chương 4 và 5 (đá đỏ, chậu lửa, lan can, tượng thần, cổng ở đầu đường), ánh sáng và sương cũng giống chương 4.
+### ✅ 18. Ch3: con đường đỏ giống ch1, bảng chữ la tinh, thoại mới
+- Con đường đỏ ở chương 3 giờ **dùng lại y nguyên vực + cầu đá của chương 1** (`build_chasm(bridge=True, tuong_sau=False)`): cầu, lan can, máu, xương, sọ, hai tượng thần bát lửa, vách đá, cả ánh sáng và sương của chương 1. Chỉ bỏ cột đá, cổng đỏ và vách sau cổng; cuối đường là cổng trắng vào tiền phòng. (Có lúc đã thử làm giống chương 4/5, Khôi bảo thích chương 1 hơn.)
 - **Chữ la tinh** là tên gọi cho loại kí tự đặc biệt chạy loạn lúc đầu lâu đọc phép (Λ Δ Ξ Ψ Ω Σ Γ Φ Θ Π …). Trong code: `LA_TINH_NET`, `dn_build_bang_la_tinh`, node `bang_la_tinh`.
 - Tiền phòng: có **bảng chữ la tinh** đứng (không chạy) sát tường giữa hai cổng. Vừa tới thì bộ xương đang đứng nhìn bảng, khoảng 2,4 s sau thì quay mặt về phía người chơi.
 - Thoại cũ thay toàn bộ bằng 2 câu: "Bên đây là cánh cổng dẫn đến một nơi có cả ngàn con thây ma đang ở đó." / "Đối với một thằng 71 phép thần thông như ta thì dễ như ăn kẹo ấy mà." Sau đó bộ xương đi vào cổng của nó.

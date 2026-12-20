@@ -1031,8 +1031,10 @@ def _scale_mesh(m, k):
     return out
 
 
-def build_chasm(bridge=False):
-    """bridge=True: lan quay lai, co con duong da thang tap, khoi nhay."""
+def build_chasm(bridge=False, tuong_sau=True):
+    """bridge=True: lan quay lai, co con duong da thang tap, khoi nhay.
+    tuong_sau=False: bo vach da sau cong (chuong 3 dung lai con duong nay,
+    o do sau bo ben kia la cong trang cua tien phong)."""
     nodes, platforms = {}, []
     m = Mesh()
 
@@ -1046,8 +1048,9 @@ def build_chasm(bridge=False):
     for sx in (-11.5, 11.5):
         m.grid_quad((sx, 8.0, 14.0), (sx, 8.0, -23.0), (sx, -10.0, -23.0), (sx, -10.0, 14.0),
                     VACH, 6, 3)
-    m.grid_quad((-11.5, 8.0, -23.0), (11.5, 8.0, -23.0), (11.5, -10.0, -23.0),
-                (-11.5, -10.0, -23.0), VACH, 5, 3)
+    if tuong_sau:
+        m.grid_quad((-11.5, 8.0, -23.0), (11.5, 8.0, -23.0), (11.5, -10.0, -23.0),
+                    (-11.5, -10.0, -23.0), VACH, 5, 3)
     m.grid_quad((-11.5, 8.0, 14.5), (11.5, 8.0, 14.5), (11.5, -10.0, 14.5),
                 (-11.5, -10.0, 14.5), VACH, 5, 3)
 
@@ -8157,8 +8160,10 @@ DN_CONG_XUONG = (-4.3, 19.6)             # cong cua bo xuong
 DN_CONG_TA = (4.3, 19.6)                 # cong cua nguoi choi
 DN_SKEL_STAND = (0.0, 21.7)              # bo xuong dung truoc bang chu la tinh
 DN_BANG_LA_TINH = (0.0, 19.75)            # bang chu la tinh, sat tuong giua hai cong
-DN_CAU_Z1 = 58.0                         # duong do: tu z 33.9 toi 58, bo dau cau 58..63
-DN_CAU_SPAWN = (0.0, 61.0)
+# Con duong do chuong 3 = dung y vuc + cau da cua chuong 1, doi sang day:
+# bo ben kia (z -21.5) nam sat cong trang tien phong (z 33.9).
+DN_CAU_DZ = DN_TI_Z1 + .9 + 21.5
+DN_CAU_SPAWN = (0.0, 10.5 + DN_CAU_DZ)     # dung cho chuong 1 tha minh xuong lan quay lai
 
 
 # =============================================================================
@@ -8834,12 +8839,38 @@ class DnWorld:
 
     def build_cau(self):
         """Con duong do tu cho dung luc dau toi cong trang cua tien phong.
-        Dung CHUNG ham build_duong_do voi chuong 4 va 5 cho ba doan y het nhau."""
+        Dung LAI y nguyen vuc + cau da cua chuong 1 (build_chasm), chi bo
+        cot da, cai cong co va vach da sau cong."""
         self._zone = 'tien'
-        nb = len(self.blockers)
-        build_duong_do(self, DN_TI_Z1 + .9, DN_CAU_Z1 + 4.0, C4_DU_W,
-                       cong_cuoi=True, hat=5)
-        del self.blockers[nb:]                # duong nam ngoai den: quai khong can biet
+        dz = DN_CAU_DZ
+        d = build_chasm(bridge=True, tuong_sau=False)
+        for k, nd in d['nodes'].items():
+            if k.startswith('pil') or k in ('cong', 'conggl'):
+                continue
+            nd.pos[2] += dz
+            nd.zone = 'tien'
+            self.nodes.append(nd)
+        # anh sang y nhu chuong 1: tia lot tu tren, hai bat lua tren tay tuong than,
+        # anh do hat ra o cuoi cau
+        for i, (pos, col, cd, tam) in enumerate((
+                ((0.0, 15.0, 11.0), (170, 168, 180), 2.4, 10.5),
+                ((-4.24, 2.80, -6.4), (250, 112, 54), 2.5, 11.0),
+                ((4.24, 2.80, -6.4), (250, 112, 54), 2.5, 11.0),
+                ((0.0, 2.3, -18.5), (236, 60, 42), 1.5, 8.0))):
+            L = Light((pos[0], pos[1], pos[2] + dz), col, cd, tam)
+            self.lamps.append((L, cd, 20 + i))
+        # vat chan vo hinh: khong roi khoi cau, khong buoc ra mep bo
+        bw = 1.75
+        ax0, ax1, az0, az1, _ = LEDGE_A
+        bx0, bx1, bz0, bz1, _ = LEDGE_B
+        cz0, cz1 = bz1 - .2 + dz, az0 + .2 + dz
+        for sx in (-1, 1):
+            self.solid(sx * (bw - .15), sx * (bw + .45), cz0, cz1, 1.2, nav=False)
+            self.solid(sx * ax1, sx * (ax1 + .4), az0 + dz, az1 + dz, 1.2, nav=False)
+            self.solid(sx * bw, sx * ax1, az0 + dz - .3, az0 + dz, 1.2, nav=False)
+            self.solid(sx * bx1, sx * (bx1 + .4), bz0 + dz - .6, bz1 + dz, 1.2, nav=False)
+            self.solid(sx * bw, sx * bx1, bz1 + dz, bz1 + dz + .3, 1.2, nav=False)
+        self.solid(ax0, ax1, az1 + dz, az1 + dz + .4, 1.2, nav=False)
         self._zone = 'den'
 
     def lamp(self, L, base, pha=0.0):
@@ -11103,13 +11134,13 @@ class Chapter3:
             pitch += math.sin(self.total * 43) * self.shake
         amb = DN_TI_AMB if self.phase in ('INTRO', 'TIEN') else DN_AMB
         if self.phase == 'CAU':
-            amb = C4_DU_AMB                         # duong do: cung mau voi chuong 4, 5
+            amb = (11, 10, 12)                      # duong do: y nhu vuc chuong 1
         k = self.flash * 46 + (34 if self.cuon_cam else 0)
         if k:
             amb = (amb[0] + k, amb[1] + k, amb[2] + k * 1.2)
         fog = DN_FOG if self.opt.get('fog', True) else (0.012, DN_FOG[1])
-        if self.phase == 'CAU' and self.opt.get('fog', True):
-            fog = C4_FOG
+        if self.phase == 'CAU':
+            fog = (0.064, (4, 4, 5)) if self.opt.get('fog', True) else (0.014, (4, 4, 5))
         return self.R.render(nodes, eye, yaw, pitch, self.lights(eye),
                              ambient=amb, fog=fog, grain=1.8)
 
