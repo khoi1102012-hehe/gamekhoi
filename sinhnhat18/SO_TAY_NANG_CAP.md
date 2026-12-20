@@ -213,6 +213,17 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Thoại cũ thay toàn bộ bằng 2 câu: "Bên đây là cánh cổng dẫn đến một nơi có cả ngàn con thây ma đang ở đó." / "Đối với một thằng 71 phép thần thông như ta thì dễ như ăn kẹo ấy mà." Sau đó bộ xương đi vào cổng của nó.
 - Phần sau của chương 3 Khôi sẽ thiết kế lại.
 
+### ✅ 19. Ch3: bên trong đền làm lại hoàn toàn (đến đoạn bắn đầu con quái)
+- Vừa vào đền: xúc tu từ sâu trong đền túm đầu, kéo tới trước mặt con quái. Nó nói "Là anh sao.. Anh đến đón em sao.." rồi "Không. Không phải anh..", quăng người chơi vô cột. Cột đổ, vỡ vụn (để lại gốc cột), người chơi chống tay xuống sàn rồi đứng dậy.
+- Con quái đuổi theo. Súng lục bắn vào nghe "coong coong", 7 viên mới choáng. Shotgun 1 phát là choáng (choáng 3 s).
+- Lại gần quá thì bị xúc tu đâm: 1 giây 1 lần, mỗi lần mất 10 máu. Người chơi có 100 máu, thanh MÁU ở góc trên bên phải (chỉ màn này).
+- Cột quỷ thay bằng cần gạt cạnh cửa mỗi gian phòng; gạt thì cửa sập xuống. Quái đập cửa (cửa thường vỡ sau ~6 s).
+- Phòng đầu tiên người chơi chạy vào có cái xác thối rữa. Đóng cửa, lại gần thì nó nói, rồi lật người lộ khẩu shotgun nằm dưới + 6 viên đạn. Nói hết 3 câu mới nhặt được súng. Nhặt xong thì cửa nổ văng ra. Các phòng khác trống, chỉ có bàn thờ nhỏ cắm 3 nén nhang.
+- Sau ghế (ngai) có cuốn nhật kí, chỉ hiện khi đã có shotgun. Bấm vô là mở, mọi thứ đứng yên. Gồm 3 trang chữ, 5 trang trống, rồi trang "Chắc thời gian đã làm anh thay đổi. Nói yêu em đi."
+- Lật thêm thì gấp sách, ngẩng lên thấy con quái dạng kinh dị ở xa đang từ từ tiến lại. Hiện chuột, bấm vô ô độc thoại để gõ chữ. Đúng chữ thì quái đứng im, game tự nạp đạn shotgun bắn vỡ đầu, máu văng tung toé. Gõ sai thì ô rung và xoá chữ. Chữ bí mật chỉ lưu dưới dạng mã băm, không hiện ở đâu.
+- Chết thì chơi lại từ mốc: sau khi đứng dậy, hoặc sau khi nhặt shotgun.
+- Tạm thời: bắn xong thì cổng sau mở để vẫn qua được chương. Khôi sẽ kể tiếp đoạn sau.
+
 ### ⏳ Tiếp theo
 - Khôi sẽ kể tiếp các nâng cấp cho tất cả các chương.
 
