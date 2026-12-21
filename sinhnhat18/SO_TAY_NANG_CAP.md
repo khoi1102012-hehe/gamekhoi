@@ -242,6 +242,10 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 ### ✅ 21. Ch4: cổng đỏ ở tiền phòng giống chương 1 / chương 2
 - Cổng chính cuối tiền phòng chương 4 (đi qua cổng trắng của chương 3 là tới đây) trước là khung đá + mặt đỏ phát sáng. Giờ dùng đúng mẫu cổng đỏ chương 1/2 (`build_gate`): cổng đá khắc kí tự đỏ ở hai cột và xà ngang, lòng cổng là vòng xoáy đỏ thẫm như cổng đỏ đầu chương 2. Đèn đỏ trước cổng dịu lại cho hợp.
 
+### ✅ 22. Ch4: con đường đỏ giống chương 1
+- Bỏ con đường lát gạch đỏ + chậu lửa ở chương 4. Thay bằng đúng vực + cầu đá chương 1 (xương, máu, sọ, hai tượng thần bát lửa, ánh sáng như ch1), giống chương 3 (`dung_duong_chuong1`). Đi hết cầu thì sang khoảng không như cũ.
+- Chương 5 vẫn còn kiểu đường lát gạch đỏ cũ (`build_duong_do`), chờ Khôi quyết.
+
 ### ⏳ Tiếp theo
 - Khôi sẽ kể tiếp các nâng cấp cho tất cả các chương.
 

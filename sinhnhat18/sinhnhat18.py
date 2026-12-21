@@ -15297,10 +15297,11 @@ C4_SKEL_DUNG = (0.4, 25.8)
 C4_TI_AMB = (26, 25, 36)
 
 # --- con duong do giua hai pho tuong than
-C4_DU_Z0, C4_DU_Z1 = 40.0, 96.0
+C4_DU_Z0, C4_DU_Z1 = 40.0, 74.5     # = bo xuat phat .. het bo ben kia cua vuc chuong 1
+C4_DU_DZ = 53.0                     # vuc chuong 1 xoay nguoc lai roi doi toi day
 C4_DU_W = 4.6
 C4_DU_SPAWN = (0.0, 43.0)
-C4_DU_HET = 93.5
+C4_DU_HET = 73.5
 C4_DU_AMB = (30, 16, 18)
 
 # --- khoang khong phang lanh
@@ -15575,6 +15576,54 @@ def build_duong_do(w, z0, z1, rong=C4_DU_W, cong_cuoi=False, hat=5):
                    1.5, z1)
 
 
+def dung_duong_chuong1(w, dz):
+    """Con duong do Y HET chuong 1 (vuc + cau da + xuong mau + hai tuong than
+    bat lua), giong chuong 3. Vuc chuong 1 di ve phia -z, o day di ve +z nen
+    xoay nguoc lai 180 do roi doi di dz: bo xuat phat nam o z (dz-13 .. dz-5),
+    bo ben kia o z (dz+17.2 .. dz+21.5)."""
+    d = build_chasm(bridge=True, tuong_sau=False)
+
+    def xoay(x, z):
+        return -x, -z + dz
+
+    for k, nd in d['nodes'].items():
+        if k.startswith('pil') or k in ('cong', 'conggl'):
+            continue
+        nd.V = nd.V.copy()
+        nd.V[:, :, 0] *= -1
+        nd.V[:, :, 2] *= -1
+        nd.bc = np.array((-nd.bc[0], nd.bc[1], -nd.bc[2]), np.float32)
+        nd.pos[0], nd.pos[2] = xoay(float(nd.pos[0]), float(nd.pos[2]))
+        nd.zone = w._zone
+        w.nodes.append(nd)
+    # anh sang y nhu chuong 1
+    for i, (pos, col, cd, tam) in enumerate((
+            ((0.0, 15.0, 11.0), (170, 168, 180), 2.4, 10.5),
+            ((-4.24, 2.80, -6.4), (250, 112, 54), 2.5, 11.0),
+            ((4.24, 2.80, -6.4), (250, 112, 54), 2.5, 11.0),
+            ((0.0, 2.3, -18.5), (236, 60, 42), 1.5, 8.0))):
+        x, z = xoay(pos[0], pos[2])
+        w.lamp(Light((x, pos[1], z), col, cd, tam), cd, 20 + i)
+
+    def chan(x0, x1, z0, z1):               # vat chan vo hinh (toa do vuc goc)
+        a, b = xoay(x0, z0)
+        c, e = xoay(x1, z1)
+        w.solid(a, c, b, e, 1.2)
+
+    bw = 1.75
+    ax0, ax1, az0, az1, _ = LEDGE_A
+    bx0, bx1, bz0, bz1, _ = LEDGE_B
+    cz0, cz1 = bz1 - .2, az0 + .2
+    for sx in (-1, 1):
+        chan(sx * (bw - .15), sx * (bw + .45), cz0, cz1)          # lan can cau
+        chan(sx * ax1, sx * (ax1 + .4), az0, az1)                 # mep bo xuat phat
+        chan(sx * bw, sx * ax1, az0 - .3, az0)
+        chan(sx * bx1, sx * (bx1 + .4), bz0 - .6, bz1)            # mep bo ben kia
+        chan(sx * bw, sx * bx1, bz1, bz1 + .3)
+        chan(sx * 4.1, sx * (bx1 + .4), bz0 - .4, bz0)            # cuoi bo: chi chua loi di tiep
+    chan(ax0, ax1, az1, az1 + .4)                                 # sau lung cho xuat phat
+
+
 class C4World:
     def __init__(self):
         self.rng = random.Random(77)
@@ -15715,9 +15764,7 @@ class C4World:
     def build_duong(self):
         """Con duong da do bac qua khoang khong, hai ben la hai pho tuong than."""
         self._zone = 'duong'
-        build_duong_do(self, C4_DU_Z0, C4_DU_Z1, C4_DU_W)
-        self.dat_cong(0, C4_DU_Z0 - 1.0, 5.0, 3.0)
-        self.dat_cong(0, C4_DU_Z1 + 1.0, 5.0, 3.0)
+        dung_duong_chuong1(self, C4_DU_DZ)
 
     def build_san(self):
         """Khoang khong phang lanh. Khong co gi het, dung y la vay."""
