@@ -239,6 +239,9 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - **Tỉnh dậy**: bộ xương vỗ mặt 2 cái, nói "Mày mệt quá ngủ quên à hay say mê nhan sắc con mụ đó". Cùng đứng dậy, người chơi độc thoại "Thì ra chúng có liên quan tới nhau".
 - Đi tới cổng cùng bộ xương (nếu chìa còn dưới sàn thì bộ xương tự cúi nhặt). Nó nói "Lỗi à?", lấy đà đá vô cổng, "Lỗi này.", lấy chìa từ người chơi cắm vô, cổng mở, nó bước sang bên. Đi qua cổng là hết chương như cũ.
 
+### ✅ 21. Ch4: cổng đỏ ở tiền phòng giống chương 1 / chương 2
+- Cổng chính cuối tiền phòng chương 4 (đi qua cổng trắng của chương 3 là tới đây) trước là khung đá + mặt đỏ phát sáng. Giờ dùng đúng mẫu cổng đỏ chương 1/2 (`build_gate`): cổng đá khắc kí tự đỏ ở hai cột và xà ngang, lòng cổng là vòng xoáy đỏ thẫm như cổng đỏ đầu chương 2. Đèn đỏ trước cổng dịu lại cho hợp.
+
 ### ⏳ Tiếp theo
 - Khôi sẽ kể tiếp các nâng cấp cho tất cả các chương.
 

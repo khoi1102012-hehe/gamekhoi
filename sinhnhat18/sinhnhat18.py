@@ -15684,21 +15684,25 @@ class C4World:
                     (gx + 1.4, 4.5, gz), (gx - 1.4, 4.5, gz), (14, 13, 20), em=.25)
             self.add(mm, always=True, name='cong_' + ten)
             self.solid(gx - 1.5, gx + 1.5, gz - .25, gz + .25, 4.6)
-        # cong chinh o cuoi phong, gio chay do
+        # cong chinh o cuoi phong: Y HET cong do chuong 1 / chuong 2 (build_gate:
+        # cong da khac ki tu do, long cong xoay do tham)
         gx, gz = C4_CONG_CHINH
-        self.dat_cong(gx, gz, 5.0, 3.0)
-        mm = Mesh()
-        mm.quad((gx - 1.5, .02, gz), (gx + 1.5, .02, gz),
-                (gx + 1.5, 4.9, gz), (gx - 1.5, 4.9, gz), (92, 16, 18), em=1.4)
-        for i in range(8):
-            y = .5 + i * .56
-            for sx in (-1.58, 1.58):
-                mm.quad((gx + sx - .07, y - .18, gz + .05),
-                        (gx + sx + .07, y - .18, gz + .05),
-                        (gx + sx + .07, y + .18, gz + .05),
-                        (gx + sx - .07, y + .18, gz + .05), (236, 70, 44), em=2.0)
-        self.add(mm, always=True, name='cong_chinh')
-        self.lamp(Light((gx, 2.6, gz - 1.0), (255, 90, 60), 1.9, 9.0), 1.9, 3.0)
+        fr, gl = build_gate()
+        k = 1.15
+        self.add(_scale_mesh(fr, k), (gx, 0, gz), yaw=math.pi)
+        self.add(_scale_mesh(gl, k), (gx, 0, gz), yaw=math.pi, always=True)
+        lm = Mesh()
+        hw, hh = (GATE_W - .36) * k, GATE_H * k
+        lm.quad((-hw, .02, 0), (hw, .02, 0), (hw, hh, 0), (-hw, hh, 0), (54, 6, 10), em=.9)
+        for i, r in enumerate((.95, .70, .45, .22)):
+            lm.disc_vert((0, hh * .52, -.01 - .005 * i), r * hw,
+                         ((150, 20, 24), (40, 2, 6), (190, 36, 30), (20, 0, 4))[i], 20,
+                         em=1.0, plane='xy')
+        self.add(lm, (gx, 0, gz - .08), always=True, name='cong_chinh')
+        for sx in (-1, 1):
+            cx = gx + sx * GATE_W * k
+            self.solid(cx - .45, cx + .45, gz - .35, gz + .35, GATE_H * k)
+        self.lamp(Light((gx, 2.6, gz - 1.6), (236, 60, 42), 1.0, 8.0), 1.0, 3.0)
         self.N['den_chinh'] = self.lamps[-1][0]
         bo, fl = dn_build_brazier(), dn_build_flame((190, 170, 255))
         for sx in (-1, 1):
@@ -16456,7 +16460,7 @@ class Chapter4:
         self.flash = .5
         self.toast("Súng phù phép. Không bao giờ hết đạn.", 4.0)
         self.objective = "Đi qua cổng chính"
-        self.W.set_lamp(self.W.N['den_chinh'], 2.6)
+        self.W.set_lamp(self.W.N['den_chinh'], 1.6)
 
     def vao_duong(self):
         self.phase = 'DUONG'
