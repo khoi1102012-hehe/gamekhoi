@@ -222,7 +222,22 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Sau ghế (ngai) có cuốn nhật kí, chỉ hiện khi đã có shotgun. Bấm vô là mở, mọi thứ đứng yên. Gồm 3 trang chữ, 5 trang trống, rồi trang "Chắc thời gian đã làm anh thay đổi. Nói yêu em đi."
 - Lật thêm thì gấp sách, ngẩng lên thấy con quái dạng kinh dị ở xa đang từ từ tiến lại. Hiện chuột, bấm vô ô độc thoại để gõ chữ. Đúng chữ thì quái đứng im, game tự nạp đạn shotgun bắn vỡ đầu, máu văng tung toé. Gõ sai thì ô rung và xoá chữ. Chữ bí mật chỉ lưu dưới dạng mã băm, không hiện ở đâu.
 - Chết thì chơi lại từ mốc: sau khi đứng dậy, hoặc sau khi nhặt shotgun.
-- Tạm thời: bắn xong thì cổng sau mở để vẫn qua được chương. Khôi sẽ kể tiếp đoạn sau.
+- (Đoạn mở cổng tạm thời đã thay bằng mục 20.)
+
+### ✅ 20. Ch3: chìa khoá, đốm lửa, kí ức con quái, tỉnh dậy, đá cổng
+- Nổ đầu xong thì con quái đổ xuống, một xúc tua đưa chìa khoá ra rồi thả xuống sàn. Thân nó chớp tắt, bốc khói rồi tan thành **một đốm lửa nhỏ**. Có mốc lưu ở đây.
+- Nhặt chìa rồi ra cổng sau ghế mà chưa xem kí ức thì cổng báo **"LỖI. Cánh cổng không nhận chìa."** (đèn đỏ nháy). Bắt buộc phải chạm vào đốm lửa (E).
+- **Kí ức** (camera tự chạy, người chơi chỉ đứng nhìn; màu phim cũ, viền tối, nhạc hộp nhạc):
+  1. Đôi nam nữ dắt tay đi trong công viên (có tiếng chim).
+  2. Vẫn công viên: tặng quà cho nhau, chàng trai xoa đầu cô gái.
+  3. Ngồi ghế ngắm hoàng hôn, cô gái dựa đầu vào vai.
+  4. Lễ cưới đông khách, cha làm phép, chuông nhà thờ, khách vỗ tay.
+  5. Dắt tay đi ngoài đường → camera quay sang hai gã núp bụi: "Hai con mồi này ngon này." → quay lại, một toán người từ bụi hai bên ra bắt cả hai.
+  6. Phòng giam: chàng trai nói câu thề, thò tay túm đầu tên canh đập vô cửa (bất tỉnh), lấy chùm chìa mở cửa rồi chạy.
+  7. Phòng nghi lễ: vòng tròn đỏ quanh cô gái, 3 bàn thờ (tim, gan, trống). "Mày đến đúng lúc ghê, đang tiện thiếu đôi mắt."
+  8. Người chơi điều khiển chàng trai, túi đồ có **gậy sắt**. Đánh thì bọn nó toé máu và ngã (không chết, 3–5 s sau đứng dậy), người mới từ cửa kéo vào. Sau 26 s hoặc 10 cú trúng thì bị vây kín, màn hình dính máu, mờ dần, một tên thò tay vô màn hình rồi tối đen.
+- **Tỉnh dậy**: bộ xương vỗ mặt 2 cái, nói "Mày mệt quá ngủ quên à hay say mê nhan sắc con mụ đó". Cùng đứng dậy, người chơi độc thoại "Thì ra chúng có liên quan tới nhau".
+- Đi tới cổng cùng bộ xương (nếu chìa còn dưới sàn thì bộ xương tự cúi nhặt). Nó nói "Lỗi à?", lấy đà đá vô cổng, "Lỗi này.", lấy chìa từ người chơi cắm vô, cổng mở, nó bước sang bên. Đi qua cổng là hết chương như cũ.
 
 ### ⏳ Tiếp theo
 - Khôi sẽ kể tiếp các nâng cấp cho tất cả các chương.
