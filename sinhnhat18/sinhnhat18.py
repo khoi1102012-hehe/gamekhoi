@@ -15286,15 +15286,14 @@ C4_STEP = 0.35
 C4_CULL = 22.0
 C4_CULL_XA = 46.0
 
-# --- tien phong (dung lai bo cuc cua chuong 3)
-C4_TI_X0, C4_TI_X1 = -9.0, 9.0
-C4_TI_Z0, C4_TI_Z1 = 19.0, 33.0
-C4_SPAWN = (4.3, 21.6)
-C4_CONG_TRAI = (-4.3, 19.6)
-C4_CONG_PHAI = (4.3, 19.6)
-C4_CONG_CHINH = (0.0, 32.6)
-C4_SKEL_DUNG = (0.4, 25.8)
-C4_TI_AMB = (26, 25, 36)
+# --- buoc qua cong la vao thang duong do (tien phong da bo)
+C4_SPAWN = (0.0, 43.0)                # buoc qua cong la dung ngay dau con duong do
+C4_SKEL_DUNG = (2.70, 44.25)           # bo xuong quy ben kia vong ma phap
+C4_VONG_PHEP = (2.70, 43.0)           # vong ma phap ve duoi dat
+C4_VONG_R = .85
+C4_SG_CD = 0.80                     # shotgun: bom lai mat bao lau
+C4_SAT_SG = 12.0                    # shotgun moi phat
+C4_SAT_SG_MOM = 30.0
 
 # --- con duong do giua hai pho tuong than
 C4_DU_Z0, C4_DU_Z1 = 40.0, 74.5     # = bo xuat phat .. het bo ben kia cua vuc chuong 1
@@ -15318,6 +15317,7 @@ C4_NAP_LAU = 1.15               # nap xong het bao nhieu giay (phep nen nhanh ho
 C4_MAU = 3                      # chiu duoc ba don
 C4_BAT_TU = 1.35                # sau khi dinh don thi mien thuong bao lau
 C4_BAN_CD = 0.20                # ban nhanh nhat bao nhieu giay mot phat
+C4_BAN_CD_BAC = 0.06            # sung luc bac: bam nhanh bao nhieu ban nhanh bay nhieu
 
 # --- con pet
 C4_HP = 170.0
@@ -15469,6 +15469,109 @@ def c4_vong_do(r=C4_NHAY_R):
         a = 2 * math.pi * i / 8
         m.box((math.cos(a) * r * .80, .035, math.sin(a) * r * .80),
               (.30, .04, .30), (255, 90, 50), em=2.0)
+    return m
+
+
+def c4_build_vong_phep():
+    """Vong tron ma phap do ve duoi dat (do sang dieu khien qua Node.E)."""
+    m = Mesh()
+    r = C4_VONG_R
+    ng_annulus(m, r - .07, r, .012, (200, 26, 24), 30, em=1.0)
+    ng_annulus(m, r * .70, r * .70 + .05, .012, (200, 26, 24), 26, em=1.0)
+    ng_annulus(m, r * .26, r * .26 + .04, .012, (200, 26, 24), 16, em=1.0)
+    for i in range(5):                          # ngoi sao 5 canh
+        a0 = -math.pi / 2 + 2 * math.pi * i / 5
+        a1 = -math.pi / 2 + 2 * math.pi * (i + 2) / 5
+        x0, z0 = math.cos(a0) * r * .70, math.sin(a0) * r * .70
+        x1, z1 = math.cos(a1) * r * .70, math.sin(a1) * r * .70
+        dx, dz = x1 - x0, z1 - z0
+        L = math.hypot(dx, dz)
+        nx, nz = -dz / L * .022, dx / L * .022
+        m.quad((x0 - nx, .014, z0 - nz), (x1 - nx, .014, z1 - nz),
+               (x1 + nx, .014, z1 + nz), (x0 + nx, .014, z0 + nz), (210, 30, 26), em=1.0)
+    rng = random.Random(18)
+    for i in range(14):                         # ki tu giua hai vong ngoai
+        a = 2 * math.pi * i / 14
+        x, z = math.cos(a) * r * .85, math.sin(a) * r * .85
+        bw, bh = rng.uniform(.04, .09), rng.uniform(.02, .05)
+        m.quad((x - bw, .016, z - bh), (x + bw, .016, z - bh),
+               (x + bw, .016, z + bh), (x - bw, .016, z + bh), (220, 40, 30), em=1.0)
+    return m
+
+
+def c4_mesh_sung_luc(bac=False):
+    """Khau sung luc nam ngoai the gioi (bo xuong cam / dat duoi dat).
+    Nong chi ve -z, bang dan chi xuong."""
+    m = Mesh()
+    th = (196, 200, 210) if bac else (62, 62, 68)
+    tm = (150, 154, 166) if bac else (38, 38, 42)
+    e = .55 if bac else .0
+    m.box((0, 0, 0), (.045, .060, .22), th, em=e)
+    m.box((0, -.075, .065), (.040, .10, .055), tm, em=e)
+    m.box((0, .028, -.02), (.034, .018, .20), (220, 224, 232) if bac else (88, 88, 94), em=e)
+    if bac:
+        for i in range(3):
+            m.box((.024, 0, -.07 + i * .05), (.004, .02, .025), (255, 120, 90), em=1.6)
+    return m
+
+
+def c4_mesh_shotgun(phep=False):
+    m = Mesh()
+    GO_, THEP = (112, 74, 46), (64, 64, 72)
+    e = .45 if phep else 0.0
+    m.box((0, -.02, .26), (.055, .09, .26), GO_, em=e)
+    m.box((0, 0, .06), (.06, .07, .16), THEP, em=e)
+    m.box((0, -.015, -.08), (.055, .05, .16), GO_, em=e)
+    for s_ in (-1, 1):
+        m.box((s_ * .015, .02, -.30), (.028, .028, .56), THEP, em=e)
+    if phep:
+        for i in range(4):
+            m.box((.03, .0, -.05 - i * .1), (.004, .02, .03), (255, 120, 90), em=1.6)
+    return m
+
+
+def c4_vm_luc_bac(side=1):
+    """Khau sung luc bac da phu phep, cam tren tay."""
+    m = Mesh()
+    x = VM_X * side
+    _forearm(m, x, -.226, -.355)
+    m.box((x, -.212, -.487), (.106, .116, .120), SKIN_P, em=EM_VM)
+    for i in range(3):
+        m.box((x + .040 * side, -.172, -.515 + i * .036),
+              (.032, .028, .032), SKIN_PD, em=EM_VM)
+    m.box((x, -.240, -.492), (.062, .140, .090), (120, 122, 132), em=EM_VM * .9)
+    m.box((x, -.154, -.585), (.064, .072, .255), (186, 190, 202), em=EM_VM * .95)
+    m.box((x, -.126, -.620), (.047, .030, .205), (222, 226, 236), em=EM_VM)
+    m.box((x, -.154, -.722), (.040, .040, .060), (150, 152, 160), em=EM_VM * .8)
+    for i in range(3):
+        m.box((x + .034 * side, -.154, -.53 - i * .07), (.006, .022, .03),
+              (255, 110, 80), em=1.5)
+    return m
+
+
+def c4_vm_sg_phep(side=1):
+    m = dn_vm_shotgun(side)
+    x = DN_VM_X * side
+    for i in range(5):
+        m.box((x + .040 * side, -.175, -.44 - i * .1), (.006, .02, .03),
+              (255, 110, 80), em=1.5)
+    return m
+
+
+def c4_vm_dua(loai):
+    """Hai tay cam khau sung dua ra truoc (dua cho bo xuong)."""
+    m = Mesh()
+    for sx in (-1, 1):
+        x = .11 * sx
+        ng_forearm(m, x, -.235, -.36)
+        m.box((x * .78, -.226, -.50), (.10, .10, .11), NG_SKIN, em=NG_EM_VM)
+    g = c4_mesh_shotgun() if loai == 'sg' else c4_mesh_sung_luc()
+    # sung nam ngang tren hai long ban tay, nong chi sang trai
+    Rg = rot_y(.55)
+    for tri, c, e_, d in zip(g.tris, g.cols, g.ems, g.dac):
+        tt = [tuple(float(v) for v in (Rg @ np.array(p, np.float32) +
+                                       np.array((.02, -.17, -.50), np.float32))) for p in tri]
+        m.tri(*tt, c, max(e_, NG_EM_VM * .8), d)
     return m
 
 
@@ -15704,67 +15807,16 @@ class C4World:
 
     # ------------------------------------------------------------------
     def build(self):
-        self.build_tien()
         self.build_duong()
         self.build_san()
-
-    def build_tien(self):
-        self._zone = 'tien'
-        X0, X1, Z0, Z1, H = C4_TI_X0, C4_TI_X1, C4_TI_Z0, C4_TI_Z1, 7.0
-        rng = self.rng
-        m = Mesh()
-        for tx in range(int(X0), int(X1), 2):
-            for tz in range(int(Z0), int(Z1), 2):
-                c = np.array((70, 66, 80), np.float32) * rng.uniform(.86, 1.12)
-                m.quad((tx, 0, tz), (tx + 2, 0, tz), (tx + 2, 0, tz + 2),
-                       (tx, 0, tz + 2), c)
-        m.quad((X1, H, Z0), (X0, H, Z0), (X0, H, Z1), (X1, H, Z1), (24, 20, 28))
-        self.add(m)
-        self.wall(X0 - 1, X0, Z0 - 1, Z1 + 1, h=H)
-        self.wall(X1, X1 + 1, Z0 - 1, Z1 + 1, h=H)
-        self.wall(X0, X1, Z0 - 1, Z0, h=H)
-        for a, b in ((X0, -2.0), (2.0, X1)):
-            self.wall(a, b, Z1, Z1 + 1, h=H)
-        # hai cong cu, gio deu tat ngam
-        for ten, (gx, gz) in (('trai', C4_CONG_TRAI), ('phai', C4_CONG_PHAI)):
-            self.dat_cong(gx, gz, 4.6, 2.8)
-            mm = Mesh()
-            mm.quad((gx - 1.4, .02, gz), (gx + 1.4, .02, gz),
-                    (gx + 1.4, 4.5, gz), (gx - 1.4, 4.5, gz), (14, 13, 20), em=.25)
-            self.add(mm, always=True, name='cong_' + ten)
-            self.solid(gx - 1.5, gx + 1.5, gz - .25, gz + .25, 4.6)
-        # cong chinh o cuoi phong: Y HET cong do chuong 1 / chuong 2 (build_gate:
-        # cong da khac ki tu do, long cong xoay do tham)
-        gx, gz = C4_CONG_CHINH
-        fr, gl = build_gate()
-        k = 1.15
-        self.add(_scale_mesh(fr, k), (gx, 0, gz), yaw=math.pi)
-        self.add(_scale_mesh(gl, k), (gx, 0, gz), yaw=math.pi, always=True)
-        lm = Mesh()
-        hw, hh = (GATE_W - .36) * k, GATE_H * k
-        lm.quad((-hw, .02, 0), (hw, .02, 0), (hw, hh, 0), (-hw, hh, 0), (54, 6, 10), em=.9)
-        for i, r in enumerate((.95, .70, .45, .22)):
-            lm.disc_vert((0, hh * .52, -.01 - .005 * i), r * hw,
-                         ((150, 20, 24), (40, 2, 6), (190, 36, 30), (20, 0, 4))[i], 20,
-                         em=1.0, plane='xy')
-        self.add(lm, (gx, 0, gz - .08), always=True, name='cong_chinh')
-        for sx in (-1, 1):
-            cx = gx + sx * GATE_W * k
-            self.solid(cx - .45, cx + .45, gz - .35, gz + .35, GATE_H * k)
-        self.lamp(Light((gx, 2.6, gz - 1.6), (236, 60, 42), 1.0, 8.0), 1.0, 3.0)
-        self.N['den_chinh'] = self.lamps[-1][0]
-        bo, fl = dn_build_brazier(), dn_build_flame((190, 170, 255))
-        for sx in (-1, 1):
-            x, z = sx * 6.4, 27.5
-            self.add(bo, (x, 0, z))
-            self.add(fl, (x, 1.32, z), always=True)
-            self.solid(x - .5, x + .5, z - .5, z + .5, 1.3)
-            self.lamp(Light((x, 2.0, z), (150, 150, 210), 1.15, 6.5), 1.15, x)
 
     def build_duong(self):
         """Con duong da do bac qua khoang khong, hai ben la hai pho tuong than."""
         self._zone = 'duong'
         dung_duong_chuong1(self, C4_DU_DZ)
+        # vong ma phap ve duoi dat ngay bo xuat phat, ben trai cho buoc ra
+        cx, cz = C4_VONG_PHEP
+        self.add(c4_build_vong_phep(), (cx, 0, cz), always=True, name='vong_phep')
 
     def build_san(self):
         """Khoang khong phang lanh. Khong co gi het, dung y la vay."""
@@ -16208,7 +16260,7 @@ class Chapter4:
     """Chuong 4. Cung giao dien voi Game, Chapter, Chapter2 va Chapter3."""
 
     area = 'pet'
-    TEN_DO = {'den': 'Đèn pin', 'sung': 'Súng phù phép', 'khoa': 'Chìa khoá'}
+    TEN_DO = {'den': 'Đèn pin', 'sung': 'Súng lục bạc', 'sg': 'Shotgun', 'khoa': 'Chìa khoá'}
 
     def __init__(self, rw=448, rh=252, fov=76, inv=None):
         self.R = Renderer(rw, rh, fov)
@@ -16219,7 +16271,7 @@ class Chapter4:
         self._am = (-1.0, -1.0)
         self.next_chapter = False
         self.done = False
-        self.inv = dict(torch=False, batt=0, sung_phep=False, khoa=False)
+        self.inv = dict(torch=False, batt=0, sung_phep=False, sg=False, khoa=False)
         if inv:
             for k in ('torch', 'batt'):
                 if k in inv:
@@ -16242,8 +16294,8 @@ class Chapter4:
         self.step_cd = 0.0
         self.total = 0.0
         self.t = 0.0
-        self.zone = 'tien'
-        self.phase = 'GAP'
+        self.zone = 'duong'
+        self.phase = 'PHEP'
         self.fade = 1.0
         self.white = 0.0
         self.red = 0.0
@@ -16280,15 +16332,25 @@ class Chapter4:
         self.skel = {}
         for bid, kind in C4_MESH_CUA.items():
             nd = Node(ng_build_bone(kind))
-            nd.zone = 'tien'
+            nd.zone = 'duong'
             self.skel[bid] = nd
             self.W.always.append(nd)
         self.sk_skull = Node(ng_build_skull())
         self.sk_jaw = Node(ng_build_jaw())
         self.sk_neck = Node(ng_build_neck())
         for nd in (self.sk_skull, self.sk_jaw, self.sk_neck):
-            nd.zone = 'tien'
+            nd.zone = 'duong'
             self.W.always.append(nd)
+        # hai khau sung nam ngoai the gioi (bo xuong cam / dat vao vong)
+        self.sung_vat = {'luc': Node(c4_mesh_sung_luc()), 'sg': Node(c4_mesh_shotgun())}
+        for nd in self.sung_vat.values():
+            nd.zone = 'duong'
+            nd.visible = False
+            self.W.always.append(nd)
+        self.sk_ng = 0.0
+        self.eye_ep = None
+        self.dua_k = 0.0
+        self._dt_phep = 0.0
         self.skel_root = np.array([C4_SKEL_DUNG[0], 0.0, C4_SKEL_DUNG[1]], np.float32)
         self.skel_yaw = math.pi
         self.skel_step = 0.0
@@ -16315,14 +16377,17 @@ class Chapter4:
         self.pet_light = Light((0, 2, 0), (255, 70, 46), 0.0, 9.0)
         self.vong_light = Light((0, 1, 0), (255, 50, 36), 0.0, 8.0)
         self.khoa_light = Light((0, 1, 0), (255, 226, 150), 0.0, 7.0)
+        self.phep_light = Light((0, 1, 0), (255, 50, 36), 0.0, 9.0)
         # --- tay
         self.vmHand = Node(dn_vm_hand(1))
         self.vmGun = Node(c4_vm_sung(1))
         self.vmFlash = Node(vm_muzzle(1))
         self.vmBang = Node(vm_bang_dan(1))
-        self.vms = [self.vmHand, self.vmGun, self.vmFlash, self.vmBang]
-        self.sync_skeleton(0.0)
-        self.objective = "Nói chuyện với bộ xương"
+        self.vmDua = Node(c4_vm_dua('luc'))
+        self.vmDua.visible = False
+        self.vms = [self.vmHand, self.vmGun, self.vmFlash, self.vmBang, self.vmDua]
+        self.bat_dau_phep()
+        self.phep_tick(0.0, {'interact': False, 'click': False})
 
     # ------------------------------------------------------------ loi thoai
     def say(self, who, text, dur, delay=0.0):
@@ -16369,6 +16434,7 @@ class Chapter4:
 
     O_DO = (('den', lambda g: g.inv['torch']),
             ('sung', lambda g: g.inv['sung_phep']),
+            ('sg', lambda g: g.inv['sg']),
             ('khoa', lambda g: g.inv['khoa']))
 
     def thanh_do(self):
@@ -16387,7 +16453,7 @@ class Chapter4:
         tay = [(self.TEN_DO.get(self.hL), self.hL or 'tay'),
                (self.TEN_DO.get(self.hR), self.hR or 'tay')]
         do = []
-        for k, c in (('den', 'torch'), ('sung', 'sung_phep')):
+        for k, c in (('den', 'torch'), ('sung', 'sung_phep'), ('sg', 'sg')):
             if self.inv[c] and self.hL != k and self.hR != k:
                 do.append((self.TEN_DO[k], k))
         if self.inv['batt']:
@@ -16403,7 +16469,7 @@ class Chapter4:
             self.hR = None
 
     def pack_equip(self, item_id):
-        if item_id not in ('den', 'sung'):
+        if item_id not in ('den', 'sung', 'sg'):
             return
         if self.hR == item_id or self.hL == item_id:
             return
@@ -16420,6 +16486,8 @@ class Chapter4:
             out.append('den')
         if self.inv['sung_phep']:
             out.append('sung')
+        if self.inv['sg']:
+            out.append('sg')
         return out
 
     def doi_tay(self, hand, d=0, slot=0):
@@ -16453,6 +16521,9 @@ class Chapter4:
     def sync_skeleton(self, dt, di=None):
         if self.skel_gone:
             return
+        for nd in list(self.skel.values()) + [self.sk_skull, self.sk_jaw, self.sk_neck]:
+            nd.Rm = None                       # bo tu the cua canh vong ma phap
+        self.skel_root[1] = 0.0
         if di is not None:
             dx, dz = di[0] - self.skel_root[0], di[1] - self.skel_root[2]
             d = math.hypot(dx, dz)
@@ -16500,23 +16571,402 @@ class Chapter4:
             nd.zone = khu
 
     # ------------------------------------------------------------ mach choi
+    # ------------------------------------------------------------ vong ma phap
+    # Buoc qua cong la dung ngay dau con duong do. Quay sang trai thay bo xuong
+    # quy nhin vong ma phap do. No doi het sung, dat vao vong, doc phep, vong
+    # no tung ca hai ra. Dung day, no nhat hai khau sung len dua lai.
+    def skel_pose(self, nghieng=0.0, tay_r=None, tay_l=None, chan=0.0, buoc=0.0):
+        """Dat bo xuong bang Rm: nghieng ca nguoi (+ = cui ve truoc), tay
+        phai/trai xoay quanh vai, chan > 0 thi hai chan gap ra sau (quy)."""
+        self.sk_ng = nghieng
+        Rr = rot_y(self.skel_yaw) @ rot_x(nghieng)
+        root = self.skel_root
+        sw = math.sin(self.skel_step) * .42 * buoc
+        for bid, nd in self.skel.items():
+            off, yw, pt = NG_SKEL[bid]
+            Rd = rot_y(yw) @ rot_x(pt)
+            o = np.array(off, np.float32)
+            Rj, pv = None, None
+            if bid == 'armR' and tay_r is not None:
+                Rj, pv = tay_r, DN_SK_VAI_R
+            elif bid == 'armL' and tay_l is not None:
+                Rj, pv = tay_l, DN_SK_VAI_L
+            elif bid in ('legL', 'legR') and chan:
+                Rj = rot_x(chan)
+                pv = DN_SK_HONG_L if bid == 'legL' else DN_SK_HONG_R
+            elif buoc and bid in ('legL', 'legR', 'armL', 'armR'):
+                s_ = 1 if bid in ('legL', 'armR') else -1
+                Rj = rot_x(s_ * sw)
+                pv = {'legL': DN_SK_HONG_L, 'legR': DN_SK_HONG_R,
+                      'armL': DN_SK_VAI_L, 'armR': DN_SK_VAI_R}[bid]
+            if Rj is None:
+                nd.Rm = (Rr @ Rd).astype(np.float32)
+                nd.pos[:] = root + Rr @ o
+            else:
+                pv = np.array(pv, np.float32)
+                nd.Rm = (Rr @ Rj @ Rd).astype(np.float32)
+                nd.pos[:] = root + Rr @ (pv + Rj @ (o - pv))
+            if buoc:
+                nd.pos[1] += abs(math.sin(self.skel_step)) * .03
+        p = root + Rr @ np.array(NG_SKULL_ON, np.float32)
+        self.sk_skull.pos[:] = p
+        self.sk_skull.Rm = Rr.astype(np.float32)
+        k = min(1.0, self.talk / 0.30) if self.talk > 0 else 0.0
+        self.sk_jaw.pos[:] = p + Rr @ np.array([0, -.064, 0], np.float32)
+        self.sk_jaw.Rm = (Rr @ rot_x(.26 * k * abs(math.sin(self.total * 12.0)))).astype(np.float32)
+        self.sk_neck.pos[:] = root + Rr @ np.array(NG_NECK_AT, np.float32)
+        self.sk_neck.Rm = Rr.astype(np.float32)
+        self.holy_light.pos[:] = (root[0], root[1] + 1.30, root[2])
+
+    def skel_tay(self, dich, ben='R'):
+        """Xoay tay (R/L) cua bo xuong chi ve diem dich (the gioi)."""
+        Rr = rot_y(self.skel_yaw) @ rot_x(self.sk_ng)
+        pv = DN_SK_VAI_R if ben == 'R' else DN_SK_VAI_L
+        vai = self.skel_root + Rr @ np.array(pv, np.float32)
+        d = Rr.T @ (np.asarray(dich, np.float32) - vai)
+        d = d / max(1e-4, float(np.linalg.norm(d)))
+        return (huong_toi(d) @ rot_x(math.pi / 2)).astype(np.float32)
+
+    def skel_ban_tay(self, Rj, ben='R'):
+        Rr = rot_y(self.skel_yaw) @ rot_x(self.sk_ng)
+        pv = np.array(DN_SK_VAI_R if ben == 'R' else DN_SK_VAI_L, np.float32)
+        return self.skel_root + Rr @ (pv + Rj @ np.array([0, -.62, 0], np.float32))
+
+    def skel_tay_tron(self, dich, k, ben='R'):
+        """Tay buong xuong (k=0) -> chi toi dich (k=1)."""
+        if k <= 0:
+            return None
+        Rr = rot_y(self.skel_yaw) @ rot_x(self.sk_ng)
+        pv = DN_SK_VAI_R if ben == 'R' else DN_SK_VAI_L
+        vai = self.skel_root + Rr @ np.array(pv, np.float32)
+        nghi = vai + np.array([0, -.6, 0], np.float32)
+        return self.skel_tay(nghi + (np.asarray(dich, np.float32) - nghi) * min(1.0, k), ben)
+
+    def skel_mat(self, x, z, dt=None, toc=5.0):
+        want = math.atan2(x - float(self.skel_root[0]), z - float(self.skel_root[2]))
+        if dt is None:
+            self.skel_yaw = want
+            return 0.0
+        dy = (want - self.skel_yaw + math.pi) % (2 * math.pi) - math.pi
+        self.skel_yaw += dy * min(1.0, dt * toc)
+        return abs(dy)
+
+    def skel_di_toi(self, x, z, dt, toc=1.6):
+        """Di toi (x,z); tra ve True khi da toi."""
+        dx, dz = x - float(self.skel_root[0]), z - float(self.skel_root[2])
+        d = math.hypot(dx, dz)
+        if d < .08:
+            return True
+        b = min(d, toc * dt)
+        self.skel_root[0] += dx / d * b
+        self.skel_root[2] += dz / d * b
+        self.skel_mat(x, z, dt, 6.0)
+        self.skel_step += dt * 4.4
+        return False
+
+    def truoc_mat(self, xa=1.15):
+        """Cho bo xuong dung truoc mat nguoi choi, phia vong ma phap."""
+        cx, cz = C4_VONG_PHEP
+        px, pz = float(self.pos[0]), float(self.pos[2])
+        dx, dz = cx - px, cz - pz
+        d = math.hypot(dx, dz) or 1.0
+        return px + dx / d * xa, pz + dz / d * xa
+
+    def diem_dua(self):
+        """Cho khau sung dang nam tren hai tay minh (the gioi)."""
+        e = self.eye_pos()
+        R = rot_y(self.yaw) @ rot_x(self.pitch)
+        return e + R @ np.array([0, -.16, -.62 - .12 * self.dua_k], np.float32)
+
+    def bat_dau_phep(self):
+        self.phase = 'PHEP'
+        self.zone = 'duong'
+        self.doi_khu('duong')
+        self.pb, self.pt = 'den', 0.0
+        self.pos[:] = (C4_SPAWN[0], 0.0, C4_SPAWN[1])
+        self.yaw, self.pitch = math.pi, -0.02
+        self.white = 1.0
+        self.skel_root[:] = (C4_SKEL_DUNG[0], 0.0, C4_SKEL_DUNG[1])
+        self.skel_mat(C4_VONG_PHEP[0], C4_VONG_PHEP[1])
+        self.sk_ng = 0.0
+        self.dua_k = 0.0
+        self.eye_ep = None
+        self.objective = ""
+        self.phep_e = 1.0
+        for nd in self.sung_vat.values():
+            nd.visible = False
+
+    def quy(self, k):
+        """k=0 dung, k=1 quy han: ha nguoi, chan gap ra sau, cui ve truoc."""
+        self.skel_root[1] = -.30 * k
+        self.sk_ng = .30 * k
+        return dict(nghieng=.30 * k, chan=-.95 * k)
+
+    def sung_trong_tay(self, ten, ben, Rj, ngang=False):
+        """Khau sung trong ban tay bo xuong: nong chi ra truoc mat no
+        (ngang=True: nam ngang tren tay, luc dua cho nguoi choi)."""
+        nd = self.sung_vat[ten]
+        nd.visible = True
+        nd.pos[:] = self.skel_ban_tay(Rj, ben)
+        if ngang:
+            nd.Rm = rot_y(self.skel_yaw + math.pi / 2).astype(np.float32)
+        else:
+            nd.Rm = (rot_y(self.skel_yaw + math.pi) @ rot_x(.25)).astype(np.float32)
+
+    def phep_tick(self, dt, inp):
+        self._dt_phep = dt
+        self.pt += dt
+        t = self.pt
+        pb = self.pb
+        vong = self.W.N['vong_phep']
+        cx, cz = C4_VONG_PHEP
+        dau_sk = (float(self.skel_root[0]), float(self.skel_root[1]) + .95,
+                  float(self.skel_root[2]))
+        bam = bool(inp['interact'] or inp['click'])
+        self.prompt = ""
+        tay_r = tay_l = None
+        tu = dict(nghieng=0.0, chan=0.0)
+        buoc = 0.0
+        vong.E[:] = self.phep_e * (1.0 + .15 * math.sin(self.total * 3.0))
+        if pb == 'den':                         # vua buoc qua cong
+            tu = self.quy(1.0)
+            tay_r = self.skel_tay_tron((cx + .2, .25, cz), .55, 'R')
+            tay_l = self.skel_tay_tron((cx - .2, .25, cz), .55, 'L')
+            if t > 1.0:
+                self.ngoanh((cx + .5, .8, cz), dt, 1.3)
+            if t > 3.0 and self.dlg is None and not getattr(self, '_noi1', False):
+                self._noi1 = True
+                S = "Bộ Xương"
+                self.start_dialog([(S, "Ta nhớ ra cái này là cái gì rồi."),
+                                   (S, "Đưa hết súng của ngươi đây cho ta.")],
+                                  then=lambda: self.sang_buoc('dung'))
+            if self.dlg and self.dlg['i'] == 1:     # ngang dau len nhin minh
+                self.skel_mat(float(self.pos[0]), float(self.pos[2]), dt, 2.5)
+        elif pb == 'dung':                      # dung day, di toi truoc mat minh
+            tu = self.quy(1.0 - ku_e(t / .9))
+            if t > .9:
+                x, z = self.truoc_mat(1.55)
+                toi = self.skel_di_toi(x, z, dt)
+                buoc = 0.0 if toi else 1.0
+                if toi:
+                    self.skel_mat(float(self.pos[0]), float(self.pos[2]), dt)
+                    if t > 2.0:
+                        self.sang_buoc('cho1')
+            self.ngoanh(dau_sk, dt, 2.0)
+        elif pb in ('cho1', 'cho2'):
+            self.skel_mat(float(self.pos[0]), float(self.pos[2]), dt)
+            self.ngoanh(dau_sk, dt, 2.0)
+            if pb == 'cho2':
+                tay_r = self.skel_tay_tron(self.skel_root + np.array([.0, .55, 0], np.float32)
+                                           + rot_y(self.skel_yaw) @ np.array([-.2, 0, .35], np.float32),
+                                           .6, 'R')
+                self.sung_trong_tay('luc', 'R', tay_r)
+            self.prompt = "[E]  Đưa súng lục" if pb == 'cho1' else "[E]  Đưa shotgun"
+            if bam and t > .3:
+                self.sang_buoc('dua1' if pb == 'cho1' else 'dua2')
+                self.dua_loai = 'luc' if pb == 'cho1' else 'sg'
+                self.vmDua.__init__(c4_vm_dua(self.dua_loai))
+                self.vmDua.visible = True
+        elif pb in ('dua1', 'dua2'):
+            ben = 'R' if pb == 'dua1' else 'L'
+            self.ngoanh(dau_sk, dt, 2.0)
+            xa = 1.55 - .55 * ku_e((t - .15) / .45) * (1 - ku_e((t - 1.0) / .45))
+            x, z = self.truoc_mat(xa)
+            self.skel_root[0], self.skel_root[2] = x, z
+            self.skel_mat(float(self.pos[0]), float(self.pos[2]))
+            self.dua_k = ku_e(t / .5) * (1 - ku_e((t - .95) / .4))
+            diem = self.diem_dua()
+            if pb == 'dua2':                    # tay phai van cam khau luc
+                tay_r = self.skel_tay_tron(self.skel_root + np.array([.0, .55, 0], np.float32)
+                                           + rot_y(self.skel_yaw) @ np.array([-.2, 0, .35], np.float32),
+                                           .6, 'R')
+                self.sung_trong_tay('luc', 'R', tay_r)
+            k_tay = ku_e((t - .3) / .5) if t < .95 else 1.0 - .4 * ku_e((t - .95) / .5)
+            giu = self.skel_root + np.array([0, .55, 0], np.float32) + \
+                rot_y(self.skel_yaw) @ np.array([.2 if ben == 'L' else -.2, 0, .35], np.float32)
+            dich = diem if t < .95 else diem + (giu - diem) * ku_e((t - .95) / .5)
+            Rj = self.skel_tay_tron(dich, k_tay, ben)
+            if ben == 'R':
+                tay_r = Rj
+            else:
+                tay_l = Rj
+            if t >= .9:
+                self.vmDua.visible = False
+                if Rj is not None:
+                    self.sung_trong_tay(self.dua_loai, ben, Rj)
+            if self.t_qua(.9):
+                self.sfx.play('gat', .8)
+            if t > 1.6:
+                self.sang_buoc('cho2' if pb == 'dua1' else 'dat')
+        elif pb == 'dat':                       # quay lai vong, quy xuong, dat sung
+            x0, z0 = C4_SKEL_DUNG
+            k_quy = ku_e((t - 2.2) / .8)
+            if t < 2.2:
+                toi = self.skel_di_toi(x0, z0, dt)
+                buoc = 0.0 if toi else 1.0
+            else:
+                self.skel_mat(cx, cz, dt)
+            tu = self.quy(k_quy)
+            k_ha = ku_e((t - 3.0) / .9)
+            cho = {'luc': np.array([cx + .28, .05, cz + .05], np.float32),
+                   'sg': np.array([cx - .22, .05, cz + .05], np.float32)}
+            giu_r = self.skel_root + np.array([0, .55, 0], np.float32) + \
+                rot_y(self.skel_yaw) @ np.array([-.2, 0, .35], np.float32)
+            giu_l = self.skel_root + np.array([0, .55, 0], np.float32) + \
+                rot_y(self.skel_yaw) @ np.array([.2, 0, .35], np.float32)
+            tay_r = self.skel_tay_tron(giu_r + (cho['luc'] - giu_r) * k_ha, .6 + .4 * k_ha, 'R')
+            tay_l = self.skel_tay_tron(giu_l + (cho['sg'] - giu_l) * k_ha, .6 + .4 * k_ha, 'L')
+            if t < 3.9:
+                self.sung_trong_tay('luc', 'R', tay_r)
+                self.sung_trong_tay('sg', 'L', tay_l)
+            else:
+                for ten in ('luc', 'sg'):
+                    nd = self.sung_vat[ten]
+                    nd.pos[:] = cho[ten]
+                    nd.Rm = (rot_y(.4 if ten == 'luc' else -.3) @ rot_z(math.pi / 2)).astype(np.float32)
+            if self.t_qua(3.9):
+                self.sfx.play('gat', .6)
+            self.ngoanh((cx, .6, cz), dt, 1.5)
+            if t > 4.6:
+                self.sang_buoc('doc')
+                self.say("Bộ Xương", "{CHU}", 4.6)
+                self.sfx.play('rumble', .6)
+        elif pb == 'doc':                       # doc than chu, vong sang dan len
+            tu = self.quy(1.0)
+            tay_r = self.skel_tay((cx + .25, .9, cz + .1), 'R')
+            tay_l = self.skel_tay((cx - .25, .9, cz + .1), 'L')
+            k = ku_e(t / 4.4)
+            self.phep_e = 1.0 + 4.0 * k
+            self.phep_light.pos[:] = (cx, .6, cz)
+            self.phep_light.intensity = 3.2 * k * (1 + .25 * math.sin(self.total * 23))
+            self.shake = max(self.shake, .012 * k)
+            self.ngoanh((cx, .5, cz), dt, 1.5)
+            if self.t_qua(2.4):
+                self.sfx.play('rumble', .9)
+            if t > 4.7:
+                self.sang_buoc('no')
+                self.no_tu = (self.pos.copy(), self.skel_root.copy())
+                self.sfx.play('no', 1.0)
+                self.sfx.play('rumble', 1.0)
+                self.flash = 1.0
+                self.white = .85
+                self.shake = .06
+                self.phep_e = 0.0
+                for ten, fn in (('luc', lambda: c4_mesh_sung_luc(True)),
+                                ('sg', lambda: c4_mesh_shotgun(True))):
+                    nd = self.sung_vat[ten]
+                    p, Rm = nd.pos.copy(), nd.Rm
+                    nd.__init__(fn())
+                    nd.pos[:] = p
+                    nd.Rm = Rm
+                    nd.zone = 'duong'
+        elif pb == 'no':                        # ca hai bi vang ra xa
+            p0, s0 = self.no_tu
+            k = ku_e(t / .45)
+            d = np.array([float(p0[0]) - cx, 0, float(p0[2]) - cz], np.float32)
+            d /= max(1e-3, float(np.linalg.norm(d)))
+            dich = p0 + d * 2.1
+            if not self.W.blocked(float(dich[0]), float(dich[2]), 0.0):
+                self.pos[0], self.pos[2] = (p0 + (dich - p0) * k)[[0, 2]]
+            dung = ku_e((t - 3.0) / 1.2)
+            self.eye_ep = C4_EYE_STAND + (.32 - C4_EYE_STAND) * ku_e(t / .5) * (1 - dung)
+            if t < 3.0:
+                self.pitch += (.85 - self.pitch) * min(1.0, dt * 4)
+                self.fade = .45 + .25 * math.sin(t * 2.4)
+            else:
+                self.ngoanh((cx, .4, cz), dt, 1.6)
+            sd = np.array([float(s0[0]) - cx, 0, float(s0[2]) - cz], np.float32)
+            sd /= max(1e-3, float(np.linalg.norm(sd)))
+            ks = ku_e(t / .5)
+            day = ku_e((t - 3.5) / 1.0)
+            self.skel_root[0] = s0[0] + sd[0] * .75 * ks
+            self.skel_root[2] = s0[2] + sd[2] * .75 * ks
+            self.skel_root[1] = .02 * (1 - day)
+            tu = dict(nghieng=-1.45 * ks * (1 - day), chan=0.0)
+            if t > 4.8:
+                self.eye_ep = None
+                self.sang_buoc('nhat')
+        elif pb == 'nhat':                      # bo xuong nhat hai khau sung, dua lai
+            g_l = self.sung_vat['luc'].pos.copy()
+            if not getattr(self, '_nhat', False):
+                toi = self.skel_di_toi(cx, cz + .55, dt)
+                buoc = 0.0 if toi else 1.0
+                if toi:
+                    self.skel_mat(cx, cz, dt)
+                    self._nhat_t = getattr(self, '_nhat_t', 0.0) + dt
+                    c = ku_e(self._nhat_t / .6) * (1 - ku_e((self._nhat_t - 1.0) / .6))
+                    tu = dict(nghieng=.85 * c, chan=0.0)
+                    self.sk_ng = tu['nghieng']
+                    tay_r = self.skel_tay_tron(g_l, c * 1.4, 'R')
+                    tay_l = self.skel_tay_tron(self.sung_vat['sg'].pos, c * 1.4, 'L')
+                    if self._nhat_t > .7:
+                        self._cam = True
+                    if self._nhat_t > 1.7:
+                        self._nhat = True
+                        self.pt = 0.0
+                if getattr(self, '_cam', False):
+                    if tay_r is None:
+                        tay_r = self.skel_tay_tron(g_l, .4, 'R')
+                    if tay_l is None:
+                        tay_l = self.skel_tay_tron(g_l, .4, 'L')
+                    self.sung_trong_tay('luc', 'R', tay_r)
+                    self.sung_trong_tay('sg', 'L', tay_l)
+            else:
+                x, z = self.truoc_mat(1.6)
+                toi = self.skel_di_toi(x, z, dt)
+                buoc = 0.0 if toi else 1.0
+                if toi:
+                    self.skel_mat(float(self.pos[0]), float(self.pos[2]), dt)
+                Ry = rot_y(self.skel_yaw)
+                nguc = self.skel_root + np.array([0, .95, 0], np.float32)
+                tay_r = self.skel_tay(nguc + Ry @ np.array([-.16, -.12, .6], np.float32), 'R')
+                tay_l = self.skel_tay(nguc + Ry @ np.array([.16, .02, .6], np.float32), 'L')
+                self.sung_trong_tay('luc', 'R', tay_r, ngang=True)
+                self.sung_trong_tay('sg', 'L', tay_l, ngang=True)
+                self.ngoanh(dau_sk, dt, 2.0)
+                if toi and self.dlg is None and not getattr(self, '_noi2', False):
+                    self._noi2 = True
+                    S = "Bộ Xương"
+                    self.start_dialog([
+                        (S, "Đó, phù phép xong rồi."),
+                        (S, "Ta cũng chả biết nó làm được gì nữa. Chắc là vô hạn đạn, "
+                            "hoặc là tăng dam, hoặc cũng có thể cả hai đó."),
+                    ], then=self.nhan_sung)
+        if self.phase == 'PHEP':
+            self.skel_pose(nghieng=tu['nghieng'], tay_r=tay_r, tay_l=tay_l,
+                           chan=tu['chan'], buoc=buoc)
+
+    def t_qua(self, moc):
+        return self.pt - self._dt_phep < moc <= self.pt
+
+    def sang_buoc(self, b):
+        self.pb, self.pt = b, 0.0
+
     def nhan_sung(self):
         self.inv['sung_phep'] = True
+        self.inv['sg'] = True
         self.hR = 'sung'
+        for nd in self.sung_vat.values():
+            nd.visible = False
         self.sfx.play('chime', .9)
-        self.flash = .5
-        self.toast("Súng phù phép. Không bao giờ hết đạn.", 4.0)
-        self.objective = "Đi qua cổng chính"
-        self.W.set_lamp(self.W.N['den_chinh'], 1.6)
+        self.toast("Súng lục bạc + shotgun đã phù phép. Không bao giờ hết đạn.", 4.5)
+        self.phep_light.intensity = 0.0
+        self.eye_ep = None
+        self.vao_duong(dich_chuyen=False)
 
-    def vao_duong(self):
+    def vao_duong(self, dich_chuyen=True):
         self.phase = 'DUONG'
         self.doi_khu('duong')
-        self.white = 1.0
-        self.pos[:] = (C4_DU_SPAWN[0], 0.0, C4_DU_SPAWN[1])
-        self.yaw, self.pitch = math.pi, -0.02
-        self.skel_root[:] = (1.4, 0.0, C4_DU_SPAWN[1] + 1.6)
-        self.skel_yaw = math.pi
+        if dich_chuyen:                   # nap lai van choi: dat thang len dau duong
+            self.white = 1.0
+            self.pos[:] = (C4_DU_SPAWN[0], 0.0, C4_DU_SPAWN[1])
+            self.yaw, self.pitch = math.pi, -0.02
+            self.skel_root[:] = (1.4, 0.0, C4_DU_SPAWN[1] + 1.6)
+            self.skel_yaw = math.pi
+        for nd in self.sung_vat.values():
+            nd.visible = False
+        self.vmDua.visible = False
+        self.W.N['vong_phep'].E[:] = .25
         self.objective = "Đi hết con đường đỏ"
         self.sfx.play('rumble', .7)
         self.say("Bộ Xương", "Đường này ta đi một lần rồi. Lần đó ta không "
@@ -16591,10 +17041,14 @@ class Chapter4:
         self.sfx.play('trung', 1.0)
 
     def nap_uu_tien(self, inp):
-        """R vua nap dan vua thay pin: cam sung va bang chua day thi uu tien
-        nap dan, thay pin de cho nut G."""
-        return (bool(inp.get('reload')) and self.co('sung') and self.nap <= 0
-                and self.dan < C4_BANG)
+        """Sung da phu phep thi khong bao gio phai nap: R chi con thay pin."""
+        return False
+
+    def sung_dang_cam(self):
+        for k in (self.hR, self.hL):
+            if k in ('sung', 'sg'):
+                return k
+        return None
 
     def nap_dan(self):
         """Dan thi vo han nhung bang dan thi khong: van phai nap.
@@ -16610,19 +17064,19 @@ class Chapter4:
         return True
 
     def ban(self):
-        if self.ban_cd > 0 or not self.co('sung') or self.nap > 0:
+        """Hai khau da phu phep: dan vo han, khong bao gio phai nap.
+        Sung luc bac: bam nhanh bao nhieu ban nhanh bay nhieu.
+        Shotgun: mot phat manh, nong to, nhung phai bom lai."""
+        k = self.sung_dang_cam()
+        if self.ban_cd > 0 or k is None:
             return
-        if self.dan <= 0:
-            self.toast("Hết băng. Đang nạp...")
-            self.nap_dan()
-            return
-        self.dan -= 1
-        self.ban_cd = C4_BAN_CD
-        self.recoil = 1.0
-        self.muzzle = .07
-        self.sfx.play('ban', .8)
-        if self.dan == 0:
-            self.nap_dan()          # tu nap luon cho khoi phai bam
+        sg = k == 'sg'
+        self.ban_cd = C4_SG_CD if sg else C4_BAN_CD_BAC
+        self.recoil = 1.6 if sg else 1.0
+        self.muzzle = .09 if sg else .07
+        self.sfx.play('shotgun' if sg else 'ban', .9 if sg else .8)
+        if sg:
+            self.shake = max(self.shake, .010)
         if self.pet.state == 'chet' or self.phase != 'DANH':
             return
         f = self.forward()
@@ -16634,9 +17088,13 @@ class Chapter4:
             return
         d /= dist
         cham = float(f[0] * d[0] + f[1] * d[1] + f[2] * d[2])
-        if cham > 0.985 - min(.012, 2.2 / max(dist, 1.0) * .006):
+        nguong = 0.985 - min(.012, 2.2 / max(dist, 1.0) * .006)
+        if sg:
+            nguong = .955 if dist < 18 else 2.0
+        if cham > nguong:
             mom = self.pet.mom > .55
-            if self.pet.banh(C4_SAT_MOM if mom else C4_SAT):
+            sat = (C4_SAT_SG_MOM if mom else C4_SAT_SG) if sg else (C4_SAT_MOM if mom else C4_SAT)
+            if self.pet.banh(sat):
                 self.pet_chet()
             self.sfx.play('trung', .5 if not mom else .9)
             if mom:
@@ -16711,22 +17169,19 @@ class Chapter4:
         self.hL = 'den' if self.inv['torch'] else None
         self.hR = 'sung' if self.inv['sung_phep'] else None
         self.deaths = int(snap.get('deaths', 0))
+        if self.inv['sung_phep'] and self.phase == 'PHEP':   # da xem canh phu phep roi
+            self.inv['sg'] = True
+            self.vao_duong()
 
     def interact(self, pressed):
+        if self.phase == 'PHEP':          # canh vong ma phap tu lo dong nhac
+            return
         self.prompt = ""
         if self.dlg:
             return
         px, pz = float(self.pos[0]), float(self.pos[2])
-        if self.phase == 'GAP':
-            if self.inv['sung_phep']:
-                if math.hypot(px - C4_CONG_CHINH[0], pz - C4_CONG_CHINH[1]) < 2.4:
-                    self.prompt = "[E]  Bước vào cổng chính"
-                    if pressed:
-                        self.vao_duong()
-            elif math.hypot(px - self.skel_root[0], pz - self.skel_root[2]) < 3.0:
-                self.prompt = "[E]  Nói chuyện"
-                if pressed:
-                    self.noi_chuyen()
+        if False:
+            pass
         elif self.phase == 'TAN' and self.khoa_ra and not self.inv['khoa']:
             k = self.W.N['khoa']
             if math.hypot(px - k.pos[0], pz - k.pos[2]) < 2.0:
@@ -16741,18 +17196,6 @@ class Chapter4:
                     self.phase = 'END'
                     self.objective = ""
                     self.sfx.play('holy', 1.0)
-
-    def noi_chuyen(self):
-        S = "Bộ Xương"
-        self.start_dialog([
-            (S, "Ngươi ra được. Ta cũng vừa xong phần của ta."),
-            (S, "Cái của ta tệ hơn cái của ngươi. Nhưng thôi, qua rồi."),
-            (S, "Cầm lấy. Ta phù cho khẩu súng của ngươi — từ giờ "
-                "nó không bao giờ hết đạn nữa."),
-            (S, "Còn một cổng nữa, cổng chính. Qua đó là con đường đỏ, "
-                "chỗ hai pho tượng thần."),
-            (S, "Lần này ta đi cùng ngươi."),
-        ], then=self.nhan_sung)
 
     def update(self, dt, inp):
         dt = min(dt, 0.05)
@@ -16782,20 +17225,22 @@ class Chapter4:
         self.fade = max(0.0, self.fade - dt * 1.2)
         self.white = max(0.0, self.white - dt * .55)
 
-        locked = (self.dlg is not None or self.phase == 'NUOT'
-                  or (self.phase == 'GAP' and self.t < 1.2))
+        locked = (self.dlg is not None or self.phase in ('NUOT', 'PHEP'))
         if not locked:
             self.look(inp['look'])
         self.nhip_nhai()
+        vua_bam = False
         if self.dlg:
             if inp['interact'] or inp['click']:
                 self.advance_dialog()
+                vua_bam = True
 
         # --- bo xuong
-        if self.phase == 'GAP':
-            self.sync_skeleton(dt)
-            if self.dlg:
-                self.ngoanh((self.skel_root[0], 1.55, self.skel_root[2]), dt, 1.8)
+        if self.phase == 'PHEP':
+            ip = dict(inp)
+            if vua_bam:
+                ip['interact'] = ip['click'] = False
+            self.phep_tick(dt, ip)
         elif self.phase == 'DUONG':
             di = (0.9, min(C4_DU_HET, pz + 4.0)) if pz > self.skel_root[2] - 6 \
                 else None
@@ -16860,6 +17305,8 @@ class Chapter4:
         else:
             self.bob *= .90
         tgt = C4_EYE_CROUCH if self.crouch else C4_EYE_STAND
+        if self.eye_ep is not None:           # canh vang ra: nam duoi dat
+            tgt = self.eye_ep
         self.eye_h += (tgt - self.eye_h) * min(1.0, dt * 12)
         if inp['jump'] and not locked:
             self.jump_buf = C4_JUMP_BUF
@@ -16909,8 +17356,9 @@ class Chapter4:
                 self.dan = C4_BANG
                 self.sfx.play('chime', .35)
                 self.toast(f"Băng đạn đầy lại. {C4_BANG} viên.")
-        elif inp.get('reload') and not locked and self.co('sung'):
-            self.nap_dan()
+        elif inp.get('reload') and not locked and self.sung_dang_cam() \
+                and self.torch_batt >= 30:
+            self.toast("Súng đã phù phép, không cần nạp đạn.")
         if self.note and self.total > self.note_t:
             self.note = ""
         if self.co('den'):
@@ -17018,35 +17466,32 @@ class Chapter4:
         if not self.on_ground:
             by -= .02
         base = eye + R @ np.array([bx, by, 0.0], np.float32)
-        # dang nap dan thi ha sung xuong roi dua len lai
-        f_nap = (1.0 - self.nap / C4_NAP_LAU) if self.nap > 0 else 1.0
-        nk = math.sin(math.pi * f_nap) if self.nap > 0 else 0.0
-        bang_hien, bang_dy = nap_bang(f_nap) if self.nap > 0 else (False, 0.0)
-        gun = eye + R @ np.array([bx - nk * .030,
-                                  by - self.recoil * .012 + nk * .100,
-                                  self.recoil * .075 + nk * .055], np.float32)
-        for nd, fn, key in ((self.vmGun, c4_vm_sung, 'sung'),
-                            (self.vmFlash, vm_muzzle, 'sung'),
-                            (self.vmBang, vm_bang_dan, 'sung')):
-            side = -1 if self.hL == key else 1
-            if getattr(nd, '_side', None) != side:
-                nd.__init__(fn(side))
-                nd._side = side
-        sung = self.co('sung')
-        self.vmGun.visible = sung
-        self.vmFlash.visible = sung and self.muzzle > 0 and self.nap <= 0
-        self.vmBang.visible = sung and bang_hien
-        self.vmHand.visible = not sung
-        sd = -1.0 if self.hL == 'sung' else 1.0
+        gun = eye + R @ np.array([bx, by - self.recoil * .012,
+                                  self.recoil * .075], np.float32)
+        key = self.sung_dang_cam()
+        side = -1 if (key and self.hL == key) else 1
+        if key and getattr(self, '_vm_key', None) != (key, side):
+            self._vm_key = (key, side)
+            if key == 'sg':
+                self.vmGun.__init__(c4_vm_sg_phep(side))
+                self.vmFlash.__init__(dn_vm_sg_chop(side))
+            else:
+                self.vmGun.__init__(c4_vm_luc_bac(side))
+                self.vmFlash.__init__(vm_muzzle(side))
+        canh = self.phase == 'PHEP'
+        self.vmGun.visible = bool(key) and not canh
+        self.vmFlash.visible = bool(key) and self.muzzle > 0 and not canh
+        self.vmBang.visible = False
+        self.vmHand.visible = not key and not canh
         for nd in self.vms:
-            g = nd in (self.vmGun, self.vmFlash, self.vmBang)
-            if g:
-                dy = bang_dy if nd is self.vmBang else 0.0
-                nd.pos = gun + R @ np.array([-nk * .055 * sd, dy, 0.0], np.float32)
+            if nd in (self.vmGun, self.vmFlash):
+                nd.pos = gun
+            elif nd is self.vmDua:
+                nd.pos = base + R @ np.array([0, 0, -.12 * self.dua_k], np.float32)
             else:
                 nd.pos = base
-            nd.yaw = self.yaw + (nk * .030 if g else 0.0)
-            nd.pitch = self.pitch + (0.0)
+            nd.yaw = self.yaw
+            nd.pitch = self.pitch
 
     def pick_nodes(self, eye, fwd):
         out = []
@@ -17087,7 +17532,7 @@ class Chapter4:
             out.append(self.flash_gun)
         if self.holy_light.intensity > .01 and not self.skel_gone:
             out.append(self.holy_light)
-        for L in (self.pet_light, self.vong_light, self.khoa_light):
+        for L in (self.pet_light, self.vong_light, self.khoa_light, self.phep_light):
             if L.intensity > .01:
                 out.append(L)
         return out
@@ -17101,7 +17546,7 @@ class Chapter4:
         if self.shake:
             yaw += math.sin(self.total * 51) * self.shake
             pitch += math.sin(self.total * 43) * self.shake
-        amb = {'tien': C4_TI_AMB, 'duong': C4_DU_AMB}.get(self.zone, C4_SAN_AMB)
+        amb = {'duong': C4_DU_AMB}.get(self.zone, C4_SAN_AMB)
         k = self.flash * 46
         if k:
             amb = (amb[0] + k, amb[1] + k, amb[2] + k * 1.2)
@@ -17118,7 +17563,7 @@ class Chapter4:
         if self.dread > .02 and hasattr(ui, 'dread'):
             ui.dread.set_alpha(int(200 * self.dread))
             screen.blit(ui.dread, (0, 0))
-        ui.ve_tam_ngam(screen, self.co('sung'))
+        ui.ve_tam_ngam(screen, self.sung_dang_cam() is not None)
         if self.objective:
             ui.ve_muc_tieu(screen, self.objective)
         # --- mau nguoi choi
@@ -17159,15 +17604,16 @@ class Chapter4:
         elif self.sub and self.total >= self.sub[3]:
             entry = (self.sub[0], self.sub[1], False)
         if entry:
-            ui.ve_thoai(screen, entry[0], entry[1], cho_bam=entry[2])
+            txt = entry[1]
+            if '{CHU}' in txt:                     # than chu: ki tu loang ngoang chay lien tuc
+                r = random.Random(int(self.total * 13.0))
+                txt = " ".join("".join(r.choice(GLYPH_CONG) for _ in range(r.randint(3, 6)))
+                               for _ in range(4))
+            ui.ve_thoai(screen, entry[0], txt, cho_bam=entry[2])
         bits = []
-        if self.co('sung'):
-            if self.nap > 0:
-                n = int(round((1.0 - self.nap / C4_NAP_LAU) * 10))
-                bits.append("Nạp đạn  " + "█" * n + "·" * (10 - n))
-            else:
-                bits.append(f"Súng phù phép  {self.dan}/{C4_BANG} viên  ·  dự trữ ∞"
-                            f"  ·  R nạp đạn")
+        k_sung = self.sung_dang_cam()
+        if k_sung:
+            bits.append(f"{self.TEN_DO[k_sung]}  ·  đạn ∞")
         if self.co('den'):
             bits.append(f"Đèn {'BẬT' if self.torch_on else 'tắt'} · "
                         f"pin {max(0, int(self.torch_batt / 210 * 100))}%"
@@ -17217,11 +17663,14 @@ C5_CULL = 22.0
 C5_CULL_XA = 60.0
 
 # ---------------------------------------------------------------- con duong
-C5_DU_Z0, C5_DU_Z1 = 40.0, 96.0
+# Duong do chuong 5 dung y het chuong 1 (vuc + cau da), cung cho voi chuong 4:
+# bo xuat phat z 40..48, cau 48..70, bo ben kia 70..74.5
+C5_DU_DZ = 53.0
+C5_DU_Z0, C5_DU_Z1 = 40.0, 74.5
 C5_DU_W = 4.6
 C5_SPAWN = (0.0, 43.0)
-C5_NHAC_Z = 70.0                 # hon giua duong mot ti (giua la 68) thi bi nhac
-C5_LORD_Z = 56.0                 # Chua Quy dung o phia sau, trong suong
+C5_NHAC_Z = 60.5                 # qua giua cau mot ti (giua la 59) thi bi nhac
+C5_LORD_Z = 47.0                 # Chua Quy dung o phia sau, tren bo xuat phat
 C5_LORD_X = 0.0
 
 C5_DU_AMB = (30, 16, 18)
@@ -18157,13 +18606,9 @@ class C5World(C4World):
     # ----------------------------------------------------- hanh lang lu quy
     # ---------------------------------------------------------------- duong
     def build_duong(self):
-        """Dung chung ham dung duong do voi chuong 4, de hai doan duong do
-        trong game y het nhau. Chi khac do dai va cai cong o cuoi."""
+        """Duong do y het chuong 1 (vuc + cau da), dung chung ham voi chuong 4."""
         self._zone = 'duong'
-        build_duong_do(self, C5_DU_Z0, C5_DU_Z1, C5_DU_W, cong_cuoi=True,
-                       hat=5)
-        self.wall(-C5_DU_W - .5, C5_DU_W + .5, C5_DU_Z0 - .9, C5_DU_Z0 - .4,
-                  h=4.0, col=C5_DA_XAM, seg=12.0)
+        dung_duong_chuong1(self, C5_DU_DZ)
 
     # ------------------------------------------------------------ hoi tuong
     def build_hoi1(self):
@@ -18292,12 +18737,14 @@ class Chapter5:
     """Chuong 5. Cung giao dien voi Game, Chapter, Chapter2, Chapter3, Chapter4."""
 
     area = 'quy'
-    TEN_DO = {'den': 'Đèn pin', 'sung': 'Súng phù phép', 'thanh': 'Thánh giá',
+    TEN_DO = {'den': 'Đèn pin', 'sung': 'Súng lục bạc', 'sg': 'Shotgun',
+              'thanh': 'Thánh giá',
               'khoa': 'Chìa khoá', 'kiem': 'Kiếm', 'sot': 'Súng sốt'}
     # Thu tu nay la thu tu phim 1..7. Ba mon danh nhau phai nam o so thap
     # cho de voi tay, dung de nguoi choi phai lan chuot giua tran.
     O_DO = (('den', lambda g: g.inv['torch']),
             ('sung', lambda g: g.inv['sung_phep']),
+            ('sg', lambda g: g.inv.get('sg')),
             ('sot', lambda g: g.inv.get('sot')),
             ('kiem', lambda g: g.inv.get('kiem')),
             ('thanh', lambda g: g.inv['thanh']),
@@ -18315,9 +18762,9 @@ class Chapter5:
         self.done = False
         # do mang sang tu chuong 4: den pin, sung phu phep, thanh gia, chia khoa
         self.inv = dict(torch=True, batt=1, sung_phep=True, khoa=True,
-                        thanh=True, kiem=False, sot=False, chia=False)
+                        thanh=True, kiem=False, sot=False, chia=False, sg=True)
         if inv:
-            for k in ('torch', 'batt', 'sung_phep', 'khoa', 'thanh'):
+            for k in ('torch', 'batt', 'sung_phep', 'sg', 'khoa', 'thanh'):
                 if k in inv:
                     self.inv[k] = inv[k]
         self.torch_batt = float((inv or {}).get('torch_batt', 120.0))
@@ -18534,13 +18981,15 @@ class Chapter5:
                                  direction=(0, 0, -1), inner_deg=17, outer_deg=35)
         self.flash_gun = Light((0, 0, 0), (255, 216, 140), 0.0, 10.0)
         self.vmHand = Node(dn_vm_hand(1))
-        self.vmGun = Node(c4_vm_sung(1))
+        self.vmGun = Node(c4_vm_luc_bac(1))
+        self.vmSg = Node(c4_vm_sg_phep(1))
+        self.vmSgFlash = Node(dn_vm_sg_chop(1))
         self.vmFlash = Node(vm_muzzle(1))
         self.vmBang = Node(vm_bang_dan(1))
         self.vmKiem = Node(c5_vm_kiem(1))
         self.vmSot = Node(c5_vm_sot(1))
         self.vms = [self.vmHand, self.vmGun, self.vmFlash, self.vmBang,
-                    self.vmKiem, self.vmSot]
+                    self.vmKiem, self.vmSot, self.vmSg, self.vmSgFlash]
 
     # ------------------------------------------------------------ Chua Quy
     def hien_quy(self, on=True):
@@ -18608,7 +19057,9 @@ class Chapter5:
     def pack_view(self):
         do = []
         if self.inv['sung_phep']:
-            do.append(("Súng phù phép  ·  đạn ∞", 'sung'))
+            do.append(("Súng lục bạc  ·  đạn ∞", 'sung'))
+        if self.inv.get('sg'):
+            do.append(("Shotgun  ·  đạn ∞", 'sg'))
         if self.inv['torch']:
             do.append((f"Đèn pin  ·  pin {max(0, int(self.torch_batt / 210 * 100))}%",
                        'den'))
@@ -18673,8 +19124,7 @@ class Chapter5:
         return 10 ** 9
 
     def nap_uu_tien(self, inp):
-        return (bool(inp.get('reload')) and self.co('sung') and self.nap <= 0
-                and self.dan < C5_BANG)
+        return False          # sung da phu phep, khong bao gio phai nap
 
     def nap_dan(self):
         if self.nap > 0 or not self.co('sung'):
@@ -18689,19 +19139,27 @@ class Chapter5:
         return True
 
     def ban(self):
-        if self.ban_cd > 0 or not self.co('sung') or self.nap > 0:
+        """Sung luc bac da phu phep: khong het dan, bam nhanh ban nhanh.
+        Sat thuong van nhu cu."""
+        if self.ban_cd > 0 or not self.co('sung'):
             return
-        if self.dan <= 0:
-            self.nap_dan()
-            return
-        self.dan -= 1
-        self.ban_cd = 0.20
+        self.ban_cd = C4_BAN_CD_BAC
         self.recoil = 1.0
         self.muzzle = .07
         self.sfx.play('ban', .8)
         self.dan_trung()
-        if self.dan == 0:
-            self.nap_dan()
+
+    def ban_sg(self):
+        """Shotgun da phu phep: khong het dan, tam manh toe ra nhu sung sot."""
+        if self.ban_cd > 0 or not self.co('sg'):
+            return
+        self.ban_cd = C4_SG_CD
+        self.recoil = 1.6
+        self.muzzle = .085
+        self.shake = max(self.shake, .024)
+        self.sfx.play('shotgun', 1.0)
+        self.ban_tia(C5_SOT_DON, C5_SOT_XA, C5_SOT_TRUNG,
+                     goc_toe=C5_SOT_GOC, so=C5_SOT_VIEN)
 
     def dat_may(self, p, nhin):
         """Dat camera o p, ngo ve nhin. Dung cho cac canh hoi tuong."""
@@ -20146,8 +20604,8 @@ class Chapter5:
                 self.sfx.play('chime', .35)
         elif inp.get('reload') and not locked and self.hR == 'sot':
             self.nap_sot()
-        elif inp.get('reload') and not locked and self.co('sung'):
-            self.nap_dan()
+        elif inp.get('reload') and not locked and self.hR in ('sung', 'sg'):
+            self.toast("Súng đã phù phép, không cần nạp đạn.")
         if self.note and self.total > self.note_t:
             self.note = ""
         if self.co('den') and self.phase in C5_PHASE_DEN:
@@ -20171,6 +20629,8 @@ class Chapter5:
                 self.chem()       # cam kiem thi chuot trai la mot nhat chem
             elif self.hR == 'sot':
                 self.ban_sot()    # cam sot thi mot phat tam manh
+            elif self.hR == 'sg':
+                self.ban_sg()     # shotgun phu phep, khong het dan
             elif self.co('sung'):
                 self.ban()        # cam sung phep thi mot vien
         if self.phase == 'ROAD':
@@ -20222,18 +20682,21 @@ class Chapter5:
                                   by - self.recoil * .012 + nk * .100,
                                   self.recoil * .075 + nk * .055], np.float32)
         cho = self.tay_hien()
-        sung = cho and self.co('sung') and self.hR != 'sot' \
-            and self.hR != 'kiem'
+        sung = cho and self.co('sung') and self.hR not in ('sot', 'kiem', 'sg')
+        sg = cho and self.hR == 'sg'
+        self.vmSg.visible = sg
+        self.vmSgFlash.visible = sg and self.muzzle > 0
         self.vmKiem.visible = cho and self.hR == 'kiem'
         self.vmSot.visible = cho and self.hR == 'sot'
         self.vmGun.visible = sung
         self.vmFlash.visible = sung and self.muzzle > 0 and self.nap <= 0
         self.vmBang.visible = sung and bang_hien
         self.vmHand.visible = (cho and not sung and not self.vmKiem.visible
-                               and not self.vmSot.visible)
+                               and not self.vmSot.visible and not sg)
         sd = -1.0 if self.hL == 'sung' else 1.0
         for nd in self.vms:
-            g = nd in (self.vmGun, self.vmFlash, self.vmBang)
+            g = nd in (self.vmGun, self.vmFlash, self.vmBang, self.vmSg,
+                       self.vmSgFlash)
             if g:
                 dy = bang_dy if nd is self.vmBang else 0.0
                 nd.pos = gun + R @ np.array([-nk * .055 * sd, dy, 0.0], np.float32)
@@ -20507,7 +20970,7 @@ class Chapter5:
             r.set_alpha(int(150 * min(1.0, self.red)))
             screen.blit(r, (0, 0))
         if self.phase in C5_PHASE_DI:
-            ui.ve_tam_ngam(screen, self.hR in ('sung', 'sot'))
+            ui.ve_tam_ngam(screen, self.hR in ('sung', 'sot', 'sg'))
         if self.objective:
             ui.ve_muc_tieu(screen, self.objective)
         if self.prompt and not self.dlg:
@@ -20540,13 +21003,8 @@ class Chapter5:
                 else:
                     bits.append(f"Súng sốt  {self.dan_sot}/{C5_SOT_BANG} viên"
                                 f"  ·  {C5_SOT_VIEN} mảnh mỗi phát  ·  R nạp")
-            if self.co('sung') and self.hR == 'sung':
-                if self.nap > 0:
-                    n = int(round((1.0 - self.nap / C5_NAP_LAU) * 10))
-                    bits.append("Nạp đạn  " + "█" * n + "·" * (10 - n))
-                else:
-                    bits.append(f"Súng phù phép  {self.dan}/{C5_BANG} viên"
-                                f"  ·  dự trữ ∞  ·  R nạp đạn")
+            elif self.hR in ('sung', 'sg'):
+                bits.append(f"{self.TEN_DO[self.hR]}  ·  đạn ∞")
             if self.inv.get('chia'):
                 bits.append("Chìa khoá  ·  trong túi")
             ui.ve_goc(screen, bits)

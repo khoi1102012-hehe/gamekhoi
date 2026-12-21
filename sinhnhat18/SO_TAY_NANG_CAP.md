@@ -239,12 +239,25 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - **Tỉnh dậy**: bộ xương vỗ mặt 2 cái, nói "Mày mệt quá ngủ quên à hay say mê nhan sắc con mụ đó". Cùng đứng dậy, người chơi độc thoại "Thì ra chúng có liên quan tới nhau".
 - Đi tới cổng cùng bộ xương (nếu chìa còn dưới sàn thì bộ xương tự cúi nhặt). Nó nói "Lỗi à?", lấy đà đá vô cổng, "Lỗi này.", lấy chìa từ người chơi cắm vô, cổng mở, nó bước sang bên. Đi qua cổng là hết chương như cũ.
 
-### ✅ 21. Ch4: cổng đỏ ở tiền phòng giống chương 1 / chương 2
-- Cổng chính cuối tiền phòng chương 4 (đi qua cổng trắng của chương 3 là tới đây) trước là khung đá + mặt đỏ phát sáng. Giờ dùng đúng mẫu cổng đỏ chương 1/2 (`build_gate`): cổng đá khắc kí tự đỏ ở hai cột và xà ngang, lòng cổng là vòng xoáy đỏ thẫm như cổng đỏ đầu chương 2. Đèn đỏ trước cổng dịu lại cho hợp.
+### ✅ 21. Ch4: cổng đỏ ở tiền phòng (đã bỏ)
+- Từng đổi cổng chính tiền phòng chương 4 sang mẫu cổng đỏ chương 1/2. Sau đó cả tiền phòng đã bị xoá (xem mục 23).
 
-### ✅ 22. Ch4: con đường đỏ giống chương 1
-- Bỏ con đường lát gạch đỏ + chậu lửa ở chương 4. Thay bằng đúng vực + cầu đá chương 1 (xương, máu, sọ, hai tượng thần bát lửa, ánh sáng như ch1), giống chương 3 (`dung_duong_chuong1`). Đi hết cầu thì sang khoảng không như cũ.
-- Chương 5 vẫn còn kiểu đường lát gạch đỏ cũ (`build_duong_do`), chờ Khôi quyết.
+### ✅ 22. Ch4 + Ch5: con đường đỏ giống chương 1
+- Bỏ con đường lát gạch đỏ + chậu lửa ở chương 4 và chương 5. Thay bằng đúng vực + cầu đá chương 1 (xương, máu, sọ, hai tượng thần bát lửa, ánh sáng như ch1), giống chương 3 (`dung_duong_chuong1`).
+- Chương 4: đi hết cầu thì sang khoảng không như cũ.
+- Chương 5: đi quá giữa cầu một chút thì Chúa Quỷ hiện ra phía sau (đứng trên bờ xuất phát), mọi thứ sau đó như cũ.
+
+### ✅ 23. Ch4: bỏ tiền phòng, cảnh vòng ma pháp phù phép hai khẩu súng
+- Bước qua cổng cuối chương 3 là đứng ngay đầu con đường đỏ. Không còn tiền phòng, không còn đoạn bộ xương đưa súng phù phép.
+- Camera tự quay sang trái: bộ xương đang quỳ, nhìn vòng tròn ma pháp đỏ dưới đất. "Ta nhớ ra cái này là cái gì rồi." / "Đưa hết súng của ngươi đây cho ta."
+- Bộ xương đứng dậy, lại gần. Người chơi bấm E (hoặc click) đưa **từng khẩu một bằng hai tay**: súng lục trước, shotgun sau.
+- Bộ xương quỳ xuống đặt hai khẩu vào vòng, đọc phép bằng kí tự chạy không đọc được. Vòng sáng dần, rung, rồi **nổ bùm**: cả hai văng ra xa, người chơi nằm ngửa choáng rồi đứng dậy, bộ xương cũng gượng dậy.
+- Bộ xương nhặt hai khẩu súng đã phù phép, cầm ngang trước ngực đưa cho người chơi: "Đó, phù phép xong rồi." / "Ta cũng chả biết nó làm được gì nữa. Chắc là vô hạn đạn, hoặc là tăng dam, hoặc cũng có thể cả hai đó." Rồi đi tiếp con đường như mọi khi.
+- **Hai khẩu súng phù phép (ch4 + ch5)**: không bao giờ hết đạn, không cần nạp (bấm R chỉ hiện "Súng đã phù phép, không cần nạp đạn.").
+  - **Súng lục bạc**: bấm nhanh bắn nhanh (0,06 s giữa hai phát). Sát thương giữ nguyên, KHÔNG tăng.
+  - **Shotgun**: 0,8 s một phát. Ch4: 12 (30 nếu trúng mồm). Ch5: tóe mảnh như súng sốt (6 mảnh × 2).
+- Thanh đồ ch5 có thêm ô Shotgun ngay sau súng lục (các ô sau lùi một số).
+- Bản lưu chương 4 đã có súng phù phép thì tải lên là bỏ qua cảnh này, có sẵn cả hai súng.
 
 ### ⏳ Tiếp theo
 - Khôi sẽ kể tiếp các nâng cấp cho tất cả các chương.
