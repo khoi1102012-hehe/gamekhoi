@@ -9992,7 +9992,7 @@ KU_TOC_KHACH = [(30, 26, 28), (60, 42, 30), (24, 22, 24), (96, 92, 90), (78, 56,
 
 # cac canh ki uc: (ten, thoi gian). Canh 'danh' la nguoi choi dieu khien.
 KU_CANH = [('cv_di', 13.0), ('cv_qua', 13.5), ('hoang_hon', 11.5), ('le_cuoi', 15.0),
-           ('duong', 17.0), ('giam', 22.0), ('nghi_le', 10.0)]
+           ('duong', 17.0), ('giam', 25.0), ('nghi_le', 10.0)]
 KU_DANH_LAU = 26.0            # danh nhau toi da chung nay giay thi bi vay kin
 KU_DANH_TRUNG = 10            # hoac bi dam chung nay cu
 KU_GAY_CD = .50
@@ -10264,10 +10264,16 @@ def ku_build_qua(col, no):
 
 
 def ku_build_chia_chum():
+    """Chum chia khoa dong: vong to + 4 chia, hoi phat sang cho de thay."""
     m = Mesh()
-    m.box((0, 0, 0), (.08, .012, .08), (170, 160, 120))
-    for i, a in enumerate((-.5, 0, .5)):
-        m.box((math.sin(a) * .05, -.06, math.cos(a) * .01), (.016, .11, .012), (176, 164, 110))
+    DONG = (250, 236, 170)
+    m.box((0, 0, 0), (.13, .018, .018), DONG, em=.55)
+    m.box((0, 0, 0), (.018, .018, .13), DONG, em=.55)
+    m.box((0, 0, 0), (.10, .02, .10), (200, 170, 90), em=.45)
+    for i, a in enumerate((-.75, -.25, .25, .75)):
+        x = math.sin(a) * .06
+        m.box((x, -.09, 0), (.022, .15, .016), DONG, em=.9)
+        m.box((x + .016, -.15, 0), (.022, .025, .016), DONG, em=.9)
     return m
 
 
@@ -10644,8 +10650,8 @@ class KiUc:
         self.amb = (118, 116, 104)
         self.fog = (0.016, (156, 186, 214))
         self.den_moi((30, 60, 40), (255, 244, 214), 1.15, 160)
-        self.nam = self.nguoi_moi('nam', 1, 1.0, (-10.5, 0, .29), ku_huong(1, 0))
-        self.nu = self.nguoi_moi('nu', 2, .93, (-10.5, 0, -.29), ku_huong(1, 0))
+        self.nam = self.nguoi_moi('nam', 1, 1.0, (-10.5, 0, .40), ku_huong(1, 0))
+        self.nu = self.nguoi_moi('nu', 2, .93, (-10.5, 0, -.40), ku_huong(1, 0))
         self.cam((1.5, KU_MAT, 5.2), (-6, 1.2, 0))
 
     def dung_cv_qua(self):
@@ -10653,8 +10659,8 @@ class KiUc:
         self.amb = (118, 116, 104)
         self.fog = (0.016, (156, 186, 214))
         self.den_moi((30, 60, 40), (255, 244, 214), 1.15, 160)
-        self.nam = self.nguoi_moi('nam', 1, 1.0, (7.68, 0, -.6), ku_huong(1, 0))
-        self.nu = self.nguoi_moi('nu', 2, .93, (8.32, 0, -.6), ku_huong(-1, 0))
+        self.nam = self.nguoi_moi('nam', 1, 1.0, (7.50, 0, -.6), ku_huong(1, 0))
+        self.nu = self.nguoi_moi('nu', 2, .93, (8.50, 0, -.6), ku_huong(-1, 0))
         self.qua['do'] = self.them(ku_build_qua((190, 40, 54), (236, 200, 96)))
         self.qua['xanh'] = self.them(ku_build_qua((60, 96, 170), (240, 240, 236)))
         for q in self.qua.values():
@@ -10736,7 +10742,7 @@ class KiUc:
         self.cua = self.them(ku_build_cua_giam(), (-.6, 0, -1.0), 0.0)
         self.nam = self.nguoi_moi('nam', 1, 1.0, (.1, 0, -1.30), math.pi)
         self.nam.vung_tay = False
-        self.gac = self.nguoi_moi('gac', 7, 1.04, (6.5, 0, 1.2), ku_huong(-1, 0))
+        self.gac = self.nguoi_moi('gac', 7, 1.04, (-1.30, 0, -.40), math.pi)
         self.chia = self.them(ku_build_chia_chum())
         self.cam((2.9, 1.55, 2.6), (0, 1.4, -1.0))
         self.ki_uc_nhac(0.0)
@@ -10795,12 +10801,12 @@ class KiUc:
     def chay_cv_di(self, dt, inp):
         t = self.t
         x = -10.5 + t * 1.05
-        for p, z in ((self.nam, .29), (self.nu, -.29)):
+        for p, z in ((self.nam, .40), (self.nu, -.40)):
             p.pos[:] = (x, 0, z)
             p.buoc_di(dt, 1.0)
             p.buoc = self.nam.buoc + (math.pi if p is self.nu else 0)
-        self.nam.tay['L'] = [.05, 0, .30]
-        self.nu.tay['R'] = [.05, 0, .30]
+        self.nam.tay['L'] = [.05, 0, .22]           # hai ban tay vua cham nhau o giua
+        self.nu.tay['R'] = [.05, 0, .26]
         self.nam.vung_tay = self.nu.vung_tay = True
         # hai nguoi thinh thoang quay sang nhin nhau
         nh = max(0.0, math.sin(t * .9)) ** 2
@@ -10815,6 +10821,10 @@ class KiUc:
         nam, nu = self.nam, self.nu
         nam.tu_the(); nu.tu_the()
         nam.vung_tay = nu.vung_tay = False
+        # dung cach nhau 1 m luc tang qua; tang xong anh buoc lai gan de xoa dau
+        gan = ku_e((t - 7.3) / .8)
+        nam.pos[0] = ku_lerp(7.50, 7.86, gan)
+        nam.buoc_di(dt, 1.0 if 7.3 < t < 8.1 else 0.0)
         q1, q2 = self.qua['do'], self.qua['xanh']
         # 1.2-4.6: co ay dua qua do; 4.6-8: anh dua qua xanh; 8.4-12: xoa dau
         a = ku_e((t - 1.2) / 1.0) * (1 - ku_e((t - 4.2) / .6))
@@ -10849,7 +10859,7 @@ class KiUc:
         e = ku_e((t - 8.0) / .9)
         if e > 0:
             vo = math.sin((t - 8.6) * 7.0) * .10 * ku_e((t - 8.8) / .3)
-            nam.tay['R'] = [ku_lerp(nam.tay['R'][0], 2.05 + vo, e), 0, ku_lerp(.06, -.42, e)]
+            nam.tay['R'] = [ku_lerp(nam.tay['R'][0], 2.32 + vo, e), 0, ku_lerp(.06, -.36, e)]
             nam.than_x = -.10 * e
             nam.dau_x = .18 * e
             nu.dau_x = -.22 * e
@@ -10992,125 +11002,161 @@ class KiUc:
         t = self.t
         nam, gac = self.nam, self.gac
         nam.tu_the()
+        gac.tu_the()
         nam.vung_tay = False
         nam.yaw = math.pi
-        # 0-7: anh nam chat song sat, het len
-        if t < 7.4:
+        nghe = t - dt
+        # 0-7: anh nam chat song sat, het len; ten cai nguc dung gac ben canh
+        if t < 12.4:
             nam.pos[:] = (.1, 0, -1.30)
             nam.tay['L'] = [1.32, 0, -.06]
             nam.tay['R'] = [1.32, 0, -.06]
             if 1.6 < t < 6.6:
                 nam.pos[0] += math.sin(t * 23) * .015
                 nam.dau_x = -.1 + math.sin(t * 9) * .05
-                if int(t * 3) != int((t - dt) * 3) and t < 3.2:
+                if int(t * 3) != int(nghe * 3) and t < 3.2:
                     self.sfx.play('cong', .35)
-            if self.t - dt < 1.8 <= self.t:
-                self.noi("Chàng trai", "Chúng mày làm gì thì làm chứ chúng mày đụng "
-                                       "đến người tao yêu là chúng mày chết rồi.", 4.8)
-        # ten gac di toi, dung quay lung vao song sat
-        gx = ku_lerp(6.5, -.15, ku_e((t - 2.0) / 4.6))
-        gz = ku_lerp(1.2, -.62, ku_e((t - 5.2) / 1.6))
-        if t < 10.6:
-            gac.pos[:] = (gx, 0, gz)
-            dang_di = 2.0 < t < 6.8
-            gac.buoc_di(dt, .8 if dang_di else 0.0)
+            elif t >= 7.0:                      # binh tinh lai, ghe mat sat song sat
+                k = ku_e((t - 7.0) / .8)
+                nam.pos[2] = -1.30 + .06 * k
+                nam.dau_z = .12 * k
+                nam.dau_x = .06 * k
+        if nghe < 1.8 <= t:
+            self.noi("Chàng trai", "Chúng mày làm gì thì làm chứ chúng mày đụng "
+                                   "đến người tao yêu là chúng mày chết rồi.", 4.8)
+        if nghe < 7.4 <= t:
+            self.noi("Chàng trai", "Tao có mẹo cho mày kiếm được nhiều hơn "
+                                   "cả công việc này gấp ba lần cơ.", 4.2)
+        if nghe < 11.8 <= t:
+            self.noi("Chàng trai", "Mẹo mày bé rồi.", 2.2)
+        # ten gac: dung canh phong giam, nghe xong thi sich lai gan, ghe tai vao
+        if t < 14.0:
+            k = ku_e((t - 10.0) / 1.4)
+            gac.pos[:] = (ku_lerp(-1.30, -.10, k), 0, ku_lerp(-.40, -.60, k))
+            gac.buoc_di(dt, .7 if 10.0 < t < 11.3 else 0.0)
             gac.vung_tay = True
-            if t < 5.4:
-                gac.yaw = ku_huong(-1, 0)
-            else:
-                gac.yaw += ((math.pi - gac.yaw + math.pi) % (2 * math.pi) - math.pi) * min(1, dt * 4)
-                gac.tay['L'] = [.15, 0, .1]
-                gac.tay['R'] = [.15, 0, .1]
-        # 7.4-9.2: lui vao bong toi, roi ap sat lai
-        if 7.4 <= t < 9.4:
-            k = ku_e((t - 7.4) / 1.0) * (1 - ku_e((t - 8.4) / 1.0))
-            nam.pos[:] = (.0, 0, -1.30 - .6 * k)
-        # 9.4-10.6: thoc hai tay qua song, tum dau ten gac
-        if t >= 9.4:
+            quay = ku_e((t - 9.8) / .9)
+            gac.yaw = math.pi * (1 - quay)
+            if t < 10.0:
+                gac.tay['L'] = [.15, 0, .12]
+                gac.tay['R'] = [.15, 0, .12]
+                ng = ku_e((t - 3.0) / .4) * (1 - ku_e((t - 4.2) / .4)) \
+                    + ku_e((t - 8.6) / .5)
+                gac.dau_y = -.9 * min(1.0, ng)        # liec sang phong giam
+            ghe = ku_e((t - 11.1) / .6)
+            gac.than_x = -.30 * ghe
+            gac.dau_y = gac.dau_y * (1 - ghe) + .25 * ghe
+        # 12.4-13.3: thoc hai tay qua song, tum dau ten gac
+        if t >= 12.4:
             nam.pos[:] = (-.08, 0, -1.30)
-        if 9.4 <= t < 11.6:
+        if 12.4 <= t < 14.6:
+            gac.sync()
             nam.sync()
             dich = gac.dau() + np.array([0, -.02, 0], np.float32)
-            k = ku_e((t - 9.4) / .9)
+            k = ku_e((t - 12.4) / .8)
             for s, kk in ((-1, 'L'), (1, 'R')):
                 p, _ = nam._tay[kk]
                 tg = dich + np.array([s * .10, 0, 0], np.float32)
                 nghi = p + np.array([0, -.6, 0], np.float32)
                 nam.tay_huong[kk] = (nghi + (tg - nghi) * k) - p
-        # 10.6-11.3: giat manh dau vao song sat
-        if 10.4 <= t < 11.0:
-            k = ku_e((t - 10.4) / .5)
-            gac.pos[:] = (-.15, 0, ku_lerp(-.62, -.80, k))
-            gac.nga = .22 * k
-            gac.dau_x = -.4 * k
+        # 13.4-14.0: giat manh dau vao song sat
+        if 13.4 <= t < 14.0:
+            k = ku_e((t - 13.4) / .5)
+            gac.pos[:] = (-.10, 0, ku_lerp(-.60, -.74, k))
+            gac.nga = -.20 * k
+            gac.than_x = -.30 - .15 * k
             gac.tay['L'] = [.7 * k, 0, .3]
             gac.tay['R'] = [.7 * k, 0, .3]
-        if self.t - dt < 10.9 <= self.t:
+        if nghe < 13.9 <= t:
             self.sfx.play('cong', 1.0)
             self.sfx.play('dap', .7)
             self.lac = .05
-        # 11.3-13: guc xuong, nam nghieng canh song sat
-        if t >= 11.0:
-            k = ku_e((t - 11.0) / 1.8)
-            gac.pos[:] = (-.15 + .3 * k, 0, -.80 + .12 * k)
-            gac.nga = .22 * (1 - k)
-            gac.quy = min(1.0, k * 1.6)
-            gac.nghieng = 1.35 * ku_e((t - 12.0) / 1.0)
-            gac.y = .10 * ku_e((t - 12.0) / 1.0)
-            gac.dau_x = -.4 + .5 * k
-            gac.tay['L'] = [.3, 0, .9 * k]
-            gac.tay['R'] = [.3, 0, .9 * k]
-        # 11.6-14.6: cui xuong, thoc tay lay chum chia
+        # 14.0-15.2: khuyu goi xuong, guc dau tua vao song sat, bat tinh
+        if t >= 14.0:
+            k = ku_e((t - 14.0) / 1.2)
+            gac.yaw = 0.0
+            gac.pos[:] = (-.10 - .15 * k, 0, -.74 + .26 * k)
+            gac.quy = k
+            gac.nga = -.20 + .06 * k
+            gac.than_x = -.45 + .20 * k
+            gac.nghieng = .12 * k
+            gac.dau_z = .45 * k
+            gac.tay['L'] = [.15 + .2 * (1 - k), 0, .12]
+            gac.tay['R'] = [.15 + .2 * (1 - k), 0, .12]
+        # chum chia deo ben hong ten gac
         chia = self.chia
         gac.sync()
         that = gac.n['than']
-        that_lung = that.pos + that.Rm @ np.array([.17, .02, -.04], np.float32) / gac.c
-        if t < 13.4:
-            chia.pos[:] = that_lung
-        if 11.6 <= t < 15.4:
-            k = ku_e((t - 11.6) / 1.0)
-            nam.quy = .65 * k * (1 - ku_e((t - 14.2) / .8))
+        that_hong = that.pos + that.Rm @ np.array([.30, .04, .0], np.float32) / gac.c
+        if t < 16.4:                            # nam trong tui quan ten gac
+            chia.pos[:] = that_hong
+            chia.yaw = gac.yaw
+            chia.visible = False
+        elif t < 21.0:
+            chia.visible = True
+        # 14.6-17.6: quy xuong, thoc tay ra rut chum chia o hong no
+        if 14.6 <= t < 17.6:
+            nam.tay_huong['L'] = nam.tay_huong['R'] = None
+            k = ku_e((t - 14.6) / 1.0)
+            nam.quy = .85 * k * (1 - ku_e((t - 16.9) / .7))
+            nam.than_x = -.18 * k * (1 - ku_e((t - 16.9) / .7))
+            nam.pos[:] = (.10, 0, -1.32)
             nam.sync()
-            if t < 14.0:
-                p, _ = nam._tay['R']
-                kk = ku_e((t - 12.2) / 1.0) * (1 - ku_e((t - 13.4) / .6))
-                nghi = p + np.array([0, -.58, 0], np.float32)
-                nam.tay_huong['R'] = (nghi + (chia.pos - nghi) * kk) - p
-                nam.tay_huong['L'] = None
-                nam.tay['L'] = [.2, 0, .1]
-            if t >= 13.4:
-                chia.pos[:] = nam.ban_tay('R')
-            if self.t - dt < 13.4 <= self.t:
-                self.sfx.play('gat', .7)
-        # 15.0-17.4: dung day, thoc tay ra mo khoa
-        if t >= 15.0:
-            nam.tay_huong['L'] = None
+            p, _ = nam._tay['R']
+            kk = ku_e((t - 15.2) / 1.0) * (1 - ku_e((t - 16.7) / .5))
+            nghi = p + np.array([0, -.58, 0], np.float32)
+            nam.tay_huong['R'] = (nghi + (that_hong - nghi) * kk) - p
+            if 15.9 < t < 16.4:                 # luc loi trong tui
+                nam.tay_huong['R'] = nam.tay_huong['R'] + np.array(
+                    [math.sin(t * 30) * .03, math.sin(t * 23) * .03, 0], np.float32)
+            nam.tay['L'] = [.25, 0, .1]
+            if t >= 16.4:
+                nam.sync()
+                chia.pos[:] = nam.ban_tay('R') + np.array([0, -.04, 0], np.float32)
+                chia.yaw = math.sin(t * 11) * .6
+            if nghe < 16.4 <= t:
+                self.sfx.play('leng', 1.0)
+        # 17.2-18.4: dung day, gio chum chia len truoc mat nhin
+        if 17.2 <= t < 18.4:
+            nam.pos[:] = (.10, 0, -1.20)
             nam.quy = 0.0
             nam.sync()
+            p, _ = nam._tay['R']
+            kk = ku_e((t - 17.2) / .6)
+            truoc = np.array([.02, 1.36, -.93], np.float32)       # sat song sat, truoc nguc
+            nghi = p + np.array([0, -.58, 0], np.float32)
+            nam.tay_huong['R'] = (nghi + (truoc - nghi) * kk) - p
+            nam.dau_x = .35 * kk
+            nam.sync()
+            chia.pos[:] = nam.ban_tay('R') + np.array([0, -.07 + .03 * math.sin(t * 16) * kk, 0], np.float32)
+            chia.yaw = math.sin(t * 9) * .5
+            if nghe < 17.7 <= t:
+                self.sfx.play('leng', .8)
+        # 18.4-21: thoc tay ra mo khoa
+        if 18.4 <= t < 21.0:
+            nam.pos[:] = (.30, 0, -1.30)
+            nam.sync()
             khoa = np.array([.52, 1.05, -.88], np.float32)
-            if t < 18.0:
-                nam.pos[:] = (.30, 0, -1.30)
-                nam.sync()
-                p, _ = nam._tay['R']
-                kk = ku_e((t - 15.2) / 1.0)
-                nghi = p + np.array([0, -.58, 0], np.float32)
-                nam.tay_huong['R'] = (nghi + (khoa - nghi) * kk) - p
-                chia.pos[:] = nam.ban_tay('R')
-            if self.t - dt < 16.4 <= self.t:
+            p, _ = nam._tay['R']
+            kk = ku_e((t - 18.4) / 1.0)
+            nghi = p + np.array([0, -.58, 0], np.float32)
+            nam.tay_huong['R'] = (nghi + (khoa - nghi) * kk) - p
+            nam.sync()
+            chia.pos[:] = nam.ban_tay('R')
+            chia.yaw = 0.0
+            if nghe < 19.4 <= t:
                 self.sfx.play('gat', 1.0)
-            if self.t - dt < 17.0 <= self.t:
+            if nghe < 20.0 <= t:
                 self.sfx.play('cua', .7)
-        # canh cua mo ra
-        mo = ku_e((t - 17.0) / 1.2)
+        mo = ku_e((t - 20.0) / 1.2)
         self.cua.yaw = -1.75 * mo
-        # 18.0: chay ra
-        if t >= 18.0:
+        # 21: chay ra
+        if t >= 21.0:
             nam.tay_huong['R'] = None
             chia.visible = False
-            k = t - 18.0
+            k = t - 21.0
             if k < .7:
                 nam.pos[:] = (ku_lerp(.30, .0, k / .7), 0, ku_lerp(-1.30, .2, k / .7))
-                nam.yaw = 0.0 + math.pi
                 nam.huong_ve(0, 1.0)
             else:
                 nam.pos[:] = (-(k - .7) * 4.4, 0, .6)
@@ -11119,17 +11165,24 @@ class KiUc:
             nam.buoc_di(dt, 1.8)
             nam.tay['L'] = [0, 0, .1]
             nam.tay['R'] = [0, 0, .1]
+            if int(t * 3.2) != int(nghe * 3.2):
+                self.sfx.play('step', .7)
         # camera
-        if t < 9.0:
-            self.cam_muot((2.9, 1.55, 2.6), (.4, 1.4, -1.0), dt, 1.6)
-        elif t < 15.0:
-            self.cam_muot((2.1, 1.25, 1.3), (-.1, 1.05, -.8), dt, 2.0)
-        elif t < 18.0:
+        if t < 11.2:
+            self.cam_muot((2.9, 1.55, 2.6), (-.2, 1.35, -.9), dt, 1.6)
+        elif t < 14.6:
+            self.cam_muot((2.1, 1.3, 1.3), (-.1, 1.15, -.8), dt, 2.0)
+        elif t < 17.2:
+            self.cam_muot((1.75, 1.25, .45), (.05, .60, -.80), dt, 2.2)
+        elif t < 18.4:
+            if t < 17.45:
+                self.cam_muot((.95, 1.50, -.05), (.20, 1.45, -.95), dt, 3.0)
+            else:                               # can canh chum chia trong tay
+                self.cam((.42, 1.36, -.12), (.02, 1.22, -.95))
+        elif t < 21.0:
             self.cam_muot((2.3, 1.4, 1.4), (.4, 1.1, -1.0), dt, 2.0)
         else:
             self.cam_muot((2.6, 1.55, 1.9), (float(nam.pos[0]), 1.3, float(nam.pos[2])), dt, 3.0)
-        if t >= 18.0 and int(t * 3.2) != int((t - dt) * 3.2):
-            self.sfx.play('step', .7)
 
     def chay_nghi_le(self, dt, inp):
         t = self.t
@@ -11703,6 +11756,12 @@ class DnSfx:
                                                    + .5 * np.exp(-np.abs(t - .5) * 9)
                                                    + .4 * np.exp(-np.abs(t - 1.0) * 10))
             self.s['go'] = mk((g_ * 2.6 + np.sin(2 * np.pi * 42 * t) * np.exp(-t * 2.6)) * .6, 1.0)
+            t = np.arange(int(sr * .7)) / sr                # chum chia leng keng
+            lk = np.zeros(len(t))
+            for i, (t0, f) in enumerate(((0, 2900), (.07, 3700), (.15, 3200), (.26, 4100), (.38, 3500))):
+                tt = np.clip(t - t0, 0, None)
+                lk += (t >= t0) * np.sin(2 * np.pi * f * tt) * np.exp(-tt * 28) * (1 - i * .12)
+            self.s['leng'] = mk(lk * .35, .55)
             t = np.arange(int(sr * .35)) / sr               # can gat
             self.s['gat'] = mk((np.sin(2 * np.pi * 180 * t) * np.exp(-t * 20)
                                 + lp(rng.normal(0, 1, len(t)), 3) * np.exp(-t * 40)) * .6, .7)

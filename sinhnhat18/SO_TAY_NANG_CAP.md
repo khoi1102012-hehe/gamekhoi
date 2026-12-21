@@ -228,12 +228,12 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Nổ đầu xong thì con quái đổ xuống, một xúc tua đưa chìa khoá ra rồi thả xuống sàn. Thân nó chớp tắt, bốc khói rồi tan thành **một đốm lửa nhỏ**. Có mốc lưu ở đây.
 - Nhặt chìa rồi ra cổng sau ghế mà chưa xem kí ức thì cổng báo **"LỖI. Cánh cổng không nhận chìa."** (đèn đỏ nháy). Bắt buộc phải chạm vào đốm lửa (E).
 - **Kí ức** (camera tự chạy, người chơi chỉ đứng nhìn; màu phim cũ, viền tối, nhạc hộp nhạc):
-  1. Đôi nam nữ dắt tay đi trong công viên (có tiếng chim).
-  2. Vẫn công viên: tặng quà cho nhau, chàng trai xoa đầu cô gái.
+  1. Đôi nam nữ dắt tay đi trong công viên (có tiếng chim). Hai người đi cách nhau vừa phải, hai bàn tay chỉ chạm nhau ở giữa.
+  2. Vẫn công viên: đứng cách nhau 1 m tặng quà cho nhau (tay không dính vào nhau), tặng xong chàng trai bước lại gần, xoa lên đỉnh đầu cô gái.
   3. Ngồi ghế ngắm hoàng hôn, cô gái dựa đầu vào vai.
   4. Lễ cưới đông khách, cha làm phép, chuông nhà thờ, khách vỗ tay.
   5. Dắt tay đi ngoài đường → camera quay sang hai gã núp bụi: "Hai con mồi này ngon này." → quay lại, một toán người từ bụi hai bên ra bắt cả hai.
-  6. Phòng giam: chàng trai nói câu thề, thò tay túm đầu tên canh đập vô cửa (bất tỉnh), lấy chùm chìa mở cửa rồi chạy.
+  6. Phòng giam: tên cai ngục đứng gác ngay cạnh phòng từ đầu. Chàng trai nói câu thề, rồi dụ: "Tao có mẹo cho mày kiếm được nhiều hơn cả công việc này gấp ba lần cơ." Tên gác sịch lại gần, ghé vào song sắt. "Mẹo mày bé rồi." → túm đầu đập vô song sắt, nó khuỵu gối gục vào song sắt (bất tỉnh). Chàng trai quỳ xuống thò tay vào túi quần nó lục lấy chùm chìa (leng keng), giơ lên trước mặt (camera cận cảnh), rồi thò tay ra mở khoá và chạy.
   7. Phòng nghi lễ: vòng tròn đỏ quanh cô gái, 3 bàn thờ (tim, gan, trống). "Mày đến đúng lúc ghê, đang tiện thiếu đôi mắt."
   8. Người chơi điều khiển chàng trai, túi đồ có **gậy sắt**. Đánh thì bọn nó toé máu và ngã (không chết, 3–5 s sau đứng dậy), người mới từ cửa kéo vào. Sau 26 s hoặc 10 cú trúng thì bị vây kín, màn hình dính máu, mờ dần, một tên thò tay vô màn hình rồi tối đen.
 - **Tỉnh dậy**: bộ xương vỗ mặt 2 cái, nói "Mày mệt quá ngủ quên à hay say mê nhan sắc con mụ đó". Cùng đứng dậy, người chơi độc thoại "Thì ra chúng có liên quan tới nhau".
