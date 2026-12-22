@@ -285,8 +285,22 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Ngoại lệ giữ nguyên: các cánh cổng ở chương 1 cho tới lúc bước vào nghĩa trang (cánh cổng nói cảm ơn đã giải thoát).
 - Không đụng: cổng phép tím sau lưng Chúa Quỷ ở chương 5 (đó là phép của nó, không phải lối đi), cổng công viên trong kí ức.
 
+### ✅ 26. Thanh đồ: hiện icon shotgun
+- Ô shotgun trên thanh đồ trước để trống (vẫn cầm, vẫn bắn được). Giờ hiện icon như các món khác.
+
+### ✅ 27. Chương 5 làm lại: hư không + con mắt (phần 1)
+- **Chương 5 cũ đã xoá hết**: con đường đỏ, Chúa Quỷ cao 9 m, trận Quỷ Tướng, kiếm, súng sốt, cổng về thế giới thực, cảnh phòng ngủ thật… Chỉ giữ lại **ba cảnh hồi tưởng** (mẹ vẽ bùa → bố bị xe tông → mẹ đeo vàng ngồi cạnh người đàn ông khác).
+- Bước qua cổng trắng cuối đồng cỏ → **hư không**: đen ngòm, không sàn, không tường, đi mãi không hết (chỉ có vài hạt bụi li ti mờ để biết mình đang đi).
+- Đi chừng 6 giây thì **Chúa Quỷ hiện ra: chỉ là một con mắt khổng lồ** (lòng trắng vàng đục, gân máu, mống đỏ, con ngươi xẻ dọc như mắt rắn, dây thần kinh lủng lẳng phía sau). Nó mở mắt ra từ từ, thỉnh thoảng chớp, lúc nói thì phập phồng.
+- **Không bắt người chơi đứng im**: vừa nói chuyện vừa đi lại, quay người được. Đi đến đâu con mắt trôi theo đến đó, quay đi đâu nó trôi vòng lại trước mặt.
+- Lời thoại theo đúng kịch bản của Khôi: đội trưởng / đội phó → "Dell." → trở lại nhân gian → "Ủa… đây không phải là mơ sao?" → có kẻ dùng ngươi làm vật trao đổi → "Vậy hắn là ai?" → **hồi tưởng** → "Biết hết được chưa?" → chọn.
+- **Chọn**: hai ô "Được" / "Có con cak" (A/D hoặc rê chuột để chọn, E hoặc bấm chuột để trả lời).
+  - **Có con cak**: vòng ma pháp đỏ hiện dưới chân, loé tím, bị ném vào **ngục tù** (phòng giam đá, song sắt, rơm, xích, đuốc ngoài hành lang, cửa sổ nhỏ lọt ánh trăng). Đi lại được 10 giây, rồi nhân vật tự ngồi xuống, cúi gục mặt, hiện dòng chữ "Tôi đã bị giam cầm ở đây mãi mãi." → chơi lại chương 5 từ đầu (không hiện bảng "BẠN ĐÃ CHẾT").
+  - **Được**: con mắt kể về thiên thần Pha Sa (sẹo bên mắt phải), quỷ không lên được thiên đàng, con người giả dạng được… → "Loài quỷ như mày mà cũng đáng nói chuyện như bạn ta đấy à?" → một cái tay nhỏ thò ra từ con mắt bóp cổ, nhấc bổng lên, màn hình rung và mờ dần, con mắt áp sát lại → "Được… / Được… được… / Được rồi!" → thả ra → "Chờ một chút đã. Cánh cổng đó chưa mở." → "Thế ngươi có thể cho ta biết một chút thông tin về những thử thách ta đã trải qua không?" → màn "CÒN TIẾP…".
+- Trong hư không không hiện tay, súng, thanh đồ; đồ trong túi vẫn giữ nguyên để mang sang đoạn sau.
+
 ### ⏳ Tiếp theo
-- Khôi sẽ kể tiếp các nâng cấp cho tất cả các chương.
+- Chương 5 phần 2: con mắt kể về các thử thách đã qua, rồi cánh cổng mở (chờ Khôi duyệt phần 1).
 
 ## Đăng game
 - Trang tải: `sinhnhat18.html` (khoidoan.site/sinhnhat18.html)
