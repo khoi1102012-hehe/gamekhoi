@@ -22312,6 +22312,7 @@ def _icon_ve(ten):
 
 def icon_do(ten, size):
     """Icon da phong to (giu canh pixel sac net). None neu mon nay chua co icon."""
+    ten = {'sg': 'shotgun'}.get(ten, ten)      # chuong 4, 5 goi shotgun la 'sg'
     k = (ten, size)
     if k not in _ICON_CACHE:
         g = _icon_ve(ten)
