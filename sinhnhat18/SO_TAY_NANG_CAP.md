@@ -299,6 +299,11 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
   - **Được**: con mắt kể về thiên thần Pha Sa (sẹo bên mắt phải), quỷ không lên được thiên đàng, con người giả dạng được… → "Loài quỷ như mày mà cũng đáng nói chuyện như bạn ta đấy à?" → một cái tay nhỏ thò ra từ con mắt bóp cổ, nhấc bổng lên, màn hình rung và mờ dần, con mắt áp sát lại → "Được… / Được… được… / Được rồi!" → thả ra → "Chờ một chút đã. Cánh cổng đó chưa mở." → "Thế ngươi có thể cho ta biết một chút thông tin về những thử thách ta đã trải qua không?" → màn "CÒN TIẾP…".
 - Trong hư không không hiện tay, súng, thanh đồ; đồ trong túi vẫn giữ nguyên để mang sang đoạn sau.
 
+### ✅ 28. Hồi tưởng chương 5: người đẹp hơn + mẹ cắt tay lấy máu vẽ bùa
+- Người trong ba cảnh hồi tưởng làm lại hẳn (riêng cho chương 5, không đụng người ở chương 1): đầu tròn, tóc phủ đầu, mắt có lòng trắng + con ngươi, lông mày, mũi, môi, tai; mẹ tóc dài. Thân thon từ vai xuống eo, tay chân tròn, có bàn tay, giày. Bố giờ có hai tay (trước chỉ có thân). Đứa bé ngủ trên giường cũng có đầu mới.
+- Sửa: đầu mẹ lúc vẽ bùa trước bị ngửa lên trần (đầu hộp cũ nên không ai thấy), giờ cúi nhìn xuống vòng bùa.
+- Cảnh vẽ bùa có thêm đoạn mở đầu ~3 giây: mẹ quỳ, giơ tay trái ra trước ngực, tay phải cầm dao rạch ngang lòng bàn tay (tiếng vung dao + tiếng cứa, nháy đỏ), máu nhỏ giọt thành vũng dưới sàn, thả dao rơi leng keng, chấm ngón tay vào máu rồi mới bắt đầu vẽ. Tay trái hạ xuống chống sàn. Đầu ngón tay vẽ giờ là màu máu (trước là cam phát sáng). Lời của mẹ lùi lại theo.
+
 ### ⏳ Tiếp theo
 - Chương 5 phần 2: con mắt kể về các thử thách đã qua, rồi cánh cổng mở (chờ Khôi duyệt phần 1).
 
