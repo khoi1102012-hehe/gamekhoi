@@ -15301,6 +15301,7 @@ C4_DU_DZ = 53.0                     # vuc chuong 1 xoay nguoc lai roi doi toi da
 C4_DU_W = 4.6
 C4_DU_SPAWN = (0.0, 43.0)
 C4_DU_HET = 73.5
+C4_CONG_DU = 73.9                   # cong phat sang o cuoi duong do: buoc qua la sang dong co
 C4_DU_AMB = (30, 16, 18)
 
 # --- dong co danh nhau voi Vat Te (rao go bao quanh)
@@ -15732,6 +15733,21 @@ class C4World:
         # vong ma phap ve duoi dat ngay bo xuat phat, ben trai cho buoc ra
         cx, cz = C4_VONG_PHEP
         self.add(c4_build_vong_phep(), (cx, 0, cz), always=True, name='vong_phep')
+        # cuoi duong: cong da, giua cong la man sang do cuon. Buoc qua la sang dong co.
+        z = C4_CONG_DU
+        self.add(dn_build_gate(5.0, 3.0), (0, 0, z))
+        mm = Mesh()
+        for i, (r_, c_, e_) in enumerate(((1.5, (150, 20, 30), 1.6), (1.05, (220, 60, 50), 2.2),
+                                          (.55, (255, 170, 120), 2.8))):
+            zz = z - .02 - i * .01
+            mm.quad((-r_, .02, zz), (r_, .02, zz), (r_, 4.9 * (.6 + .4 * r_ / 1.5), zz),
+                    (-r_, 4.9 * (.6 + .4 * r_ / 1.5), zz), c_, em=e_)
+            mm.quad((r_, .02, zz + .04), (-r_, .02, zz + .04), (-r_, 4.9 * (.6 + .4 * r_ / 1.5), zz + .04),
+                    (r_, 4.9 * (.6 + .4 * r_ / 1.5), zz + .04), c_, em=e_)
+        self.add(mm, name='man_cong')
+        for sx in (-1, 1):
+            self.solid(sx * 1.55 if sx > 0 else -2.65, 2.65 if sx > 0 else -1.55, z - .6, z + .6, 6.0)
+        self.lamp(Light((0, 2.6, z - 1.2), (255, 90, 70), 1.6, 9.0), 1.6, z)
 
     def build_san(self):
         """Dong co rong ban dem. Rao go bao quanh lam gioi han."""
@@ -15784,48 +15800,25 @@ class C4World:
                 a0, a1 = goc[i], goc[i + 1]
                 x0, z0 = cx + math.cos(a0) * R, cz + math.sin(a0) * R
                 x1, z1 = cx + math.cos(a1) * R, cz + math.sin(a1) * R
-                mx, mz = (x0 + x1) / 2, (z0 + z1) / 2
                 go = np.array((92, 70, 48), np.float32) * rng.uniform(.8, 1.1)
-                gap = mz < cz - R + 2.5 and abs(mx - cx) < 4.6
-                if not (z0 < cz - R + 2.5 and abs(x0 - cx) < 4.6):
-                    m.box((x0, .65, z0), (.16, 1.3 + rng.uniform(-.08, .1), .16), go * .85)
-                if gap:
-                    continue
+                m.box((x0, .65, z0), (.16, 1.3 + rng.uniform(-.08, .1), .16), go * .85)
                 for y in (.45, .95):
                     ng_prism(m, (x0, y, z0), (x1, y + rng.uniform(-.04, .04), z1),
                              .05, .05, tuple(go), sides=4)
             self.add(m)
-        # loi vao: mot doan noi tu duong do xuong san
-        m = Mesh()
-        for tz in range(int(C4_DU_Z1), int(cz - R - 3), 2):
-            for i in range(5):
-                x0 = -4.0 + 8.0 * i / 5
-                x1 = -4.0 + 8.0 * (i + 1) / 5
-                c = np.array(C4_DO_DUONG2, np.float32) * rng.uniform(.8, 1.1)
-                m.quad((x0, 0, tz), (x1, 0, tz), (x1, 0, tz + 2), (x0, 0, tz + 2), c)
-        self.add(m)
-        # Lan can hai ben doan noi. Thieu cai nay la buoc chech mot cai la di
-        # thang ra khoang khong, roi di duoc ra ngoai ca vong tuong cua san.
-        for sx in (-1, 1):
-            self.wall(sx * 4.1, sx * 4.6, C4_DU_Z1 - 1, cz - R - .3,
-                      h=1.6, col=(44, 22, 28), cap=False)
-        # Tuong vo hinh quanh san. Chi chua DUNG mot cho ho: loi vao, rong
-        # bang hanh lang. Ho rong hon la buoc chech mot cai la ra khoang khong.
+        # Tuong vo hinh theo hang rao, kin ca vong (vao day bang cong phep).
         n = 48
         for i in range(n):
             a0 = 2 * math.pi * i / n
             a1 = 2 * math.pi * (i + 1) / n
             x0, z0 = cx + math.cos(a0) * R, cz + math.sin(a0) * R
             x1, z1 = cx + math.cos(a1) * R, cz + math.sin(a1) * R
-            mx, mz = (x0 + x1) / 2, (z0 + z1) / 2
-            if mz < cz - R + 2.5 and abs(mx - cx) < 4.4:
-                continue                      # chua loi vao
             self.solid(min(x0, x1) - .35, max(x0, x1) + .35,
                        min(z0, z1) - .35, max(z0, z1) + .35, 3.0)
-        # hai cai vai noi lan can hanh lang vao vong tuong
-        for sx in (-1, 1):
-            self.solid(cx + sx * 4.1, cx + sx * 9.5,
-                       cz - R - 0.6, cz - R + 1.4, 3.0)
+        # cong da nguoi choi vua buoc ra, dung sau lung cho xuat hien. Da tat sang.
+        gz = cz - R + 2.2
+        self.add(dn_build_gate(5.0, 3.0), (cx, 0, gz))
+        self.solid(cx - 2.7, cx + 2.7, gz - .7, gz + .7, 6.0)
         # Khoang khong nay khong co den duoc, nhung van phai nhin ro con pet
         # thi moi ne duoc don cua no -> bon nguon sang lo lung tren cao,
         # khong co hinh khoi, nhu thu anh sang khong ro tu dau hat xuong.
@@ -17607,6 +17600,7 @@ class Chapter4:
         self.phase = 'NUOT'
         self.doi_khu('san')
         self.white = 1.0
+        self.sub = None
         self.ct = 0.0
         self.seq_i = 0
         self.vo_t = None
@@ -18130,10 +18124,10 @@ class Chapter4:
                 ip['interact'] = ip['click'] = False
             self.phep_tick(dt, ip)
         elif self.phase == 'DUONG':
-            di = (0.9, min(C4_DU_HET, pz + 4.0)) if pz > self.skel_root[2] - 6 \
+            di = (0.9, min(C4_CONG_DU - 1.6, pz + 4.0)) if pz > self.skel_root[2] - 6 \
                 else None
             self.sync_skeleton(dt, di)
-            if pz > C4_DU_HET - 1.5:
+            if pz > C4_CONG_DU - .2 and abs(px) < 1.6:
                 self.vao_san()
         elif self.phase == 'NUOT':
             self.nuot_tick(dt, px, pz)

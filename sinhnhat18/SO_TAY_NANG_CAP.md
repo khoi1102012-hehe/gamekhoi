@@ -273,7 +273,8 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
   - Sang giai đoạn 3 (~6,5 giây): xúc tu quấn lấy từng chân, từng tay người, kéo căng rồi giật đứt ném đi, lần lượt sáu cái. Mất hết chân thì thân sụp xuống, rồi sáu xúc tu mọc ra nhấc nó lên cao.
   - Mỗi lần giật đứt: nháy đỏ, rung, máu toé màn hình.
 - Ông Xương giúp: rìa màn hình sáng trắng như tinh linh bao quanh (đốm sáng trôi quanh viền), giữa màn hình không bị trắng. Mặt ông Xương nhỏ, rõ, ở trên cùng, có số giây đếm ngược và thanh vàng. Sức mạnh (chạy nhanh) kéo dài 35 giây, 3 giây cuối nhấp nháy, hết thì báo "Sức mạnh của ông Xương đã tan." Máu hồi đầy giữ nguyên.
-- Sân đánh là **đồng cỏ** ban đêm, rộng hơn trước (bán kính 40 m thay vì 27 m): cỏ xanh lốm đốm cỏ khô, khóm cỏ mọc lên, vài bông hoa dại trắng. Quanh rìa có **hàng rào gỗ** (cọc + hai thanh ngang) làm giới hạn, chừa lối vào từ con đường đỏ.
+- Sân đánh là **đồng cỏ** ban đêm, rộng hơn trước (bán kính 40 m thay vì 27 m): cỏ xanh lốm đốm cỏ khô, khóm cỏ mọc lên, vài bông hoa dại trắng. Quanh rìa có **hàng rào gỗ** (cọc + hai thanh ngang) khép kín làm giới hạn.
+- Cuối con đường đỏ có **cánh cổng đá với màn sáng đỏ**; bước xuyên qua thì loé trắng rồi ra đồng cỏ. Trong đồng cỏ, cánh cổng đó (đã tắt sáng) đứng ngay sau lưng chỗ người chơi xuất hiện. Đoạn đường nối cũ và hai bức tường đỏ đã bỏ.
 - Con pet cũ đã xoá khỏi code. Chìa khoá trong túi đồ chương 5 đổi tên thành "Chìa khoá Vật Tế rớt ra".
 
 ### ⏳ Tiếp theo
