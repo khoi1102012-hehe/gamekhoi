@@ -277,6 +277,14 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Cuối con đường đỏ có **cánh cổng đá với màn sáng đỏ**; bước xuyên qua thì loé trắng rồi ra đồng cỏ. Trong đồng cỏ, cánh cổng đó (đã tắt sáng) đứng ngay sau lưng chỗ người chơi xuất hiện. Đoạn đường nối cũ và hai bức tường đỏ đã bỏ.
 - Con pet cũ đã xoá khỏi code. Chìa khoá trong túi đồ chương 5 đổi tên thành "Chìa khoá Vật Tế rớt ra".
 
+### ✅ 25. Mọi cánh cổng giống nhau, một màu trắng
+- Tất cả cánh cổng từ đầu nghĩa trang trở đi dùng chung một kiểu: khung đá + màn sáng **trắng** ở giữa + đèn trắng chiếu ra.
+  - Chương 3: hai cánh cổng ở sân (trước là màu xanh tím) giờ trắng.
+  - Chương 4: cổng cuối đường đỏ (trước là đỏ) giờ trắng; cổng đứng sau lưng chỗ xuất hiện trong đồng cỏ sáng trắng rồi tắt dần trong 3 giây (cổng đóng lại sau lưng); cổng mới mọc lên cuối đồng cỏ cũng dùng chung kiểu.
+  - Chương 5: cổng về thế giới thực trước chỉ có khung đá, giờ có thêm màn trắng.
+- Ngoại lệ giữ nguyên: các cánh cổng ở chương 1 cho tới lúc bước vào nghĩa trang (cánh cổng nói cảm ơn đã giải thoát).
+- Không đụng: cổng phép tím sau lưng Chúa Quỷ ở chương 5 (đó là phép của nó, không phải lối đi), cổng công viên trong kí ức.
+
 ### ⏳ Tiếp theo
 - Khôi sẽ kể tiếp các nâng cấp cho tất cả các chương.
 

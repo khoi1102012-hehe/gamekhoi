@@ -8547,6 +8547,22 @@ def dn_vm_cuon(side=1):
     return m
 
 
+DN_CONG_DEN = (226, 236, 255)             # mau den chieu ra tu moi canh cong
+
+
+def dn_build_man_trang(h=4.9, w=3.0):
+    """Man sang trang giua long cong. Moi canh cong (tru doan chuong 1 -> dau
+    nghia trang) deu dung dung cai nay cho giong nhau."""
+    m = Mesh()
+    for z_, sg in ((0.0, 1), (.04, -1)):              # hai mat, nhin dang nao cung thay
+        a, b = -w / 2 * sg, w / 2 * sg
+        m.quad((a, .02, z_), (b, .02, z_), (b, h, z_), (a, h, z_), DN_HOLY, em=2.4)
+        a, b = -w * .36 * sg, w * .36 * sg
+        m.quad((a, .02, z_ - .03 * sg), (b, .02, z_ - .03 * sg), (b, h * .9, z_ - .03 * sg),
+               (a, h * .9, z_ - .03 * sg), (255, 255, 255), em=2.9)
+    return m
+
+
 def dn_build_light_door():
     """Vang sang trang hien ra sau khi cua mo."""
     m = Mesh()
@@ -8790,23 +8806,10 @@ class DnWorld:
         # hai canh cong
         for ten, (gx, gz) in (('xuong', DN_CONG_XUONG), ('ta', DN_CONG_TA)):
             self.dat_cong(gx, gz, 4.6, 2.8)
-            mm = Mesh()
-            mm.quad((gx - 1.4, .02, gz), (gx + 1.4, .02, gz),
-                    (gx + 1.4, 4.5, gz), (gx - 1.4, 4.5, gz), (26, 28, 54), em=1.0)
-            for i in range(7):          # vien sang chay quanh khung cong
-                y = .4 + i * .62
-                for sx in (-1.45, 1.45):
-                    mm.quad((gx + sx - .06, y - .17, gz + .05),
-                            (gx + sx + .06, y - .17, gz + .05),
-                            (gx + sx + .06, y + .17, gz + .05),
-                            (gx + sx - .06, y + .17, gz + .05),
-                            (120, 134, 210), em=1.5)
-            mm.quad((gx - 1.5, 4.50, gz + .05), (gx + 1.5, 4.50, gz + .05),
-                    (gx + 1.5, 4.62, gz + .05), (gx - 1.5, 4.62, gz + .05),
-                    (120, 134, 210), em=1.5)
-            nd = self.add(mm, always=True, name='mat_cong_' + ten)
+            mm = dn_build_man_trang(4.5, 2.8)
+            nd = self.add(mm, (gx, 0, gz), always=True, name='mat_cong_' + ten)
             self.solid(gx - 1.5, gx + 1.5, gz - .25, gz + .25, 4.6)
-            L = Light((gx, 2.4, gz + .8), (150, 160, 220), 1.05, 7.5)
+            L = Light((gx, 2.4, gz + .8), DN_CONG_DEN, 1.05, 7.5)
             self.lamps.append((L, 1.05, gx))
             self.N['den_cong_' + ten] = L
         # cong trang di tu nghia trang sang, dong lai sau lung
@@ -15736,18 +15739,11 @@ class C4World:
         # cuoi duong: cong da, giua cong la man sang do cuon. Buoc qua la sang dong co.
         z = C4_CONG_DU
         self.add(dn_build_gate(5.0, 3.0), (0, 0, z))
-        mm = Mesh()
-        for i, (r_, c_, e_) in enumerate(((1.5, (150, 20, 30), 1.6), (1.05, (220, 60, 50), 2.2),
-                                          (.55, (255, 170, 120), 2.8))):
-            zz = z - .02 - i * .01
-            mm.quad((-r_, .02, zz), (r_, .02, zz), (r_, 4.9 * (.6 + .4 * r_ / 1.5), zz),
-                    (-r_, 4.9 * (.6 + .4 * r_ / 1.5), zz), c_, em=e_)
-            mm.quad((r_, .02, zz + .04), (-r_, .02, zz + .04), (-r_, 4.9 * (.6 + .4 * r_ / 1.5), zz + .04),
-                    (r_, 4.9 * (.6 + .4 * r_ / 1.5), zz + .04), c_, em=e_)
-        self.add(mm, name='man_cong')
+        mm = dn_build_man_trang(4.9, 3.0)
+        self.add(mm, (0, 0, z - .04), name='man_cong')
         for sx in (-1, 1):
             self.solid(sx * 1.55 if sx > 0 else -2.65, 2.65 if sx > 0 else -1.55, z - .6, z + .6, 6.0)
-        self.lamp(Light((0, 2.6, z - 1.2), (255, 90, 70), 1.6, 9.0), 1.6, z)
+        self.lamp(Light((0, 2.6, z - 1.2), DN_CONG_DEN, 1.6, 9.0), 1.6, z)
 
     def build_san(self):
         """Dong co rong ban dem. Rao go bao quanh lam gioi han."""
@@ -15818,6 +15814,8 @@ class C4World:
         # cong da nguoi choi vua buoc ra, dung sau lung cho xuat hien. Da tat sang.
         gz = cz - R + 2.2
         self.add(dn_build_gate(5.0, 3.0), (cx, 0, gz))
+        nd = self.add(dn_build_man_trang(4.9, 3.0), (cx, 0, gz), always=True, name='man_sau')
+        nd.E0 = nd.E.copy()
         self.solid(cx - 2.7, cx + 2.7, gz - .7, gz + .7, 6.0)
         # Khoang khong nay khong co den duoc, nhung van phai nhin ro con pet
         # thi moi ne duoc don cua no -> bon nguon sang lo lung tren cao,
@@ -15829,11 +15827,8 @@ class C4World:
         # cong moi se moc len o cuoi san (luc dau nam duoi dat)
         self.N['cong_moi'] = self.add(dn_build_gate(5.0, 3.0),
                                       (cx, -6.0, cz + R - 2.0), name='cong_moi')
-        mm = Mesh()
-        mm.quad((cx - 1.5, .02, cz + R - 2.0), (cx + 1.5, .02, cz + R - 2.0),
-                (cx + 1.5, 4.9, cz + R - 2.0), (cx - 1.5, 4.9, cz + R - 2.0),
-                DN_HOLY, em=2.4)
-        nd = self.add(mm, (0, -6.0, 0), always=True, name='sang_moi')
+        mm = dn_build_man_trang(4.9, 3.0)
+        nd = self.add(mm, (cx, -6.0, cz + R - 2.0), always=True, name='sang_moi')
         nd.visible = False
         nd = self.add(c4_build_khoa(), (cx, -9, cz), always=True, name='khoa')
         nd.visible = False
@@ -18131,6 +18126,11 @@ class Chapter4:
                 self.vao_san()
         elif self.phase == 'NUOT':
             self.nuot_tick(dt, px, pz)
+        if self.phase in ('NUOT', 'DANH'):          # cong vua buoc ra dong lai dan
+            ms = self.W.N['man_sau']
+            k = max(0.0, 1.0 - self.ct / 3.0) if self.phase == 'NUOT' else 0.0
+            ms.visible = k > .01
+            ms.E[:] = ms.E0 * k
 
         # --- di chuyen
         mx, mz = inp['move']
@@ -19880,8 +19880,12 @@ class Chapter5:
         self.cong_ve.zone = 'dau'
         self.cong_ve.visible = False
         self.W.always.append(self.cong_ve)
+        self.cong_ve_man = Node(dn_build_man_trang(5.3, 3.2))
+        self.cong_ve_man.zone = 'dau'
+        self.cong_ve_man.visible = False
+        self.W.always.append(self.cong_ve_man)
         self.cong_light = Light((C5_SAN_X, 3.0, C5_SAN_Z + 25.0),
-                                (255, 238, 212), 0.0, 20.0)
+                                DN_CONG_DEN, 0.0, 20.0)
         self.tuong_light = Light((0.0, 2.0, 0.0), (255, 96, 74), 0.0, 22.0)
         # San toi om ma nhin tu sau lung thi nhan vat thanh mot vet den. Cho
         # cay sung phep hat ra mot quang sang yeu de con nhin ra hinh nguoi.
@@ -20316,6 +20320,8 @@ class Chapter5:
         self.cong_ve.pos = np.array([C5_SAN_X, 0.0, C5_SAN_Z + 25.0],
                                     np.float32)
         self.cong_ve.visible = True
+        self.cong_ve_man.pos = self.cong_ve.pos.copy()
+        self.cong_ve_man.visible = True
         # Quay nguoi ve dung phia cai cong. Tran danh ket thuc o dau thi khong
         # biet truoc, nen khong the cu the yaw = pi roi hy vong la dung huong.
         d = self.cong_ve.pos - self.pos
