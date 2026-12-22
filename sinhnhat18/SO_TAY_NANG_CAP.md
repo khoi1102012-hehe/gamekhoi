@@ -259,6 +259,17 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Thanh đồ ch5 có thêm ô Shotgun ngay sau súng lục (các ô sau lùi một số).
 - Bản lưu chương 4 đã có súng phù phép thì tải lên là bỏ qua cảnh này, có sẵn cả hai súng.
 
+### ✅ 24. Ch4: Vật Tế thay cho con pet
+- Vừa qua cổng sang khoảng không: người chơi quay sang hỏi ông Xương "sao ông lại chỉ còn mỗi bộ xương vậy?" và "người đàn ông trong kí ức lúc nãy… là sao?". Ông Xương mới nói "Ta từng là—" thì đất rung, máu loang dưới chân ông, con quái từ dưới đất chồm lên vồ lấy ông, nhấc tới mồm nhai nát. Ông Xương chết hẳn.
+- **Vật Tế**: xác người khâu vá, đầu dê, 4 tay người bò như nhện, 2 chân người lê lết phía sau, bụng bị khoét rỗng (chỗ tim gan bị moi ra) rỉ sáng đỏ.
+- Đánh 3 giai đoạn, mạnh và nhanh dần (thanh máu quái có vạch ở 2/3 và 1/3):
+  1. Bò bằng 4 tay. Vồ (vòng đỏ dưới đất báo chỗ rơi) rồi chồm lên gào, lộ cái lỗ ở bụng: lúc đó bắn ăn gấp 3. Lại gần thì cào.
+  2. Tự giật đầu dê ra (đầu lăn dưới đất), từ cổ trồi ra chùm xúc tu. Nhanh hơn. Xúc tu quét vòng quanh (vòng đỏ, lùi ra xa) và đâm thẳng (vệt đỏ dưới đất, né sang bên). Đâm xong xúc tu kẹt dưới đất: bắn ăn gấp 3.
+  3. Giật đứt hết tay chân người, thân nhổng lên trên 6 xúc tu làm chân. Nhanh nhất, đâm 3 vệt toé quạt, đòn đau hơn.
+- Người chơi có 100 máu (vồ 25, cào 15, quét 20, đâm 22; giai đoạn 3 đau hơn 1/4). Còn nửa máu thì màn hình sáng nhẹ, mặt ông Xương hiện giữa màn hình: "Ta sẽ giúp ngươi." Hồi đầy máu, chạy nhanh gấp 1,5 tới hết trận (viền vàng nhẹ quanh màn hình). Chỉ một lần.
+- Chết: hoá tro từ từ (tàn lửa bay), còn lại đống tro, quả tim còn đập thoi thóp, lá gan và chìa khoá. Nhặt chìa thì người chơi độc thoại: "Thì ra đây là tim với gan của con vật bị moi ra, rồi đặt lên bàn thờ trong kí ức của cô gái kia." Cổng mới mọc lên như cũ.
+- Con pet cũ đã xoá khỏi code. Chìa khoá trong túi đồ chương 5 đổi tên thành "Chìa khoá Vật Tế rớt ra".
+
 ### ⏳ Tiếp theo
 - Khôi sẽ kể tiếp các nâng cấp cho tất cả các chương.
 
