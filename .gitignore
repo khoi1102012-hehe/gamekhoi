@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 sinhnhat18_save.json
+sinhnhat18/build/
+sinhnhat18/dist/
+sinhnhat18/*.spec
