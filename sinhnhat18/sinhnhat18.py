@@ -15821,10 +15821,15 @@ C4G_DAM_DAI, C4G_DAM_RONG = 14.0, 1.25
 C4G_SAT_LUC, C4G_SAT_SG = 4.0, 12.0
 C4G_YEU = 3.0                      # ban trung luc no ho nguc / ket xuc tu
 C4G_TAN = 3.6                      # hoa tro bao lau
+C4G_BIEN1 = 5.2                    # giat dau ra mat bao lau (bat tu suot luc nay)
+C4G_GIAT_DAU = 3.5                 # luc dau dut ra
+C4G_BIEN2 = 6.6                    # giat tung tay chan ra
+C4G_THU_TU = [('chan', 0), ('chan', 1), ('tay', 2), ('tay', 3), ('tay', 0), ('tay', 1)]
 C4_MAU_NG = 100                    # mau nguoi choi (thanh mau)
 C4_BAT_TU_G = 1.0
 C4_GIUP_LAU = 2.8                  # ong Xuong hien len giup bao lau
 C4_GIUP_CHAY = 1.5                 # duoc ong Xuong giup: chay nhanh hon bay nhieu lan
+C4_GIUP_SUC = 20.0                 # suc manh ong Xuong cho keo dai bao lau
 C4G_DA = (168, 134, 118)           # da xac nguoi tai nhot
 C4G_DA_T = (132, 98, 90)
 C4G_LONG = (92, 80, 66)            # long de bet mau
@@ -15955,6 +15960,46 @@ def c4g_tro():
     return m
 
 
+def c4g_khoi():
+    """Cum khoi den do, quay mat ve nguoi choi."""
+    m = Mesh()
+    for (x, y, z, r, c) in ((0, 0, 0, .34, (34, 26, 30)), (.18, .12, .02, .26, (48, 36, 40)),
+                            (-.16, .07, .04, .27, (40, 30, 34)), (.03, -.14, .03, .21, (58, 22, 26))):
+        m.disc_vert((x, y, z), r, c, 12, em=.12, plane='xy')
+    return m
+
+
+def c4g_manh_xuong(rng):
+    """Manh xuong vo vun."""
+    m = Mesh()
+    L = rng.uniform(.08, .26)
+    m.box((0, 0, 0), (rng.uniform(.03, .06), rng.uniform(.03, .05), L), (226, 214, 188))
+    m.box((0, 0, L * .4), (.05, .05, .05), (190, 40, 40), em=.3)
+    return m
+
+
+def c4g_cuc_thit(rng):
+    m = Mesh()
+    a = rng.uniform(.06, .14)
+    m.box((0, 0, 0), (a, a * .8, a * 1.2), DN_GORE if rng.random() < .5 else DN_BLOOD_W, em=.35)
+    return m
+
+
+def c4g_vet_mau():
+    """Vung mau be bet tren dat."""
+    m = Mesh()
+    rng = random.Random(9)
+    for _ in range(22):
+        a = rng.uniform(0, 6.3)
+        r = rng.uniform(0, 2.4) ** 1.2
+        w = rng.uniform(.18, .55) * (1.4 - r / 3)
+        y = .012 + rng.random() * .004
+        x, z = math.cos(a) * r, math.sin(a) * r
+        m.quad((x - w, y, z - w), (x + w, y, z - w), (x + w, y, z + w), (x - w, y, z + w),
+               (120 + rng.randint(-20, 20), 8, 12), em=.25)
+    return m
+
+
 def c4g_bui_tro():
     m = Mesh()
     rng = random.Random(5)
@@ -16066,7 +16111,8 @@ class C4Ghep:
                               Node(c4g_doan(.08, .055, C4G_DA_T))])
         self.xuc = [C4Chuoi(7, .17, .04, zone) for _ in range(4)]     # xuc tu o co
         self.xchan = [C4Chuoi(5, .19, .07, zone) for _ in range(6)]   # xuc tu lam chan
-        self.nodes = [self.than, self.dau, self.ham, self.cut, self.bong]
+        self.gan = C4Chuoi(4, .075, .05, zone)          # dai thit bi keo cang luc giat
+        self.nodes = [self.than, self.dau, self.ham, self.cut, self.bong] + self.gan.nodes
         for t in self.tay:
             self.nodes += t
         for c in self.chan:
@@ -16095,6 +16141,20 @@ class C4Ghep:
         self.vang = []                         # manh xac bi giat ra, nam duoi dat
         self.tan = 0.0                         # 0..1 hoa tro
         self.cho_t = 0.0
+        self.bay = []                          # manh dang bay ra sau khi giat
+        self._j = np.zeros(3, np.float32)      # run bat
+        self._t0 = 0.0
+        self.rung = 0.0
+        self.cao_ep = None                     # ep do cao than (luc mat chan)
+        self.keo = 0.0                         # dang keo dau ra 0..1
+        self.tay_dau = 0.0                     # hai tay truoc nam lay dau
+        self.keo_chi = None                    # (loai, i, k) dang giat tay/chan nao
+        self.moc = 1.0                         # xuc tu chan moc ra 0..1
+        self.moc_xuc = 1.0                     # xuc tu o co moc ra 0..1
+        self.so_giat = 0                       # dem so lan giat dut (de nhay do)
+        self.om = None                         # (diem, k_vuon, k_siet) ôm lay bo xuong
+        self._keo_pt = None
+        self._co = None
         self.hide()
 
     # -------------------------------------------------------------- tien ich
@@ -16123,8 +16183,9 @@ class C4Ghep:
         return rot_y(self.yaw) @ rot_x(-self.ngua)
 
     def goc(self):
-        return np.array([self.pos[0], self.cao_than() + self.y - self.lun * .35,
-                         self.pos[2]], np.float32)
+        h = self.cao_ep if self.cao_ep is not None else self.cao_than()
+        return np.array([self.pos[0], h + self.y - self.lun * .35,
+                         self.pos[2]], np.float32) + self._j
 
     def diem(self, o):
         return self.goc() + self.B() @ np.asarray(o, np.float32)
@@ -16146,8 +16207,14 @@ class C4Ghep:
             return True
         k = self.hp / C4G_HP
         if (self.gd == 1 and k <= C4G_P2) or (self.gd == 2 and k <= C4G_P3):
+            self.hp = C4G_HP * (C4G_P2 if self.gd == 1 else C4G_P3)
             self.doi('bien')
-            self.ngua = 0.0
+            self.y = self.lun = self.tay_cao = self.quat_k = self.xa_dam = 0.0
+            self.huong_dam = []
+            if self.gd == 1:
+                self.moc_xuc = 0.0
+            else:
+                self.moc = 0.0
         return False
 
     def doi(self, st):
@@ -16163,7 +16230,10 @@ class C4Ghep:
     # -------------------------------------------------------------- nao
     def update(self, dt, px, pz, ev):
         """Tra ve ten don trung nguoi choi (hoac None)."""
+        self._t0 = self.t
         self.t += dt
+        self._j = (np.random.uniform(-1, 1, 3) * self.rung).astype(np.float32)
+        self.bay_tick(dt)
         p = (px, pz)
         d = self.dist(p)
         s = self.state
@@ -16176,17 +16246,14 @@ class C4Ghep:
                 self.lun = min(1.0, self.lun + dt * 2)
             self.sync()
             return None
-        if s == 'bien':                        # giat dau / giat tay chan ra
-            self.ngua = min(.9, self.ngua + dt * 2.5)
-            if self.t > .9 and not getattr(self, '_bung', False):
-                self._bung = True
-                ev.append(('trung', 1.0))
-                ev.append(('ru', 1.0))
-                self.vang_ra()
-            if self.t > 2.6:
-                self._bung = False
+        if s == 'bien':                        # tu giat dau / giat tay chan minh ra
+            self.quay_ve(p, dt, 1.2)
+            xong = self.bien_dau(ev) if self.gd == 1 else self.bien_chan(ev)
+            if xong:
                 self.gd += 1
-                self.ngua = 0.0
+                self.ngua = self.rung = self.keo = self.tay_dau = 0.0
+                self.cao_ep = self.keo_chi = None
+                self.moc = self.moc_xuc = 1.0
                 self.cd = .8
                 self.doi('ngam')
             self.sync()
@@ -16318,28 +16385,119 @@ class C4Ghep:
                 self.doi('dam_bao')
 
     # -------------------------------------------------------------- xac roi ra
-    def vang_ra(self):
-        """Giai doan 1->2: giat dau de ra. 2->3: giat het tay chan nguoi ra."""
-        rng = random.Random(len(self.vang) + 3)
-        if self.gd == 1:
-            ds = [self.dau, self.ham]
-        else:
-            ds = [nd for t in self.tay for nd in t] + [nd for c in self.chan for nd in c]
+    def qua(self, x):
+        return self._t0 < x <= self.t
+
+    def bien_dau(self, ev):
+        """Giai doan 1 -> 2: chom len, hai tay truoc nam lay cai dau de cua
+        chinh no, keo cang, giat dut nem xuong dat. Chum xuc tu tuon ra tu co."""
+        t = self.t
+        dt = t - self._t0
+        q = self.qua
+        if q(.02):
+            ev.append(('growl', 1.0))
+        muc = .85 if t < 4.4 else 0.0
+        self.ngua += (muc - self.ngua) * min(1.0, dt * 3.0)
+        if t < .8:
+            self.rung = .03 * abs(math.sin(t * 31))
+        elif t < C4G_GIAT_DAU:
+            self.tay_dau = min(1.0, (t - .8) / .6)
+            self.keo = max(0.0, min(1.0, (t - 1.4) / (C4G_GIAT_DAU - 1.4)))
+            self.rung = .02 + .05 * self.keo
+            self.mom = .7 + .3 * abs(math.sin(t * 13))
+            for x, k in ((1.45, ('cao', .6)), (2.0, ('nhai', .7)), (2.6, ('nhai', .9)),
+                         (3.1, ('crack', 1.0))):
+                if q(x):
+                    ev.append(k)
+        if q(C4G_GIAT_DAU):                     # dut
+            ev += [('trung', 1.0), ('toe', 1.0), ('ru', 1.0)]
+            self.bay_ra([self.dau, self.ham], cao=2.2)
+            self.keo = self.tay_dau = 0.0
+            self.so_giat += 1
+        if t > C4G_GIAT_DAU:
+            self.moc_xuc = min(1.0, (t - C4G_GIAT_DAU) / 1.0)
+            self.rung = .035 * max(0.0, 1.0 - (t - C4G_GIAT_DAU))
+        if q(C4G_GIAT_DAU + 1.0):
+            ev.append(('roar', 1.0))
+        return t >= C4G_BIEN1
+
+    def bien_chan(self, ev):
+        """Giai doan 2 -> 3: xuc tu o co quan lay tung tay, tung chan nguoi,
+        keo cang roi giat dut nem di. Mat het chan thi than sup xuong, roi
+        sau xuc tu moi moc ra nhac bong no len cao."""
+        t = self.t
+        dt = t - self._t0
+        q = self.qua
+        if q(.02):
+            ev.append(('growl', 1.0))
+        self.ngua += ((.3 if t < 4.6 else 0.0) - self.ngua) * min(1.0, dt * 3.0)
+        self.keo_chi = None
+        self.rung = .02 * abs(math.sin(t * 27)) if t < .8 else 0.0
+        mat = 0
+        for j, (loai, i) in enumerate(C4G_THU_TU):
+            st = .8 + j * .62
+            if st <= t < st + .5:
+                self.keo_chi = (loai, i, (t - st) / .5)
+                self.rung = .045
+            if q(st + .04):
+                ev.append(('cao', .7))
+            if q(st + .5):
+                ev += [('trung', 1.0), ('toe', .9), ('crack', .8)]
+                self.bay_ra(self.tay[i] if loai == 'tay' else self.chan[i], cao=1.6)
+                self.so_giat += 1
+            if t >= st + .5:
+                mat += 1
+        tmoc = .8 + len(C4G_THU_TU) * .62 + .1
+        self.moc = max(0.0, min(1.0, (t - tmoc) / 1.1))
+        cao_mat = .95 - .5 * mat / len(C4G_THU_TU)
+        m = self.moc * self.moc * (3 - 2 * self.moc)
+        muc = cao_mat + (1.55 - cao_mat) * m
+        self.cao_ep = muc if self.cao_ep is None else self.cao_ep + (muc - self.cao_ep) * min(1.0, dt * 6)
+        if q(tmoc):
+            ev += [('ru', 1.0), ('rumble', .8)]
+        if q(tmoc + 1.1):
+            ev.append(('roar', 1.0))
+        return t >= C4G_BIEN2
+
+    def bay_ra(self, ds, cao=1.6):
+        """Cac manh vua giat dut bay vang ra, xoay tit, roi nam duoi dat."""
+        rng = random.Random(len(self.vang) * 7 + 3)
         for nd in ds:
-            a = rng.uniform(0, 6.28)
-            r = rng.uniform(1.2, 3.2)
-            p = np.array([self.pos[0] + math.cos(a) * r, .12, self.pos[2] + math.sin(a) * r],
-                         np.float32)
-            nd.pos[:] = p
-            Rm = getattr(nd, 'Rm', None)
-            if Rm is not None:                  # nam ngang xuong dat, giu do dai
-                L = float(np.linalg.norm(Rm[:, 2]))
-                f = np.array([math.cos(a + 1.3), .0, math.sin(a + 1.3)], np.float32) * L
-                nd.Rm = _c4g_rm(f)
+            p0 = nd.pos.copy()
+            dx, dz = float(p0[0] - self.pos[0]), float(p0[2] - self.pos[2])
+            a = math.atan2(dz, dx) + rng.uniform(-.5, .5)
+            r = rng.uniform(2.4, 4.2)
+            p1 = np.array([self.pos[0] + math.cos(a) * r, .1, self.pos[2] + math.sin(a) * r],
+                          np.float32)
+            Rm0 = getattr(nd, 'Rm', None)
+            Rm0 = np.eye(3, dtype=np.float32) if Rm0 is None else Rm0.copy()
+            L = float(np.linalg.norm(Rm0[:, 2]))
+            if L > 1.3 or nd in (self.dau, self.ham):
+                if nd in (self.dau, self.ham):
+                    Rm1 = (rot_y(a) @ rot_z(1.4)).astype(np.float32)
+                else:
+                    Rm1 = _c4g_rm(np.array([math.cos(a + 1.3), 0, math.sin(a + 1.3)], np.float32) * L)
             else:
-                nd.Rm = (rot_y(a) @ rot_z(1.4)).astype(np.float32)
+                Rm1 = _c4g_rm(np.array([math.cos(a + 1.3), 0, math.sin(a + 1.3)], np.float32) * L)
+            self.bay.append([nd, p0, p1, Rm0, Rm1, 0.0, rng.uniform(5, 9), rng.uniform(3, 6), cao])
+            self.vang.append((nd, p1))
             nd.visible = True
-            self.vang.append((nd, p))
+
+    def bay_tick(self, dt):
+        for b in self.bay:
+            nd, p0, p1, Rm0, Rm1, k, w1, w2, cao = b
+            if k >= 1.0:
+                continue
+            k = min(1.0, k + dt / .75)
+            b[5] = k
+            nd.pos[:] = p0 + (p1 - p0) * k
+            nd.pos[1] += math.sin(k * math.pi) * cao
+            if k < 1.0:
+                nd.Rm = (rot_y(w1 * k) @ rot_x(w2 * k) @ Rm0).astype(np.float32)
+            else:
+                nd.Rm = Rm1
+            nd.br = max(getattr(nd, 'br', .6), 1.5)
+            nd.bc = np.zeros(3, np.float32)
 
     def con_dinh(self, nd):
         return any(nd is v for v, _ in self.vang)
@@ -16369,11 +16527,21 @@ class C4Ghep:
         self.than.Rm = (B * k_tan).astype(np.float32)
         self.bong.visible = self.y > -1.0
         self.bong.pos[:] = (self.pos[0], .015, self.pos[2])
+        self.gan.an()
+        up = np.array([0, 1, 0], np.float32)
         # --- dau de (giai doan 1)
         if self.gd == 1 and not self.con_dinh(self.dau):
-            co = W((0, .20, 1.50))
+            co0 = W((0, .20, 1.45))
+            k = self.keo
+            co = W((0, .20 + .05 * k, 1.50 + .55 * k))
             gat = .25 * math.sin(self.walk * .5) - (.5 if self.state == 'ngua' else 0)
-            Rh = B @ rot_x(gat)
+            if k > 0:                               # dau bi keo giat giat, cang ra
+                gat += .25 * math.sin(self.t * 37) * k - .3 * k
+            Rh = B @ rot_x(gat) @ rot_z(.35 * math.sin(self.t * 23) * k)
+            self._co = co
+            if k > .02:
+                self.gan.dat(_c4g_cong(co0, co, len(self.gan.nodes), self.t, cuon=.0,
+                                       song=.04 + .05 * k, pha=0.0))
             self.dau.visible = True
             self.dau.pos[:] = co
             self.dau.Rm = (Rh * k_tan).astype(np.float32)
@@ -16398,7 +16566,28 @@ class C4Ghep:
                 sx = -1 if i % 2 == 0 else 1
                 ph = self.walk + (0 if i in (0, 3) else math.pi)
                 truoc = i < 2
-                if truoc and (self.state in ('cao_bao', 'cao') or self.ngua > .3):
+                kc = self.keo_chi
+                if self.om is not None:              # ôm siet bo xuong
+                    pt, kv, ks = self.om
+                    pt = np.asarray(pt, np.float32)
+                    cao_om = 1.30 if truoc else .85
+                    mo = S + side * sx * 1.0 + up * .35 + fwd * .3
+                    om = np.array([pt[0], cao_om, pt[2]], np.float32) + fwd * .20 \
+                        + side * sx * (.17 - .09 * ks)
+                    H = mo + (om - mo) * kv
+                elif kc is not None and kc[0] == 'tay' and kc[1] == i:
+                    o = S - G
+                    o[1] = 0
+                    o /= max(1e-3, float(np.linalg.norm(o)))
+                    S0 = S
+                    S = S + o * .38 * kc[2] + up * .1 * kc[2]
+                    H = S + o * 1.05 + up * (.2 + .5 * kc[2])
+                    self.gan.dat(_c4g_cong(S0, S, len(self.gan.nodes), self.t, cuon=0, song=.05))
+                elif truoc and self.tay_dau > 0 and self._co is not None:
+                    Hn = S + fwd * .6 + side * sx * .45 + up * .5
+                    Hd = self._co + side * sx * .22 + up * .04
+                    H = Hn + (Hd - Hn) * self.tay_dau
+                elif truoc and (self.state in ('cao_bao', 'cao') or self.ngua > .3):
                     k = self.tay_cao if self.state in ('cao_bao', 'cao') else self.ngua
                     H = S + fwd * (.7 + .5 * k) + side * sx * .35 + np.array([0, .3 + .6 * k, 0])
                     if self.state == 'cao':
@@ -16410,6 +16599,8 @@ class C4Ghep:
                     if self.y > .2:
                         H = S + side * sx * .5 - np.array([0, .6, 0])
                 E, H2 = _c4g_ik(S, H, .58 * k_tan, .56 * k_tan, side * sx + np.array([0, 1.4, 0]))
+                if kc is not None and kc[0] == 'tay' and kc[1] == i:
+                    self._keo_pt = E
                 for nd, a, b in ((n1, S, E), (n2, E, H2)):
                     nd.visible = True
                     nd.pos[:] = a
@@ -16426,7 +16617,15 @@ class C4Ghep:
                 S = W(self.HONG[i])
                 sx = -1 if i == 0 else 1
                 H = np.array([S[0], .06, S[2]], np.float32) - fwd * 1.05 + side * sx * (.25 + .08 * math.sin(self.walk + i))
+                kc = self.keo_chi
+                if kc is not None and kc[0] == 'chan' and kc[1] == i:
+                    S0 = S
+                    S = S - fwd * .38 * kc[2] + side * sx * .15 * kc[2]
+                    H = S - fwd * 1.0 + side * sx * .5 + up * (.3 + .5 * kc[2])
+                    self.gan.dat(_c4g_cong(S0, S, len(self.gan.nodes), self.t, cuon=0, song=.05))
                 E, H2 = _c4g_ik(S, H, .62 * k_tan, .60 * k_tan, -fwd * .3 + np.array([0, -1, 0]))
+                if kc is not None and kc[0] == 'chan' and kc[1] == i:
+                    self._keo_pt = E
                 for nd, a, b in ((n1, S, E), (n2, E, H2)):
                     nd.visible = True
                     nd.pos[:] = a
@@ -16435,7 +16634,8 @@ class C4Ghep:
                     nd.br = .6
         for x in self.xchan:
             x.an()
-        if self.gd >= 3 or (self.state == 'bien' and self.gd == 2 and self.t > .9):
+        if (self.gd >= 3 or self.state == 'bien' and self.gd == 2) and self.moc > .01:
+            mc = self.moc
             for i, x in enumerate(self.xchan):
                 a = 2 * math.pi * (i + .5) / 6
                 S = W((math.cos(a) * .35, -.25, .6 + math.sin(a) * .5))
@@ -16443,14 +16643,19 @@ class C4Ghep:
                 H = np.array([S[0] + math.cos(a + self.yaw) * 1.4 * k_tan, .02,
                               S[2] + math.sin(a + self.yaw) * 1.4 * k_tan], np.float32) \
                     + fwd * .4 * math.sin(ph)
-                x.dat(_c4g_cong(S, H, len(x.nodes), self.walk * .4, cuon=.45 * k_tan,
-                                song=.12, pha=i))
+                H = S + (H - S) * mc
+                x.dat(_c4g_cong(S, H, len(x.nodes), self.walk * .4 + self.t * .8 * (1 - mc),
+                                cuon=.45 * k_tan * mc, song=.12 + .2 * (1 - mc), pha=i))
         # --- xuc tu o cuong co (giai doan 2, 3)
-        if self.gd >= 2 or (self.state == 'bien' and self.t > .9):
+        if self.gd >= 2 or (self.state == 'bien' and self.moc_xuc > .01):
             goc_co = W((0, .20, 1.55))
             n = len(self.xuc)
+            mx = self.moc_xuc
             for i, x in enumerate(self.xuc):
-                if self.state in ('dam', 'ket', 'rut') and self.huong_dam:
+                if self.keo_chi is not None and self._keo_pt is not None:   # quan lay chi dang giat
+                    T_ = self._keo_pt + np.array([(i - 1.5) * .06, (i % 2) * .08, 0], np.float32)
+                    x.dat(_c4g_cong(goc_co, T_, len(x.nodes), self.t, cuon=.35, song=.08, pha=i))
+                elif self.state in ('dam', 'ket', 'rut') and self.huong_dam:
                     hd = self.huong_dam[i % len(self.huong_dam)]
                     L = C4G_DAM_DAI * self.xa_dam + .5
                     T_ = np.array([goc_co[0] + hd[2] * L + (i - 1.5) * .15, .1,
@@ -16471,6 +16676,7 @@ class C4Ghep:
                     dai = 2.2 * k_tan
                     T_ = goc_co + np.array([math.sin(a) * dai * .8, 1.2 * k_tan + .3 * math.sin(self.walk + i),
                                             math.cos(a) * dai * .8], np.float32)
+                    T_ = goc_co + (T_ - goc_co) * max(.06, mx)
                     x.dat(_c4g_cong(goc_co, T_, len(x.nodes), self.total_t(), cuon=.5, song=.45, pha=i * 1.7))
         else:
             for x in self.xuc:
@@ -16650,6 +16856,12 @@ class Chapter4:
         self.giup_t = 0.0             # ong Xuong hien len giup
         self.da_giup = False
         self.nhanh = 1.0              # duoc giup thi chay nhanh hon
+        self.suc_t = 0.0              # suc manh ong Xuong con bao lau
+        self.vien_k = 0.0             # vien sang bung len luc vua duoc giup
+        self.mau_man = 0.0            # mau be bet tren man hinh
+        self._sg = 0
+        self.vun = []                 # xuong vo + thit dang bay
+        self.khoi_t = None
         self.ct = 0.0
         self.seq_i = 0
         self.seq = []
@@ -16695,6 +16907,15 @@ class Chapter4:
         self.pet.hide()
         self.vong_quat = Node(c4_vong_do(C4G_QUAT_R))
         self.vach = [Node(c4g_vach()) for _ in range(3)]
+        rng_ = random.Random(31)
+        self.manh_xuong = [Node(c4g_manh_xuong(rng_)) for _ in range(16)]
+        self.cuc_thit = [Node(c4g_cuc_thit(rng_)) for _ in range(14)]
+        self.khoi4 = [Node(c4g_khoi()) for _ in range(12)]
+        self.vet_mau = Node(c4g_vet_mau())
+        for nd in self.manh_xuong + self.cuc_thit + self.khoi4 + [self.vet_mau]:
+            nd.zone = 'san'
+            nd.visible = False
+            self.W.always.append(nd)
         self.tro = Node(c4g_tro())
         self.bui = Node(c4g_bui_tro())
         self.tim_nd = Node(build_tim())
@@ -17390,16 +17611,18 @@ class Chapter4:
 
     def bat_dau_vo(self):
         self.vo_t = 0.0
-        self.sfx.play('rumble', 1.0)
-        self.shake = .02
 
     def nuot_tick(self, dt, px, pz):
-        """Canh vua qua cong (phase NUOT)."""
+        """Canh vua qua cong (phase NUOT). Khong bao truoc gi ca: tu nhien
+        khoi den phut ra sau lung ong Xuong, con quai trong khoi chom ra, ôm
+        siet ong cang luc cang chat roi bop vo tung."""
         self.ct += dt
         while self.seq_i < len(self.seq) and self.ct >= self.seq[self.seq_i][0]:
             self.seq[self.seq_i][1]()
             self.seq_i += 1
         P = self.pet
+        self.vun_tick(dt)
+        self.khoi4_tick(dt)
         if self.vo_t is None:                   # dang hoi chuyen
             self.sync_skeleton(dt)
             self.skel_mat_toi(px, pz, dt)
@@ -17410,60 +17633,142 @@ class Chapter4:
         t0 = self.vo_t
         self.vo_t += dt
         t = self.vo_t
-        sk0 = getattr(self, '_sk0', None)
-        if sk0 is None:
+
+        def q(x):
+            return t0 < x <= t
+        if getattr(self, '_sk0', None) is None:
             sk0 = self._sk0 = self.skel_root.copy()
             d = np.array([sk0[0] - px, 0, sk0[2] - pz], np.float32)
             d /= max(1e-3, float(np.linalg.norm(d)))
             self._vo_dir = d
-        d = self._vo_dir
-        self.shake = max(self.shake, .012 + .02 * min(1.0, t / .9))
-        if t < .9:                               # dat rung, mau loang duoi chan ong
-            self.sync_skeleton(dt)
-            P.bong.visible = True
-            P.bong.pos[:] = (sk0[0], .015, sk0[2])
-            self.ngoanh((sk0[0], 1.2, sk0[2]), dt, 2.0)
-            return
-        if P.state == 'an':                       # chom len tu duoi dat
+            self.khoi_t = 0.0
+            self._khoi_o = sk0 + d * .75
             P.state = 'cs'
+            P.t = 0.0
             P.gd = 1
-            P.pos[:] = (sk0[0] + d[0] * 1.5, 0.0, sk0[2] + d[2] * 1.5)
+            P.pos[:] = sk0 + d * .62
             P.yaw = math.atan2(-d[0], -d[2])
-            self.sfx.play('ru', 1.0)
-            self.red = .5
-            self.flash = .4
-        k = min(1.0, (t - .9) / .45)
-        P.y = -2.6 * (1 - k)
-        if t < 3.4:
-            P.ngua = min(.95, .95 * k)
-        else:
-            P.ngua = max(0.0, P.ngua - dt * 1.5)
-        P.mom = 1.0 if t < 2.1 else .35 + .45 * abs(math.sin(t * 8))
+            P.ngua, P.y, P.mom = 1.15, 0.0, .3
+            P.om = (sk0.copy(), 0.0, 0.0)
+            self.sfx.play('growl', .9)
+            self.sfx.play('tat', .6)
+        sk0, d = self._sk0, self._vo_dir
+        no = 2.6
+        if t < no:
+            kv = max(0.0, min(1.0, (t - .45) / .5))
+            kv = kv * kv * (3 - 2 * kv)
+            ks = max(0.0, min(1.0, (t - 1.0) / (no - 1.0)))
+            P.om = (sk0.copy(), kv, ks)
+            P.rung = .012 + .05 * ks
+            P.mom = .35 + .65 * ks
+            self.skel_root[:] = sk0
+            self.sync_skeleton(dt)
+            if ks > 0:                            # bi siet: run bat, xuong ken ket
+                j = np.random.uniform(-1, 1, 3).astype(np.float32) * .035 * ks
+                j[1] = 0
+                self.skel_root[:] = sk0 + j
+                self.sync_skeleton(0.0)
+            self.shake = max(self.shake, .006 + .03 * ks)
+            for x, k in ((.5, ('cao', .8)), (.95, ('dap', 1.0)), (1.35, ('crack', .7)),
+                         (1.8, ('crack', .85)), (2.15, ('crack', 1.0)), (2.4, ('crack', 1.0))):
+                if q(x):
+                    self.sfx.play(*k)
+            self.ngoanh((sk0[0], 1.85, sk0[2]), dt, 2.6)
+        if q(no):                                 # bop vo tung
+            self.no_xuong()
+        if t >= no:
+            kv = 1.0 - max(0.0, min(1.0, (t - no - .3) / .9))
+            P.om = (sk0.copy(), kv, 1.0) if kv > .01 else None
+            P.rung = max(0.0, P.rung - dt * .1)
+            P.mom = 1.0 if t < no + 1.6 else max(.2, P.mom - dt)
+            if q(no + .45):
+                self.sfx.play('roar', 1.0)
+            if t > no + 1.0:
+                P.ngua = max(0.0, P.ngua - dt * 1.1)
+                P.quay_ve((px, pz), dt, 2.0)
+            self.ngoanh(P.mieng() if t < no + 1.3 else P.tam(), dt, 2.4)
+        P._j = (np.random.uniform(-1, 1, 3) * P.rung).astype(np.float32)
         P.t += dt
         P.sync()
-        if t < 2.15:                              # ong bi nhac len, keo toi mom
-            self.sync_skeleton(dt)
-            kk = max(0.0, min(1.0, (t - 1.35) / .7))
-            m = P.mieng()
-            dich = np.array([m[0], m[1] - .80, m[2]], np.float32)
-            self.skel_root[:] = sk0 + (dich - sk0) * kk
-            self.skel_root[1] = sk0[1] + (dich[1] - sk0[1]) * kk
-        if t0 < 1.0 <= t:
-            self.shake = .04
-        if t0 < 2.15 <= t:                        # nhai nat
-            self.skel_bien()
-            self.sfx.play('nhai', 1.0)
-            self.sfx.play('trung', 1.0)
-            self.red = .85
-            self.shake = .05
-        if t0 < 2.9 <= t:
-            self.sfx.play('nhai', 1.0)
-        if t > 3.4:
-            P.quay_ve((px, pz), dt, 2.0)
-        self.ngoanh(P.mieng() if t < 3.4 else P.tam(), dt, 2.4)
-        if t > 4.4:
+        if t > no + 2.4:
             self._sk0 = None
+            P.om = None
+            P.rung = 0.0
+            P._j[:] = 0
             self.bat_dau_danh()
+
+    def no_xuong(self):
+        """Ong Xuong vo tung: xuong bay toe, mau phut khap noi."""
+        c = self.skel_root + np.array([0, 1.1, 0], np.float32)
+        rng = random.Random(11)
+        d = self._vo_dir
+        self.vun = []
+
+        def them(nd, toc):
+            a = rng.uniform(0, 6.28)
+            v = np.array([math.cos(a) * toc - d[0] * 1.5, rng.uniform(2.5, 6.0),
+                          math.sin(a) * toc - d[2] * 1.5], np.float32)
+            self.vun.append([nd, v, rng.uniform(-9, 9), rng.uniform(-9, 9), False])
+        for nd in list(self.skel.values()) + [self.sk_skull, self.sk_jaw, self.sk_neck]:
+            R0 = nd.Rm if getattr(nd, 'Rm', None) is not None else (
+                rot_y(nd.yaw) @ rot_x(nd.pitch))
+            nd.Rm = np.asarray(R0, np.float32).copy()
+            nd.br += .4
+            them(nd, rng.uniform(2.5, 5.5))
+        for nd in self.manh_xuong + self.cuc_thit:
+            nd.visible = True
+            nd.pos[:] = c + np.array([rng.uniform(-.25, .25), rng.uniform(-.5, .4),
+                                      rng.uniform(-.25, .25)], np.float32)
+            nd.Rm = (rot_y(rng.uniform(0, 6)) @ rot_x(rng.uniform(0, 6))).astype(np.float32)
+            them(nd, rng.uniform(3.0, 8.0))
+        self.skel_gone = True
+        self.holy_light.intensity = 0.0
+        self.vet_mau.visible = True
+        self.vet_mau.pos[:] = (self.skel_root[0], 0.0, self.skel_root[2])
+        for k, v in (('no', 1.0), ('toe', 1.0), ('trung', 1.0), ('crack', 1.0), ('nhai', .8)):
+            self.sfx.play(k, v)
+        self.red = .9
+        self.flash = .35
+        self.shake = .07
+        self.mau_man = 1.0
+
+    def vun_tick(self, dt):
+        for v in self.vun:
+            nd, vel, w1, w2, nam = v
+            if nam:
+                continue
+            vel[1] -= 14.0 * dt
+            nd.pos += vel * dt
+            nd.Rm = (rot_y(w1 * dt) @ rot_x(w2 * dt) @ nd.Rm).astype(np.float32)
+            if nd.pos[1] < .05:
+                nd.pos[1] = .05
+                vel[:] = (vel[0] * .35, -vel[1] * .25, vel[2] * .35)
+                v[2] *= .4
+                v[3] *= .4
+                if abs(vel[1]) < .8 and math.hypot(vel[0], vel[2]) < .6:
+                    v[4] = True
+
+    def khoi4_tick(self, dt):
+        """Cum khoi den phut ra sau lung ong Xuong roi tan dan."""
+        if self.khoi_t is None:
+            return
+        self.khoi_t += dt
+        t = self.khoi_t
+        o = self._khoi_o
+        lon = min(1.0, t / .3)
+        tan = max(0.0, (t - 1.6) / 2.6)
+        for i, nd in enumerate(self.khoi4):
+            sc = lon * (1.0 - min(1.0, tan)) * (1.1 + .45 * (i % 3))
+            nd.visible = sc > .02
+            if not nd.visible:
+                continue
+            a = i * 2.39996 + t * .5
+            r = .55 + .35 * (i % 4) / 3 + tan * .8
+            nd.pos[:] = (o[0] + math.cos(a) * r, .35 + (i % 6) * .38 + tan * 1.4,
+                         o[2] + math.sin(a) * r * .6)
+            nd.Rm = (rot_y(self.yaw) * sc).astype(np.float32)
+        if tan >= 1.0:
+            self.khoi_t = None
 
     def skel_mat_toi(self, x, z, dt):
         want = math.atan2(x - float(self.skel_root[0]), z - float(self.skel_root[2]))
@@ -17475,6 +17780,7 @@ class Chapter4:
         self.pet.doi('ngam')
         self.pet.ngua = 0.0
         self.pet.y = 0.0
+        self.pet.om = None
         self.pet.cd = 1.4
         self.objective = "Giết Vật Tế"
 
@@ -17504,13 +17810,88 @@ class Chapter4:
         self.giup_t = C4_GIUP_LAU
         self.mau = C4_MAU_NG
         self.nhanh = C4_GIUP_CHAY
+        self.suc_t = C4_GIUP_SUC
+        self.vien_k = 1.0
         self.red = 0.0
-        self.white = max(self.white, .55)
         self.sfx.play('holy', 1.0)
         self.sfx.play('chime', .8)
         self.say("Bộ Xương", "Ta sẽ giúp ngươi.", C4_GIUP_LAU)
         if self.pet.state not in ('chet', 'bien'):
             self.pet.doi('cho')
+
+    def ve_tinh_linh(self, screen, W, H, sc, ui, text_out):
+        """Duoc ong Xuong giup: rua man hinh sang trang nhu tinh linh bao
+        quanh, mat ong Xuong nho o tren cung kem dong ho dem nguoc."""
+        v = getattr(self, '_vig', None)
+        if v is None or v.get_size() != (W, H):
+            v = pygame.Surface((W, H), pygame.SRCALPHA)
+            v.fill((255, 248, 226, 0))
+            yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+            nx = (xx - W / 2) / (W / 2)
+            ny = (yy - H / 2) / (H / 2)
+            dd = (nx ** 6 + ny ** 6) ** (1 / 6)
+            al = np.clip((dd - .66) / .34, 0, 1) ** 1.6 * 255
+            pa = pygame.surfarray.pixels_alpha(v)
+            pa[:] = al.T.astype(np.uint8)
+            del pa
+            self._vig = v
+        k = .52 + .10 * math.sin(self.total * 2.5) + .5 * self.vien_k
+        if 0 < self.suc_t < 3.0 and math.sin(self.total * 14) < 0:
+            k *= .45                               # sap het: nhap nhay bao
+        v.set_alpha(int(255 * min(1.0, k)))
+        screen.blit(v, (0, 0))
+        g = getattr(self, '_tl_surf', None)
+        if g is None or g.get_size() != (W, H):
+            g = self._tl_surf = pygame.Surface((W, H), pygame.SRCALPHA)
+        g.fill((0, 0, 0, 0))
+        per = 2 * (W + H)
+        for i in range(30):                         # dom tinh linh troi quanh rim
+            u = (i / 30 + self.total * (.02 + .01 * (i % 4))) % 1.0
+            s_ = u * per
+            if s_ < W:
+                x, y, nx, ny = s_, 0, 0, 1
+            elif s_ < W + H:
+                x, y, nx, ny = W, s_ - W, -1, 0
+            elif s_ < 2 * W + H:
+                x, y, nx, ny = W - (s_ - W - H), H, 0, -1
+            else:
+                x, y, nx, ny = 0, H - (s_ - 2 * W - H), 1, 0
+            vao = (16 + 46 * (.5 + .5 * math.sin(self.total * 1.7 + i * 2.1))) * sc
+            x += nx * vao + math.sin(self.total * 3 + i) * 9
+            y += ny * vao + math.cos(self.total * 2.6 + i) * 9
+            r = (2.5 + 1.8 * (i % 3)) * sc
+            a = int(230 * min(1.0, k))
+            pygame.draw.circle(g, (255, 236, 180, a // 5), (int(x), int(y)), int(r * 3.2))
+            pygame.draw.circle(g, (255, 252, 236, a), (int(x), int(y)), max(1, int(r)))
+        screen.blit(g, (0, 0))
+        # mat ong Xuong nho, ro, o tren cung + so giay con lai
+        pop = 1.0 + .5 * max(0.0, (self.giup_t - (C4_GIUP_LAU - .5)) / .5)
+        u = int(H * .085 * pop)
+        cx, top = W // 2, int(10 * sc)
+        hl = pygame.Surface((u * 3, u * 3), pygame.SRCALPHA)
+        for i in range(5):
+            pygame.draw.circle(hl, (255, 236, 170, 30), (u * 3 // 2, u * 3 // 2), int(u * (1.4 - i * .16)))
+        screen.blit(hl, (cx - u * 3 // 2, top + u // 2 - u * 3 // 2))
+        sk = pygame.Surface((u, int(u * 1.12)), pygame.SRCALPHA)
+        pygame.draw.rect(sk, (240, 228, 198), (0, 0, u, int(u * .78)))
+        pygame.draw.rect(sk, (228, 214, 184), (int(u * .16), int(u * .74), int(u * .68), int(u * .30)))
+        for ex in (.16, .58):
+            pygame.draw.rect(sk, (12, 10, 12), (int(u * ex), int(u * .26), int(u * .26), int(u * .24)))
+            pygame.draw.rect(sk, (255, 214, 120), (int(u * (ex + .08)), int(u * .31), max(2, int(u * .10)), max(2, int(u * .10))))
+        pygame.draw.polygon(sk, (12, 10, 12), [(u // 2, int(u * .55)), (int(u * .43), int(u * .67)), (int(u * .57), int(u * .67))])
+        for i in range(6):
+            pygame.draw.rect(sk, (30, 24, 24), (int(u * (.20 + i * .105)), int(u * .80), max(1, int(u * .02)), int(u * .18)))
+        pygame.draw.rect(sk, (60, 48, 40), (0, 0, u, int(u * .78)), max(1, int(u * .03)))
+        screen.blit(sk, (cx - u // 2, top))
+        if self.suc_t > 0:
+            bw = int(u * 2.6)
+            by = top + int(u * 1.12) + int(6 * sc)
+            pygame.draw.rect(screen, (40, 32, 24), (cx - bw // 2, by, bw, int(6 * sc)))
+            pygame.draw.rect(screen, (255, 220, 130), (cx - bw // 2, by,
+                             int(bw * self.suc_t / C4_GIUP_SUC), int(6 * sc)))
+            so = f"{math.ceil(self.suc_t)}"
+            col = (255, 236, 170) if self.suc_t > 3 else (255, 120, 90)
+            text_out(screen, ui.f_obj, so, col, cx + u // 2 + int(30 * sc), top + int(u * .30))
 
     def chet(self):
         """Chet la het van. Khong hoi sinh tai cho nua - main.py se cho lam
@@ -17851,6 +18232,21 @@ class Chapter4:
             if self.giup_t <= 0 and P.state == 'cho':
                 P.cd = 1.0
                 P.doi('ngam')
+        self.vien_k = max(0.0, self.vien_k - dt * .5)
+        self.mau_man = max(0.0, self.mau_man - dt * .32)
+        if self.suc_t > 0 and self.phase == 'DANH':
+            self.suc_t = max(0.0, self.suc_t - dt)
+            if self.suc_t <= 0:
+                self.nhanh = 1.0
+                self.toast("Sức mạnh của ông Xương đã tan.", 2.6)
+                self.sfx.play('tat', .7)
+        if self.phase in ('DANH', 'TAN'):
+            self.vun_tick(dt)
+        if P.so_giat != self._sg:                 # no vua tu giat dut mot khuc
+            self._sg = P.so_giat
+            self.red = max(self.red, .55)
+            self.shake = max(self.shake, .035)
+            self.mau_man = max(self.mau_man, .45)
         if self.phase == 'DANH':
             trung = P.update(dt, px, pz, self.events)
             if trung:
@@ -18069,40 +18465,54 @@ class Chapter4:
         ui.ve_tam_ngam(screen, self.sung_dang_cam() is not None)
         if self.objective:
             ui.ve_muc_tieu(screen, self.objective)
+        if self.mau_man > 0.01:                  # mau toe len man hinh
+            g = pygame.Surface((W, H), pygame.SRCALPHA)
+            rng = random.Random(77)
+            a = int(215 * min(1.0, self.mau_man * 1.3))
+            for i in range(18):
+                x, y = rng.uniform(0, W), rng.uniform(0, H * .85)
+                r = rng.uniform(10, 48) * sc
+                pygame.draw.circle(g, (110, 0, 6, a), (int(x), int(y)), int(r))
+                for k in range(3):
+                    pygame.draw.circle(g, (130, 4, 10, a), (int(x + rng.uniform(-2, 2) * r),
+                                       int(y + rng.uniform(-2, 2) * r)), int(r * rng.uniform(.15, .35)))
+                dai = r * rng.uniform(1.0, 3.5) * (1.6 - self.mau_man)
+                pygame.draw.rect(g, (100, 0, 6, a), (int(x - r * .18), int(y), max(2, int(r * .36)), int(dai)))
+            screen.blit(g, (0, 0))
+        if (self.suc_t > 0 or self.giup_t > 0) and self.phase == 'DANH':
+            self.ve_tinh_linh(screen, W, H, sc, ui, text_out)
         # --- mau nguoi choi
         if self.phase in ('DANH', 'TAN'):
             bw, bh = int(230 * sc), int(14 * sc)
             bx, by = int(24 * sc), int(56 * sc)
             pygame.draw.rect(screen, (40, 16, 20), (bx, by, bw, bh))
             k = max(0.0, self.mau / C4_MAU_NG)
-            col = (226, 54, 46) if not self.da_giup else (236, 206, 120)
+            col = (226, 54, 46) if self.suc_t <= 0 else (236, 206, 120)
             pygame.draw.rect(screen, col, (bx, by, int(bw * k), bh))
             pygame.draw.rect(screen, (20, 16, 18), (bx, by, bw, bh), 2)
             text_out(screen, ui.f_small, f"MÁU  {self.mau}", (220, 200, 190),
                      bx + int(40 * sc), by - int(14 * sc))
-        if self.nhanh > 1.0 and self.phase == 'DANH':   # duoc ong Xuong giup: vien vang nhe
-            g = pygame.Surface((W, H), pygame.SRCALPHA)
-            a = int(26 + 10 * math.sin(self.total * 3))
-            for i in range(6):
-                pygame.draw.rect(g, (255, 220, 140, a // (i + 1)), (i * 6, i * 6, W - i * 12, H - i * 12), 6)
-            screen.blit(g, (0, 0))
         # --- thanh mau Vat Te
         P = self.pet
         if self.phase == 'DANH' and P.hp > 0:
             bw, bh = int(W * .46), int(16 * sc)
-            bx, by = W // 2 - bw // 2, int(H * .055)
+            dy = int(H * .11) if (self.suc_t > 0 or self.giup_t > 0) else 0
+            bx, by = W // 2 - bw // 2, int(H * .055) + dy
             s = pygame.Surface((bw, bh), pygame.SRCALPHA)
             s.fill((0, 0, 0, 150))
             screen.blit(s, (bx, by))
             k = max(0.0, P.hp / C4G_HP)
-            pygame.draw.rect(screen, (170, 26, 30), (bx, by, int(bw * k), bh))
+            pygame.draw.rect(screen, (170, 26, 30) if P.state != 'bien' else (120, 112, 110),
+                             (bx, by, int(bw * k), bh))
             for m_ in (C4G_P2, C4G_P3):
                 pygame.draw.line(screen, (30, 10, 12), (bx + int(bw * m_), by), (bx + int(bw * m_), by + bh), 2)
             pygame.draw.rect(screen, (206, 196, 180), (bx, by, bw, bh), 2)
             text_out(screen, ui.f_small, "VẬT TẾ", (210, 190, 180),
                      W // 2, by - int(22 * sc))
             goi = None
-            if P.state in ('vo_bao', 'vo'):
+            if P.state == 'bien':
+                goi = ("NÓ ĐANG TỰ XÉ XÁC MÌNH — ĐẠN KHÔNG XI NHÊ", (200, 190, 186))
+            elif P.state in ('vo_bao', 'vo'):
                 goi = ("NÓ SẮP VỒ — RA KHỎI VÒNG ĐỎ", (255, 80, 56))
             elif P.state == 'quat_bao':
                 goi = ("XÚC TU SẮP QUÉT — LÙI RA XA", (255, 120, 60))
@@ -18116,27 +18526,7 @@ class Chapter4:
                 goi = ("XÚC TU BỊ KẸT — BẮN NGAY", (255, 230, 120))
             if goi:
                 text_out(screen, ui.f_obj, goi[0], goi[1],
-                         W // 2 + random.randint(-1, 1), int(H * .15))
-        # --- mat ong Xuong hien ra giua man hinh luc giup
-        if self.giup_t > 0:
-            k = min(1.0, self.giup_t / .6, (C4_GIUP_LAU - self.giup_t) / .4 + .001)
-            g = pygame.Surface((W, H), pygame.SRCALPHA)
-            g.fill((255, 236, 190, int(70 * k)))
-            screen.blit(g, (0, 0))
-            u = int(H * .30)
-            cx, cy = W // 2, int(H * .40)
-            sk = pygame.Surface((u, int(u * 1.12)), pygame.SRCALPHA)
-            sk.fill((0, 0, 0, 0))
-            pygame.draw.rect(sk, (236, 222, 190, 255), (0, 0, u, int(u * .78)))
-            pygame.draw.rect(sk, (226, 210, 178, 255), (int(u * .16), int(u * .74), int(u * .68), int(u * .30)))
-            for ex in (.18, .56):
-                pygame.draw.rect(sk, (12, 10, 12, 255), (int(u * ex), int(u * .26), int(u * .26), int(u * .24)))
-                pygame.draw.rect(sk, (255, 240, 200, 255), (int(u * (ex + .07)), int(u * .31), int(u * .11), int(u * .11)))
-            pygame.draw.polygon(sk, (12, 10, 12, 255), [(u // 2, int(u * .55)), (int(u * .44), int(u * .66)), (int(u * .56), int(u * .66))])
-            for i in range(6):
-                pygame.draw.rect(sk, (30, 24, 24, 255), (int(u * (.20 + i * .105)), int(u * .80), 2, int(u * .18)))
-            sk.set_alpha(int(220 * k))
-            screen.blit(sk, (cx - u // 2, cy - u // 2))
+                         W // 2 + random.randint(-1, 1), int(H * .15) + dy)
         if self.prompt and not self.dlg:
             ui.ve_nhac(screen, self.prompt)
         entry = None
