@@ -15575,6 +15575,7 @@ def c4_vm_dua(loai):
     return m
 
 
+C4_SK_HONG_C = _tl((0.0, 1.93, .10))   # tam hong: cho than tren gap xuong khi cui
 C4_NGOI_H = .62                      # ngoi khoanh chan: ha goc bo xuong xuong bay nhieu
 
 
@@ -16387,6 +16388,7 @@ class Chapter4:
             nd.visible = False
             self.W.always.append(nd)
         self.sk_ng = 0.0
+        self.sk_eo = 0.0
         self.eye_ep = None
         self.dua_k = 0.0
         self._dt_phep = 0.0
@@ -16618,12 +16620,25 @@ class Chapter4:
     # Buoc qua cong la dung ngay dau con duong do. Quay sang trai thay bo xuong
     # quy nhin vong ma phap do. No doi het sung, dat vao vong, doc phep, vong
     # no tung ca hai ra. Dung day, no nhat hai khau sung len dua lai.
+    def _sk_M(self, chan=False):
+        """Xoay cua mot manh xuong: chan chi nghieng, than tren con gap o hong."""
+        Rn = rot_y(self.skel_yaw) @ rot_x(self.sk_ng)
+        return Rn if chan else Rn @ rot_x(self.sk_eo)
+
+    def _sk_T(self, o, chan=False):
+        """Diem o (toa do bo xuong dung thang) ra the gioi theo tu the hien tai."""
+        hc = np.array(C4_SK_HONG_C, np.float32)
+        Rn = rot_y(self.skel_yaw) @ rot_x(self.sk_ng)
+        return (self.skel_root + Rn @ hc
+                + self._sk_M(chan) @ (np.asarray(o, np.float32) - hc))
+
     def skel_pose(self, nghieng=0.0, tay_r=None, tay_l=None, chan=0.0, buoc=0.0,
-                  khoanh=False):
-        """Dat bo xuong bang Rm: nghieng ca nguoi (+ = cui ve truoc), tay
-        phai/trai xoay quanh vai, chan > 0 thi hai chan gap ra sau (quy)."""
+                  khoanh=False, eo=0.0):
+        """Dat bo xuong bang Rm: nghieng ca nguoi (+ = cui ve truoc), eo = gap
+        than tren o hong (cui nhat do), tay phai/trai xoay quanh vai, chan > 0
+        thi hai chan dua ra truoc."""
         self.sk_ng = nghieng
-        Rr = rot_y(self.skel_yaw) @ rot_x(nghieng)
+        self.sk_eo = eo
         root = self.skel_root
         sw = math.sin(self.skel_step) * .42 * buoc
         for bid, nd in self.skel.items():
@@ -16643,22 +16658,25 @@ class Chapter4:
                 Rj = rot_x(s_ * sw)
                 pv = {'legL': DN_SK_HONG_L, 'legR': DN_SK_HONG_R,
                       'armL': DN_SK_VAI_L, 'armR': DN_SK_VAI_R}[bid]
+            la_chan = bid in ('legL', 'legR')
+            M = self._sk_M(la_chan)
             if Rj is None:
-                nd.Rm = (Rr @ Rd).astype(np.float32)
-                nd.pos[:] = root + Rr @ o
+                nd.Rm = (M @ Rd).astype(np.float32)
+                nd.pos[:] = self._sk_T(o, la_chan)
             else:
                 pv = np.array(pv, np.float32)
-                nd.Rm = (Rr @ Rj @ Rd).astype(np.float32)
-                nd.pos[:] = root + Rr @ (pv + Rj @ (o - pv))
+                nd.Rm = (M @ Rj @ Rd).astype(np.float32)
+                nd.pos[:] = self._sk_T(pv + Rj @ (o - pv), la_chan)
             if buoc:
                 nd.pos[1] += abs(math.sin(self.skel_step)) * .03
-        p = root + Rr @ np.array(NG_SKULL_ON, np.float32)
+        Rr = self._sk_M()
+        p = self._sk_T(NG_SKULL_ON)
         self.sk_skull.pos[:] = p
         self.sk_skull.Rm = Rr.astype(np.float32)
         k = min(1.0, self.talk / 0.30) if self.talk > 0 else 0.0
         self.sk_jaw.pos[:] = p + Rr @ np.array([0, -.064, 0], np.float32)
         self.sk_jaw.Rm = (Rr @ rot_x(.26 * k * abs(math.sin(self.total * 12.0)))).astype(np.float32)
-        self.sk_neck.pos[:] = root + Rr @ np.array(NG_NECK_AT, np.float32)
+        self.sk_neck.pos[:] = self._sk_T(NG_NECK_AT)
         self.sk_neck.Rm = Rr.astype(np.float32)
         self.holy_light.pos[:] = (root[0], root[1] + 1.30, root[2])
         # ngoi khoanh chan: giau hai chan thang, hien hai chan gap bat cheo
@@ -16671,25 +16689,23 @@ class Chapter4:
 
     def skel_tay(self, dich, ben='R'):
         """Xoay tay (R/L) cua bo xuong chi ve diem dich (the gioi)."""
-        Rr = rot_y(self.skel_yaw) @ rot_x(self.sk_ng)
+        Rr = self._sk_M()
         pv = DN_SK_VAI_R if ben == 'R' else DN_SK_VAI_L
-        vai = self.skel_root + Rr @ np.array(pv, np.float32)
+        vai = self._sk_T(pv)
         d = Rr.T @ (np.asarray(dich, np.float32) - vai)
         d = d / max(1e-4, float(np.linalg.norm(d)))
         return (huong_toi(d) @ rot_x(math.pi / 2)).astype(np.float32)
 
     def skel_ban_tay(self, Rj, ben='R'):
-        Rr = rot_y(self.skel_yaw) @ rot_x(self.sk_ng)
         pv = np.array(DN_SK_VAI_R if ben == 'R' else DN_SK_VAI_L, np.float32)
-        return self.skel_root + Rr @ (pv + Rj @ np.array([0, -.62, 0], np.float32))
+        return self._sk_T(pv + Rj @ np.array([0, -.62, 0], np.float32))
 
     def skel_tay_tron(self, dich, k, ben='R'):
         """Tay buong xuong (k=0) -> chi toi dich (k=1)."""
         if k <= 0:
             return None
-        Rr = rot_y(self.skel_yaw) @ rot_x(self.sk_ng)
         pv = DN_SK_VAI_R if ben == 'R' else DN_SK_VAI_L
-        vai = self.skel_root + Rr @ np.array(pv, np.float32)
+        vai = self._sk_T(pv)
         nghi = vai + np.array([0, -.6, 0], np.float32)
         return self.skel_tay(nghi + (np.asarray(dich, np.float32) - nghi) * min(1.0, k), ben)
 
@@ -16740,6 +16756,7 @@ class Chapter4:
         self.skel_root[:] = (C4_SKEL_DUNG[0], 0.0, C4_SKEL_DUNG[1])
         self.skel_mat(C4_VONG_PHEP[0], C4_VONG_PHEP[1])
         self.sk_ng = 0.0
+        self.sk_eo = 0.0
         self.dua_k = 0.0
         self.eye_ep = None
         self.objective = ""
@@ -16756,14 +16773,21 @@ class Chapter4:
         return dict(nghieng=.14 * k, chan=0.0 if khoanh else 1.35 * min(1.0, k / .75),
                     khoanh=khoanh)
 
+    def cam_giu(self, ben, xa=.55, cao=1.06, ra=.17):
+        """Cho ban tay om sung truoc nguc (tay phai cua bo xuong nam ben +x)."""
+        sx = ra if ben == 'R' else -ra
+        return (self.skel_root + np.array([0, cao, 0], np.float32)
+                + rot_y(self.skel_yaw) @ np.array([sx, 0, xa], np.float32))
+
     def sung_trong_tay(self, ten, ben, Rj, ngang=False):
         """Khau sung trong ban tay bo xuong: nong chi ra truoc mat no
         (ngang=True: nam ngang tren tay, luc dua cho nguoi choi)."""
         nd = self.sung_vat[ten]
         nd.visible = True
         nd.pos[:] = self.skel_ban_tay(Rj, ben)
-        if ngang:
-            nd.Rm = rot_y(self.skel_yaw + math.pi / 2).astype(np.float32)
+        if ngang:                       # nam ngang truoc nguc, nong chi vao giua
+            g = math.pi / 2 if ben == 'R' else -math.pi / 2
+            nd.Rm = rot_y(self.skel_yaw + g).astype(np.float32)
         else:
             nd.Rm = (rot_y(self.skel_yaw + math.pi) @ rot_x(.25)).astype(np.float32)
 
@@ -16774,7 +16798,7 @@ class Chapter4:
         pb = self.pb
         vong = self.W.N['vong_phep']
         cx, cz = C4_VONG_PHEP
-        dau_sk = (float(self.skel_root[0]), float(self.skel_root[1]) + .95,
+        dau_sk = (float(self.skel_root[0]), float(self.skel_root[1]) + 1.15,
                   float(self.skel_root[2]))
         bam = bool(inp['interact'] or inp['click'])
         self.prompt = ""
@@ -16799,7 +16823,7 @@ class Chapter4:
         elif pb == 'dung':                      # dung day, di toi truoc mat minh
             tu = self.quy(1.0 - ku_e(t / .9))
             if t > .9:
-                x, z = self.truoc_mat(1.55)
+                x, z = self.truoc_mat(2.0)
                 toi = self.skel_di_toi(x, z, dt)
                 buoc = 0.0 if toi else 1.0
                 if toi:
@@ -16819,20 +16843,17 @@ class Chapter4:
         elif pb in ('dua1', 'dua2'):
             ben = 'R' if pb == 'dua1' else 'L'
             self.ngoanh(dau_sk, dt, 2.0)
-            xa = 1.55 - .55 * ku_e((t - .15) / .45) * (1 - ku_e((t - 1.0) / .45))
+            xa = 2.0 - .85 * ku_e((t - .15) / .45) * (1 - ku_e((t - 1.0) / .45))
             x, z = self.truoc_mat(xa)
             self.skel_root[0], self.skel_root[2] = x, z
             self.skel_mat(float(self.pos[0]), float(self.pos[2]))
             self.dua_k = ku_e(t / .5) * (1 - ku_e((t - .95) / .4))
             diem = self.diem_dua()
-            if pb == 'dua2':                    # tay phai van cam khau luc
-                tay_r = self.skel_tay_tron(self.skel_root + np.array([.0, .55, 0], np.float32)
-                                           + rot_y(self.skel_yaw) @ np.array([-.2, 0, .35], np.float32),
-                                           .6, 'R')
-                self.sung_trong_tay('luc', 'R', tay_r)
-            k_tay = ku_e((t - .3) / .5) if t < .95 else 1.0 - .4 * ku_e((t - .95) / .5)
-            giu = self.skel_root + np.array([0, .55, 0], np.float32) + \
-                rot_y(self.skel_yaw) @ np.array([.2 if ben == 'L' else -.2, 0, .35], np.float32)
+            if pb == 'dua2':                    # tay phai van om khau luc truoc nguc
+                tay_r = self.skel_tay(self.cam_giu('R'), 'R')
+                self.sung_trong_tay('luc', 'R', tay_r, ngang=True)
+            k_tay = ku_e((t - .3) / .5) if t < .95 else 1.0
+            giu = self.cam_giu(ben)
             dich = diem if t < .95 else diem + (giu - diem) * ku_e((t - .95) / .5)
             Rj = self.skel_tay_tron(dich, k_tay, ben)
             if ben == 'R':
@@ -16842,7 +16863,7 @@ class Chapter4:
             if t >= .9:
                 self.vmDua.visible = False
                 if Rj is not None:
-                    self.sung_trong_tay(self.dua_loai, ben, Rj)
+                    self.sung_trong_tay(self.dua_loai, ben, Rj, ngang=True)
             if self.t_qua(.9):
                 self.sfx.play('gat', .8)
             if pb == 'dua1' and t > 1.45:   # roi rut luon khau shotgun ra dua
@@ -16864,16 +16885,13 @@ class Chapter4:
             k_ha = ku_e((t - 3.0) / .9)
             cho = {'luc': np.array([cx + .28, .05, cz + .22], np.float32),
                    'sg': np.array([cx - .22, .05, cz + .22], np.float32)}
-            # tay cam sung truoc nguc: ngoi xuong thi ha theo nguoi
-            goc = np.array([self.skel_root[0], .55 + .6 * self.skel_root[1],
-                            self.skel_root[2]], np.float32)
-            giu_r = goc + rot_y(self.skel_yaw) @ np.array([-.2, 0, .35], np.float32)
-            giu_l = goc + rot_y(self.skel_yaw) @ np.array([.2, 0, .35], np.float32)
-            tay_r = self.skel_tay_tron(giu_r + (cho['luc'] - giu_r) * k_ha, .6 + .4 * k_ha, 'R')
-            tay_l = self.skel_tay_tron(giu_l + (cho['sg'] - giu_l) * k_ha, .6 + .4 * k_ha, 'L')
+            # om sung truoc nguc (ngoi xuong thi ha theo nguoi) roi dat xuong
+            giu_r, giu_l = self.cam_giu('R'), self.cam_giu('L')
+            tay_r = self.skel_tay(giu_r + (cho['luc'] - giu_r) * k_ha, 'R')
+            tay_l = self.skel_tay(giu_l + (cho['sg'] - giu_l) * k_ha, 'L')
             if t < 3.9:
-                self.sung_trong_tay('luc', 'R', tay_r)
-                self.sung_trong_tay('sg', 'L', tay_l)
+                self.sung_trong_tay('luc', 'R', tay_r, ngang=True)
+                self.sung_trong_tay('sg', 'L', tay_l, ngang=True)
             else:
                 for ten in ('luc', 'sg'):
                     nd = self.sung_vat[ten]
@@ -16950,10 +16968,19 @@ class Chapter4:
                     self.skel_mat(cx, cz, dt)
                     self._nhat_t = getattr(self, '_nhat_t', 0.0) + dt
                     c = ku_e(self._nhat_t / .6) * (1 - ku_e((self._nhat_t - 1.0) / .6))
-                    tu = dict(nghieng=.85 * c, chan=0.0)
-                    self.sk_ng = tu['nghieng']
-                    tay_r = self.skel_tay_tron(g_l, c * 1.4, 'R')
-                    tay_l = self.skel_tay_tron(self.sung_vat['sg'].pos, c * 1.4, 'L')
+                    # cui gap o hong, khuyu goi mot chut (chan lun vao bong)
+                    tu = dict(nghieng=0.0, chan=0.0, eo=1.15 * c)
+                    self.sk_ng, self.sk_eo = 0.0, tu['eo']
+                    self.skel_root[1] = -.18 * c
+                    if not getattr(self, '_cam', False):
+                        self._dat_cho = (g_l.copy(), self.sung_vat['sg'].pos.copy())
+                        tay_r = self.skel_tay_tron(g_l, c * 1.4, 'R')
+                        tay_l = self.skel_tay_tron(self.sung_vat['sg'].pos, c * 1.4, 'L')
+                    else:                       # da cam: dung dan len, sung theo tay len nguc
+                        k = 1.0 - c
+                        a_r, a_l = self._dat_cho
+                        tay_r = self.skel_tay(a_r + (self.cam_giu('R') - a_r) * k, 'R')
+                        tay_l = self.skel_tay(a_l + (self.cam_giu('L') - a_l) * k, 'L')
                     if self._nhat_t > .7:
                         self._cam = True
                     if self._nhat_t > 1.7:
@@ -16961,21 +16988,27 @@ class Chapter4:
                         self.pt = 0.0
                 if getattr(self, '_cam', False):
                     if tay_r is None:
-                        tay_r = self.skel_tay_tron(g_l, .4, 'R')
+                        tay_r = self.skel_tay(self.cam_giu('R'), 'R')
                     if tay_l is None:
-                        tay_l = self.skel_tay_tron(g_l, .4, 'L')
-                    self.sung_trong_tay('luc', 'R', tay_r)
-                    self.sung_trong_tay('sg', 'L', tay_l)
+                        tay_l = self.skel_tay(self.cam_giu('L'), 'L')
+                    self.sung_trong_tay('luc', 'R', tay_r, ngang=True)
+                    self.sung_trong_tay('sg', 'L', tay_l, ngang=True)
             else:
-                x, z = self.truoc_mat(1.6)
+                self.skel_root[1] = 0.0
+                x, z = self.truoc_mat(2.1)
                 toi = self.skel_di_toi(x, z, dt)
                 buoc = 0.0 if toi else 1.0
                 if toi:
                     self.skel_mat(float(self.pos[0]), float(self.pos[2]), dt)
                 Ry = rot_y(self.skel_yaw)
                 nguc = self.skel_root + np.array([0, .95, 0], np.float32)
-                tay_r = self.skel_tay(nguc + Ry @ np.array([-.16, -.12, .6], np.float32), 'R')
-                tay_l = self.skel_tay(nguc + Ry @ np.array([.16, .02, .6], np.float32), 'L')
+                # hai tay chia ra truoc, khong bat cheo: tay phai ben +x
+                if toi:
+                    self._chia_t = getattr(self, '_chia_t', 0.0) + dt
+                k = ku_e(getattr(self, '_chia_t', 0.0) / .8)
+                xa = .40 + .22 * k
+                tay_r = self.skel_tay(nguc + Ry @ np.array([.17, .16, xa], np.float32), 'R')
+                tay_l = self.skel_tay(nguc + Ry @ np.array([-.17, .02, xa], np.float32), 'L')
                 self.sung_trong_tay('luc', 'R', tay_r, ngang=True)
                 self.sung_trong_tay('sg', 'L', tay_l, ngang=True)
                 self.ngoanh(dau_sk, dt, 2.0)
@@ -16989,7 +17022,8 @@ class Chapter4:
                     ], then=self.nhan_sung)
         if self.phase == 'PHEP':
             self.skel_pose(nghieng=tu['nghieng'], tay_r=tay_r, tay_l=tay_l,
-                           chan=tu['chan'], buoc=buoc, khoanh=tu.get('khoanh', False))
+                           chan=tu['chan'], buoc=buoc, khoanh=tu.get('khoanh', False),
+                           eo=tu.get('eo', 0.0))
 
     def t_qua(self, moc):
         return self.pt - self._dt_phep < moc <= self.pt
