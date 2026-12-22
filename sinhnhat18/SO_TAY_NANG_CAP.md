@@ -249,9 +249,9 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 
 ### ✅ 23. Ch4: bỏ tiền phòng, cảnh vòng ma pháp phù phép hai khẩu súng
 - Bước qua cổng cuối chương 3 là đứng ngay đầu con đường đỏ. Không còn tiền phòng, không còn đoạn bộ xương đưa súng phù phép.
-- Camera tự quay sang trái: bộ xương đang quỳ, nhìn vòng tròn ma pháp đỏ dưới đất. "Ta nhớ ra cái này là cái gì rồi." / "Đưa hết súng của ngươi đây cho ta."
-- Bộ xương đứng dậy, lại gần. Người chơi bấm E (hoặc click) đưa **từng khẩu một bằng hai tay**: súng lục trước, shotgun sau.
-- Bộ xương quỳ xuống đặt hai khẩu vào vòng, đọc phép bằng kí tự chạy không đọc được. Vòng sáng dần, rung, rồi **nổ bùm**: cả hai văng ra xa, người chơi nằm ngửa choáng rồi đứng dậy, bộ xương cũng gượng dậy.
+- Camera tự quay sang trái: bộ xương đang **ngồi khoanh chân**, nhìn vòng tròn ma pháp đỏ dưới đất. "Ta nhớ ra cái này là cái gì rồi." / "Đưa hết súng của ngươi đây cho ta."
+- Bộ xương đứng dậy, lại gần. Người chơi bấm E (hoặc click) **một lần** là đưa liền **từng khẩu một bằng hai tay**: súng lục trước, shotgun sau.
+- Bộ xương quay lại ngồi khoanh chân, đặt hai khẩu vào vòng, đọc phép bằng kí tự chạy không đọc được. Vòng sáng dần, rung, rồi **nổ bùm**: cả hai văng ra xa, người chơi nằm ngửa choáng rồi đứng dậy, bộ xương cũng gượng dậy.
 - Bộ xương nhặt hai khẩu súng đã phù phép, cầm ngang trước ngực đưa cho người chơi: "Đó, phù phép xong rồi." / "Ta cũng chả biết nó làm được gì nữa. Chắc là vô hạn đạn, hoặc là tăng dam, hoặc cũng có thể cả hai đó." Rồi đi tiếp con đường như mọi khi.
 - **Hai khẩu súng phù phép (ch4 + ch5)**: không bao giờ hết đạn, không cần nạp (bấm R chỉ hiện "Súng đã phù phép, không cần nạp đạn.").
   - **Súng lục bạc**: bấm nhanh bắn nhanh (0,06 s giữa hai phát). Sát thương giữ nguyên, KHÔNG tăng.
