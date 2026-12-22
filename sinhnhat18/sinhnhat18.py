@@ -15303,10 +15303,10 @@ C4_DU_SPAWN = (0.0, 43.0)
 C4_DU_HET = 73.5
 C4_DU_AMB = (30, 16, 18)
 
-# --- khoang khong phang lanh
-C4_SAN_CX, C4_SAN_CZ = 0.0, 140.0
-C4_SAN_R = 27.0
-C4_SAN_SPAWN = (0.0, 120.5)
+# --- dong co danh nhau voi Vat Te (rao go bao quanh)
+C4_SAN_CX, C4_SAN_CZ = 0.0, 153.0
+C4_SAN_R = 40.0
+C4_SAN_SPAWN = (0.0, C4_SAN_CZ - C4_SAN_R + 7.5)   # loi vao van o cho cu
 C4_SAN_AMB = (26, 23, 32)
 C4_FOG = (0.055, (16, 12, 16))
 C4_FOG_SAN = (0.028, (22, 18, 26))
@@ -15734,28 +15734,70 @@ class C4World:
         self.add(c4_build_vong_phep(), (cx, 0, cz), always=True, name='vong_phep')
 
     def build_san(self):
-        """Khoang khong phang lanh. Khong co gi het, dung y la vay."""
+        """Dong co rong ban dem. Rao go bao quanh lam gioi han."""
         self._zone = 'san'
         rng = self.rng
         cx, cz, R = C4_SAN_CX, C4_SAN_CZ, C4_SAN_R
-        for ox in range(-30, 30, 10):
-            for oz in range(-30, 34, 10):
+        n0 = int(R + 6)
+        for ox in range(-n0, n0, 10):
+            for oz in range(-n0, n0 + 4, 10):
                 m = Mesh()
                 co = False
                 for tx in range(ox, ox + 10, 2):
                     for tz in range(oz, oz + 10, 2):
                         mx, mz = tx + 1, tz + 1
-                        if mx * mx + mz * mz > (R + 3.5) ** 2:
+                        if mx * mx + mz * mz > (R + 4.5) ** 2:
                             continue
                         co = True
-                        c = np.array((46, 43, 54), np.float32) * rng.uniform(.84, 1.16)
+                        k = rng.uniform(.8, 1.15)
+                        c = np.array((38, 62, 34), np.float32) * k
+                        if rng.random() < .18:           # mang co kho vang
+                            c = np.array((66, 68, 38), np.float32) * k
                         m.quad((cx + tx, 0, cz + tz), (cx + tx + 2, 0, cz + tz),
                                (cx + tx + 2, 0, cz + tz + 2), (cx + tx, 0, cz + tz + 2), c)
+                        if rng.random() < .55:           # khom co moc len
+                            gx = cx + tx + rng.uniform(.2, 1.8)
+                            gz = cz + tz + rng.uniform(.2, 1.8)
+                            h = rng.uniform(.18, .42)
+                            gc = np.array((54, 90, 44), np.float32) * rng.uniform(.8, 1.2)
+                            for j in range(3):
+                                a_ = rng.uniform(0, 3.14)
+                                dx, dz = math.cos(a_) * .09, math.sin(a_) * .09
+                                lx = rng.uniform(-.06, .06)
+                                m.tri((gx - dx, 0, gz - dz), (gx + dx, 0, gz + dz),
+                                      (gx + lx, h * rng.uniform(.7, 1.0), gz), gc)
+                                m.tri((gx + dx, 0, gz + dz), (gx - dx, 0, gz - dz),
+                                      (gx + lx, h * rng.uniform(.7, 1.0), gz), gc)
+                        if rng.random() < .03:           # vai bong hoa dai trang
+                            fx = cx + tx + rng.uniform(.3, 1.7)
+                            fz = cz + tz + rng.uniform(.3, 1.7)
+                            m.box((fx, .14, fz), (.012, .28, .012), (60, 96, 50))
+                            m.box((fx, .29, fz), (.07, .03, .07), (206, 204, 190), em=.25)
                 if co:
                     self.add(m)
+        # rao go quanh dong co: coc + hai thanh ngang, chua loi vao
+        n = 96
+        goc = [2 * math.pi * i / n for i in range(n + 1)]
+        for c0 in range(0, n, 8):
+            m = Mesh()
+            for i in range(c0, c0 + 8):
+                a0, a1 = goc[i], goc[i + 1]
+                x0, z0 = cx + math.cos(a0) * R, cz + math.sin(a0) * R
+                x1, z1 = cx + math.cos(a1) * R, cz + math.sin(a1) * R
+                mx, mz = (x0 + x1) / 2, (z0 + z1) / 2
+                go = np.array((92, 70, 48), np.float32) * rng.uniform(.8, 1.1)
+                gap = mz < cz - R + 2.5 and abs(mx - cx) < 4.6
+                if not (z0 < cz - R + 2.5 and abs(x0 - cx) < 4.6):
+                    m.box((x0, .65, z0), (.16, 1.3 + rng.uniform(-.08, .1), .16), go * .85)
+                if gap:
+                    continue
+                for y in (.45, .95):
+                    ng_prism(m, (x0, y, z0), (x1, y + rng.uniform(-.04, .04), z1),
+                             .05, .05, tuple(go), sides=4)
+            self.add(m)
         # loi vao: mot doan noi tu duong do xuong san
         m = Mesh()
-        for tz in range(int(C4_DU_Z1), int(cz - 30), 2):
+        for tz in range(int(C4_DU_Z1), int(cz - R - 3), 2):
             for i in range(5):
                 x0 = -4.0 + 8.0 * i / 5
                 x1 = -4.0 + 8.0 * (i + 1) / 5
@@ -15765,7 +15807,7 @@ class C4World:
         # Lan can hai ben doan noi. Thieu cai nay la buoc chech mot cai la di
         # thang ra khoang khong, roi di duoc ra ngoai ca vong tuong cua san.
         for sx in (-1, 1):
-            self.wall(sx * 4.1, sx * 4.6, C4_DU_Z1 - 1, cz - R + 2,
+            self.wall(sx * 4.1, sx * 4.6, C4_DU_Z1 - 1, cz - R - .3,
                       h=1.6, col=(44, 22, 28), cap=False)
         # Tuong vo hinh quanh san. Chi chua DUNG mot cho ho: loi vao, rong
         # bang hanh lang. Ho rong hon la buoc chech mot cai la ra khoang khong.
@@ -15789,8 +15831,8 @@ class C4World:
         # khong co hinh khoi, nhu thu anh sang khong ro tu dau hat xuong.
         for sx in (-1, 1):
             for sz in (-1, 1):
-                self.lamp(Light((cx + sx * 15.0, 15.0, cz + sz * 15.0),
-                                (122, 116, 158), .92, 42.0), .92, sx * sz)
+                self.lamp(Light((cx + sx * 21.0, 17.0, cz + sz * 21.0),
+                                (130, 136, 168), 1.0, 52.0), 1.0, sx * sz)
         # cong moi se moc len o cuoi san (luc dau nam duoi dat)
         self.N['cong_moi'] = self.add(dn_build_gate(5.0, 3.0),
                                       (cx, -6.0, cz + R - 2.0), name='cong_moi')
@@ -15829,7 +15871,7 @@ C4_MAU_NG = 100                    # mau nguoi choi (thanh mau)
 C4_BAT_TU_G = 1.0
 C4_GIUP_LAU = 2.8                  # ong Xuong hien len giup bao lau
 C4_GIUP_CHAY = 1.5                 # duoc ong Xuong giup: chay nhanh hon bay nhieu lan
-C4_GIUP_SUC = 20.0                 # suc manh ong Xuong cho keo dai bao lau
+C4_GIUP_SUC = 35.0                 # suc manh ong Xuong cho keo dai bao lau
 C4G_DA = (168, 134, 118)           # da xac nguoi tai nhot
 C4G_DA_T = (132, 98, 90)
 C4G_LONG = (92, 80, 66)            # long de bet mau
@@ -15974,29 +16016,7 @@ def c4g_manh_xuong(rng):
     m = Mesh()
     L = rng.uniform(.08, .26)
     m.box((0, 0, 0), (rng.uniform(.03, .06), rng.uniform(.03, .05), L), (226, 214, 188))
-    m.box((0, 0, L * .4), (.05, .05, .05), (190, 40, 40), em=.3)
-    return m
-
-
-def c4g_cuc_thit(rng):
-    m = Mesh()
-    a = rng.uniform(.06, .14)
-    m.box((0, 0, 0), (a, a * .8, a * 1.2), DN_GORE if rng.random() < .5 else DN_BLOOD_W, em=.35)
-    return m
-
-
-def c4g_vet_mau():
-    """Vung mau be bet tren dat."""
-    m = Mesh()
-    rng = random.Random(9)
-    for _ in range(22):
-        a = rng.uniform(0, 6.3)
-        r = rng.uniform(0, 2.4) ** 1.2
-        w = rng.uniform(.18, .55) * (1.4 - r / 3)
-        y = .012 + rng.random() * .004
-        x, z = math.cos(a) * r, math.sin(a) * r
-        m.quad((x - w, y, z - w), (x + w, y, z - w), (x + w, y, z + w), (x - w, y, z + w),
-               (120 + rng.randint(-20, 20), 8, 12), em=.25)
+    m.box((0, 0, L * .45), (.05, .05, .05), (236, 226, 202))          # dau xuong
     return m
 
 
@@ -16908,11 +16928,9 @@ class Chapter4:
         self.vong_quat = Node(c4_vong_do(C4G_QUAT_R))
         self.vach = [Node(c4g_vach()) for _ in range(3)]
         rng_ = random.Random(31)
-        self.manh_xuong = [Node(c4g_manh_xuong(rng_)) for _ in range(16)]
-        self.cuc_thit = [Node(c4g_cuc_thit(rng_)) for _ in range(14)]
+        self.manh_xuong = [Node(c4g_manh_xuong(rng_)) for _ in range(28)]
         self.khoi4 = [Node(c4g_khoi()) for _ in range(12)]
-        self.vet_mau = Node(c4g_vet_mau())
-        for nd in self.manh_xuong + self.cuc_thit + self.khoi4 + [self.vet_mau]:
+        for nd in self.manh_xuong + self.khoi4:
             nd.zone = 'san'
             nd.visible = False
             self.W.always.append(nd)
@@ -17698,7 +17716,8 @@ class Chapter4:
             self.bat_dau_danh()
 
     def no_xuong(self):
-        """Ong Xuong vo tung: xuong bay toe, mau phut khap noi."""
+        """Ong Xuong vo tung: chi con xuong vun bay toe khap noi (ong la bo
+        xuong, khong co mau)."""
         c = self.skel_root + np.array([0, 1.1, 0], np.float32)
         rng = random.Random(11)
         d = self._vo_dir
@@ -17715,7 +17734,7 @@ class Chapter4:
             nd.Rm = np.asarray(R0, np.float32).copy()
             nd.br += .4
             them(nd, rng.uniform(2.5, 5.5))
-        for nd in self.manh_xuong + self.cuc_thit:
+        for nd in self.manh_xuong:
             nd.visible = True
             nd.pos[:] = c + np.array([rng.uniform(-.25, .25), rng.uniform(-.5, .4),
                                       rng.uniform(-.25, .25)], np.float32)
@@ -17723,14 +17742,10 @@ class Chapter4:
             them(nd, rng.uniform(3.0, 8.0))
         self.skel_gone = True
         self.holy_light.intensity = 0.0
-        self.vet_mau.visible = True
-        self.vet_mau.pos[:] = (self.skel_root[0], 0.0, self.skel_root[2])
-        for k, v in (('no', 1.0), ('toe', 1.0), ('trung', 1.0), ('crack', 1.0), ('nhai', .8)):
+        for k, v in (('no', 1.0), ('crack', 1.0), ('gat', .9)):
             self.sfx.play(k, v)
-        self.red = .9
-        self.flash = .35
+        self.flash = .45
         self.shake = .07
-        self.mau_man = 1.0
 
     def vun_tick(self, dt):
         for v in self.vun:
