@@ -7,6 +7,8 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 
 | Khôi gọi | Trong code |
 |---|---|
+| **Cửa 1, cửa 2, … cửa 5** (Khôi gọi "cửa", KHÔNG gọi "chương" nữa — báo cáo cho Khôi cũng dùng "cửa") | `Chapter` (cửa 1), `Chapter2` … `Chapter5`; đoạn tiệc sinh nhật là `Game` (mở đầu) |
+| Chữ thoại chạy từng chữ | `go_so_chu()`, `GO_CPS`, `GO_NGHI` (ngắt ở dấu câu), vẽ trong `UI.ve_thoai()` |
 | Đường đỏ (sau đoạn thổi nến, bạn về, đi ngủ) | Cái vực: `build_chasm()`, `load_chasm()`, pha `JUMP` / `DUONG` |
 | Đường đỏ lần 2 | `load_chasm(bridge=True)` trong `ph_nem` |
 | Hướng dẫn | **Là các mảnh giấy vàng trong game** (`GIAY_DOC`). Bảng hướng dẫn cũ đã xoá hẳn. |
@@ -325,6 +327,12 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Khôi bảo sửa: "Mẹo mày bé rồi" → "Mẹo mày bé"; Chúa Quỷ "thấy cực kỳ vui. Cực kỳ thú vị"; người chơi ở chương 5 xưng mày/tao cho đều; "tăng dame"; "Máu à! Mũi tên này chỉ đi đâu vậy?"; dấu ba chấm thống nhất "…"; "kí" → "ký" (ký ức, nhật ký).
 - Giữ nguyên cố ý: "71 phép thần thông", "Cứuu!!", "Có con cak", "Dell.".
 - Sửa thêm: "Hai mươi hai giờ", "tao đang thiếu đôi mắt", "người đến sau" (cái xác), bỏ "đang ở đó" thừa (Bộ Xương nói về cổng thây ma).
+
+### ✅ 32. Bỏ chữ "đang diễn", sửa đi xuyên cổng, chữ thoại chạy từng chữ
+- Bỏ hẳn dòng "( đang diễn — chờ một chút )" lúc tỉnh dậy ở cửa 1 (hàm `nhac_cho` đã xoá).
+- Đi xuyên cổng: hai cổng ở cái vực cửa 1 (cuối cầu cột đá + cuối đường thẳng) trước chỉ nhận khi đang chạm đất và sát tâm cổng → chạy lệch hoặc nhảy qua là xuyên luôn rồi rơi vực. Giờ dùng `vao_cong_vuc()`: bước qua mặt cổng ở bất kỳ chỗ nào trong lòng cổng, đang nhảy cũng tính. Cổng cuối đường đỏ cửa 4 nới ra hết bề ngang đường. Cổng cửa 2, 3, 5 vốn đã kiểu mặt phẳng / bấm E nên không bị.
+- Chữ thoại chạy từng chữ ~22 chữ cái/giây, ngừng ngắn ở dấu phẩy, ngừng lâu hơn ở chấm / chấm hỏi / chấm than / ba chấm. Chữ đặt sẵn chỗ nên không bị xô. Bấm E khi chữ đang chạy → hiện hết câu; bấm lần nữa mới sang câu. "[E] tiếp" chỉ hiện khi câu đã chạy xong. Câu thần chú chữ cổ vẫn hiện ngay như cũ.
+- Để kịp chạy hết chữ: đoạn đồng hồ ở tiệc, câu "Nãy giờ chưa đứa nào hỏi bố mẹ mình đi đâu." lùi 11.0 → 11.4 giây, bạn bè đứng dậy về lùi 12.0 → 13.2 giây.
 
 ### ⏳ Tiếp theo
 - Chương 5 phần tiếp: bước qua cánh cổng xám (chờ Khôi kể tiếp).

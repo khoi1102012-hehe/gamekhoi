@@ -29,6 +29,7 @@
 import os
 import sys
 import json
+import bisect
 import math
 import heapq
 import random
@@ -2861,7 +2862,7 @@ CLOCK_LINES = [
     (3.4, "Khoa", "Hai mươi hai giờ. Đúng giờ rồi đấy."),
     (6.0, "Minh", "Thôi chết. Muộn rồi, bọn tao phải về đây."),
     (8.8, "Thảo", "Mai bọn tao qua dọn giúp cho. Ngủ ngon nhé."),
-    (11.0, "", "Nãy giờ chưa đứa nào hỏi bố mẹ mình đi đâu."),
+    (11.4, "", "Nãy giờ chưa đứa nào hỏi bố mẹ mình đi đâu."),
 ]
 LEAVE_LINES = [
     (1.2, "Minh", "Sinh nhật vui vẻ nhé. Khoá cửa cẩn thận đấy."),
@@ -3138,7 +3139,7 @@ class Game:
             self.aim_person(1, CLOCK_PT, _smooth((t - 2.6) / 1.2) * 0.75, body_share=0.35)
         elif 5.4 <= t < 6.8:
             self.aim_person(1, CLOCK_PT, (1 - _smooth((t - 5.4) / 1.4)) * 0.75, body_share=0.35)
-        if self.t > 12.0:
+        if self.t > 13.2:
             for i in range(3):
                 sx, sz, _ = self.home[i]
                 self.paths[i] = [(sx * 0.5, 2.2 + i * 0.5), (0.0, 4.4), (0.0, 6.6)]
@@ -4214,12 +4215,6 @@ class Chapter:
             self.die("Mày rơi xuống vực.")
 
     # ------------------------------------------------------------- cac man
-    def nhac_cho(self):
-        """Dang trong doan dien, khong dieu khien duoc - noi cho nguoi choi biet
-        la game van chay chu khong phai treo."""
-        if not self.prompt and not self.sub:
-            self.prompt = "( đang diễn — chờ một chút )"
-
     def ph_nam(self, dt, inp):
         """Mo chuong 1: tinh day duoi dat, nam nghieng trong mot goc vuc.
 
@@ -4241,7 +4236,6 @@ class Chapter:
             self.yaw = 1.18 * (1 - k)
             self.pitch = -0.30 + 0.22 * k
             self.eyelid = 0.0
-        self.nhac_cho()
         if self.t > 1.1 and ('n', 0) not in self._fired:
             self._fired.add(('n', 0))
             pass  # (da xoa cau tu noi)
@@ -4261,7 +4255,6 @@ class Chapter:
         self.stand_k = 0.42 + 0.58 * k
         self.pitch = -0.08 - 0.09 * k
         self.yaw *= (1 - min(1.0, dt * 1.2))
-        self.nhac_cho()
         if self.t > .7 and ('w', 0) not in self._fired:
             self._fired.add(('w', 0))
             pass  # (da xoa cau tu noi)
@@ -4287,10 +4280,18 @@ class Chapter:
             self.trick_k = min(1.0, self.trick_k + dt / .75)
             k = self.trick_k * self.trick_k * (3 - 2 * self.trick_k)
             self.pillar_x[5] = PILLARS[5][0] * (1 - k) + TRICK_X * k
-        gx, gz = GATE_PT[0], GATE_PT[2]
-        if self.on_ground and math.hypot(self.pos[0] - gx, self.pos[2] - gz) < 1.5:
+        if self.vao_cong_vuc():
             self.events.append('warp')
             self.goto("PORTAL")
+
+    def vao_cong_vuc(self):
+        """Da buoc qua long cong da o bo ben kia chua. Khong can cham dat, khong
+        can dung sat tam: chay nhanh hay dang nhay qua cung tinh (truoc day
+        lao nhanh / nhay thi di xuyen qua cong)."""
+        gx, gz = GATE_PT[0], GATE_PT[2]
+        x, y, z = float(self.pos[0]), float(self.pos[1]), float(self.pos[2])
+        return (abs(x - gx) < GATE_W + .25 and z < gz + .6
+                and -2.0 < y < GATE_H + 1.0)
 
     def ph_portal(self, dt, inp):
         self.locked = True
@@ -4339,7 +4340,9 @@ class Chapter:
                 self.prompt = "▶   Bấm  E  để nói tiếp"
                 # Khong bam thi sau 9 giay tu chay tiep - khong de ai ket cung
                 # o day ma tuong game treo.
-                if (inp.get('interact') and cho > 0.40) or cho > 9.0:
+                if inp.get('interact') and cho > 0.40 and go_dang_chay():
+                    go_hien_het()                      # chu con chay: hien het cau truoc
+                elif (inp.get('interact') and cho > 0.40) or cho > 9.0:
                     self.sub = None
                     self.cong_i += 1
         else:
@@ -4511,8 +4514,7 @@ class Chapter:
         if self.t > 7.0 and ('d', 1) not in self._fired:
             self._fired.add(('d', 1))
             pass  # (da xoa cau tu noi)
-        gx, gz = GATE_PT[0], GATE_PT[2]
-        if self.on_ground and math.hypot(self.pos[0] - gx, self.pos[2] - gz) < 1.5:
+        if self.vao_cong_vuc():
             self.events.append('warp')
             self.goto("SANG2")
 
@@ -7043,6 +7045,9 @@ class Chapter2:
             self.talk = ng_lau_nhai(txt) if who else 0.0
 
     def advance_dialog(self):
+        if go_dang_chay():          # chu con dang chay: bam lan dau la hien het cau
+            go_hien_het()
+            return
         d = self.dlg
         d['i'] += 1
         if d['i'] >= len(d['lines']):
@@ -7996,7 +8001,8 @@ class Chapter2:
                 r = random.Random(int(self.total * 13.0))
                 txt = " ".join("".join(r.choice(GLYPH_CONG) for _ in range(r.randint(3, 6)))
                                for _ in range(4))
-            ui.ve_thoai(screen, entry[0], txt, cho_bam=entry[2])
+            ui.ve_thoai(screen, entry[0], txt, cho_bam=entry[2],
+                        go='{CHU}' not in entry[1])
         bits = []
         if self.hL == 'den' or self.hR == 'den':
             pct = int(self.torch_batt / 210 * 100)
@@ -12179,6 +12185,9 @@ class Chapter3:
             self.talk = ng_lau_nhai(txt) if who else 0.0
 
     def advance_dialog(self):
+        if go_dang_chay():          # chu con dang chay: bam lan dau la hien het cau
+            go_hien_het()
+            return
         d = self.dlg
         d['i'] += 1
         if d['i'] >= len(d['lines']):
@@ -16963,6 +16972,9 @@ class Chapter4:
             self.talk = ng_lau_nhai(txt) if who else 0.0
 
     def advance_dialog(self):
+        if go_dang_chay():          # chu con dang chay: bam lan dau la hien het cau
+            go_hien_het()
+            return
         d = self.dlg
         d['i'] += 1
         if d['i'] >= len(d['lines']):
@@ -18099,7 +18111,7 @@ class Chapter4:
             di = (0.9, min(C4_CONG_DU - 1.6, pz + 4.0)) if pz > self.skel_root[2] - 6 \
                 else None
             self.sync_skeleton(dt, di)
-            if pz > C4_CONG_DU - .2 and abs(px) < 1.6:
+            if pz > C4_CONG_DU - .2 and abs(px) < C4_DU_W / 2 + .6:   # ca be ngang duong: lech, nhay cung khong lot
                 self.vao_san()
         elif self.phase == 'NUOT':
             self.nuot_tick(dt, px, pz)
@@ -18527,7 +18539,8 @@ class Chapter4:
                 r = random.Random(int(self.total * 13.0))
                 txt = " ".join("".join(r.choice(GLYPH_CONG) for _ in range(r.randint(3, 6)))
                                for _ in range(4))
-            ui.ve_thoai(screen, entry[0], txt, cho_bam=entry[2])
+            ui.ve_thoai(screen, entry[0], txt, cho_bam=entry[2],
+                        go='{CHU}' not in entry[1])
         bits = []
         k_sung = self.sung_dang_cam()
         if k_sung:
@@ -19913,6 +19926,9 @@ class Chapter5:
                 self.sfx.play('quy_noi', .45)
 
     def advance_dialog(self):
+        if go_dang_chay():          # chu con dang chay: bam lan dau la hien het cau
+            go_hien_het()
+            return
         if not self.dlg:
             return
         self.dlg['i'] += 1
@@ -21198,6 +21214,55 @@ def wrap(text, font, maxw):
     return lines
 
 
+# ---- chu thoai chay tung chu (kieu go chu) ----------------------------
+# Nhip bang nhip doc binh thuong (~22 chu cai / giay), toi dau phay thi
+# ngung mot nhip ngan, dau cham / cham hoi / cham than / ba cham thi ngung
+# lau hon - doc len nghe nhu nguoi noi that.
+GO_CPS = 22.0
+GO_NGHI = {',': .16, ';': .22, ':': .22, '.': .32, '!': .32, '?': .32,
+           '…': .38, '—': .16}
+_GO = {'key': None, 't': 0.0, 'ms': 0, 'moc': [], 'het': True}
+
+
+def go_moc(tx):
+    """Moc thoi gian (giay) luc tung chu hien ra."""
+    moc, t = [], 0.0
+    for i, c in enumerate(tx):
+        t += 1.0 / GO_CPS
+        moc.append(t)
+        if c in GO_NGHI and i + 1 < len(tx) and tx[i + 1] in ' …':
+            t += GO_NGHI[c]
+    return moc
+
+
+def go_so_chu(key, tx):
+    """Cau `tx` dang hien duoc bao nhieu chu. Cau moi (hoac lau roi moi ve
+    lai) thi go lai tu dau."""
+    now = pygame.time.get_ticks()
+    if _GO['key'] != key or now - _GO['ms'] > 250:
+        _GO.update(key=key, t=0.0, ms=now, moc=go_moc(tx), het=False)
+    else:
+        _GO['t'] += min(.1, (now - _GO['ms']) / 1000.0)
+        _GO['ms'] = now
+    if _GO['het']:
+        return len(tx)
+    n = bisect.bisect_right(_GO['moc'], _GO['t'])
+    if n >= len(tx):
+        _GO['het'] = True
+    return n
+
+
+def go_dang_chay():
+    """Cau thoai dang ve co con dang go do khong."""
+    return (_GO['key'] is not None and not _GO['het']
+            and pygame.time.get_ticks() - _GO['ms'] <= 250)
+
+
+def go_hien_het():
+    """Bam E luc chu dang chay: hien het ca cau ngay."""
+    _GO['het'] = True
+
+
 def text_out(surf, font, txt, col, cx, y, shadow=(0, 0, 0), center=True):
     sh = font.render(txt, True, shadow)
     im = font.render(txt, True, col)
@@ -21569,19 +21634,32 @@ class UI:
     # Truoc day moi chuong tu ve lay nen moi chuong mot kieu. Gio chi co
     # mot cho duy nhat, chuong nao cung goi vao day.
 
-    def ve_thoai(self, s, sp, tx, cho_bam=False):
+    def ve_thoai(self, s, sp, tx, cho_bam=False, go=True):
         """Thanh thoai. Khong co hop den: chu noi thang tren canh, nhu doan
-        mo dau. Ten nguoi noi in dam, moi nhan vat mot mau."""
+        mo dau. Ten nguoi noi in dam, moi nhan vat mot mau.
+        Chu chay ra tung chu (go=False: hien ca cau ngay, vd than chu chay)."""
         W, H = s.get_size()
         col = SPEAKER_COL.get(sp, (210, 210, 210))
         y = int(H * .80)
         if sp:
             text_out(s, self.f_name, sp, col, W // 2, y - int(H * .045))
-        for ln in wrap(tx, self.f_sub, int(W * .74)):
-            body = col if sp else (180, 180, 188)
-            y += text_out(s, self.f_sub, ln if sp else "( " + ln + " )",
-                          body, W // 2, y) + 2
-        if cho_bam:
+        dong = wrap(tx, self.f_sub, int(W * .74))
+        ca = " ".join(dong)
+        con = go_so_chu((sp, ca), ca) if go else len(ca)
+        da_het = con >= len(ca)
+        cao = self.f_sub.get_height()
+        body = col if sp else (180, 180, 188)
+        for ln in dong:
+            k = max(0, min(len(ln), con))
+            con -= len(ln) + 1
+            du = ln if sp else "( " + ln + " )"
+            # dat x theo ca dong day du de chu khong bi xo dich khi chay ra
+            x0 = W // 2 - self.f_sub.size(du)[0] // 2
+            hien = ln[:k] if sp else "( " + ln[:k] + (" )" if k == len(ln) else "")
+            if k > 0:
+                text_out(s, self.f_sub, hien, body, x0, y, center=False)
+            y += cao + 2
+        if cho_bam and da_het:
             text_out(s, self.f_small, "[E] tiếp", (170, 168, 158),
                      W // 2, y + int(H * .018))
 
