@@ -1,6 +1,6 @@
 # Tu dong dong goi game "Sinh nhat thu 18" thanh file .exe cho Windows.
 # - Moi lan sua sinhnhat18/sinhnhat18.py va day len nhanh main: build .exe
-#   roi dang len muc Releases. Trang sinhnhat18.html luon tro toi ban moi nhat.
+#   roi dang len muc Releases. Trang sinhnhat18-tai.html luon tro toi ban moi nhat.
 # - Day len nhanh khac: chi build thu (tai ve o tab Actions), khong dang.
 name: Build Sinh nhat thu 18
 

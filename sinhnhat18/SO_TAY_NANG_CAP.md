@@ -334,9 +334,16 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Chữ thoại chạy từng chữ ~22 chữ cái/giây, ngừng ngắn ở dấu phẩy, ngừng lâu hơn ở chấm / chấm hỏi / chấm than / ba chấm. Chữ đặt sẵn chỗ nên không bị xô. Bấm E khi chữ đang chạy → hiện hết câu; bấm lần nữa mới sang câu. "[E] tiếp" chỉ hiện khi câu đã chạy xong. Câu thần chú chữ cổ vẫn hiện ngay như cũ.
 - Để kịp chạy hết chữ: đoạn đồng hồ ở tiệc, câu "Nãy giờ chưa đứa nào hỏi bố mẹ mình đi đâu." lùi 11.0 → 11.4 giây, bạn bè đứng dậy về lùi 12.0 → 13.2 giây.
 
+### ✅ 33. Làm lại trang web
+- Khôi chê trang tải tẻ nhạt và lộ hết game (mục "Hành trình" ghi tên từng đoạn). Bỏ hẳn mục đó.
+- Trang chính thành cửa vào bí ẩn kiểu tin nhắn; trang tải chuyển sang `sinhnhat18-tai.html`, làm lại kiểu kinh dị (đèn pin theo chuột, đồng hồ chạy tới 22:00, chữ chạy, 5 cánh cửa khoá, ảnh mờ).
+- Khôi muốn hé lộ chút cảnh đáng sợ: dùng ảnh con quái đền dạng 2 và Vật Tế dạng 2/3.
+
 ### ⏳ Tiếp theo
 - Chương 5 phần tiếp: bước qua cánh cổng xám (chờ Khôi kể tiếp).
 
 ## Đăng game
-- Trang tải: `sinhnhat18.html` (khoidoan.site/sinhnhat18.html)
+- `sinhnhat18.html` (khoidoan.site/sinhnhat18.html) = **cửa vào bí ẩn**: màn hình nhắn tin nhóm "hội sinh nhật" lúc 21:58, bạn bè gửi ảnh, rời nhóm, 22:00 "???" đổi tên nhóm thành VẬT HIẾN TẾ, hỏi "tải về không?" → bấm "có" (hoặc bấm câu đó) sang trang tải. Có chữ "bỏ qua ›" mờ hiện sau 9 giây. Kịch bản ở mảng `KB` trong file.
+- `sinhnhat18-tai.html` = **trang tải thật** (nút tải, cài đặt, phím, 5 cánh cửa khoá không lộ tên, ảnh chụp được mờ — rê chuột mới rõ). Gửi link này cho ai muốn tải thẳng.
+- Ảnh hé lộ ở `sinhnhat18/web/` (chụp thẳng trong game): `tiec.jpg`, `quai_den.jpg` (con quái ở đền dạng 2), `vat_te.jpg` (Vật Tế dạng 2), `vat_te3.jpg` (dạng 3).
 - GitHub tự build `SinhNhat18.exe` khi sửa `sinhnhat18/sinhnhat18.py`; nhánh `main` thì đăng lên Releases.
