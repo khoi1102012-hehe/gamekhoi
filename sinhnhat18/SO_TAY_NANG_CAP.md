@@ -339,6 +339,11 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Trang chính thành cửa vào bí ẩn kiểu tin nhắn; trang tải chuyển sang `sinhnhat18-tai.html`, làm lại kiểu kinh dị (đèn pin theo chuột, đồng hồ chạy tới 22:00, chữ chạy, 5 cánh cửa khoá, ảnh mờ).
 - Khôi muốn hé lộ chút cảnh đáng sợ: dùng ảnh con quái đền dạng 2 và Vật Tế dạng 2/3.
 
+### ✅ 34. Trang tải: bỏ "Chuyện gì đang xảy ra", thêm giới thiệu bản thân + xúc tu
+- Xoá mục "CHUYỆN GÌ ĐANG XẢY RA".
+- Cuối trang: mục "NGƯỜI LÀM GAME" — khoichide9A8, 2k12, làm game 6 tháng, game thứ 12, làm một mình, xưng "em", giọng vui. Nút TikTok @nhantin123, "Báo lỗi cho em" (→ TikTok), "Trang của em" (→ index.html). Ảnh đại diện: bỏ file vào `sinhnhat18/web/avatar.jpg` là tự hiện; chưa có thì hiện mặt khối vuông chớp mắt.
+- Lướt trang thì xúc tu đỏ mọc ra từ hai mép màn hình, ngừng lướt thì rút dần vào (canvas `#xuc-tu`).
+
 ### ⏳ Tiếp theo
 - Chương 5 phần tiếp: bước qua cánh cổng xám (chờ Khôi kể tiếp).
 
