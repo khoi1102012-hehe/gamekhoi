@@ -3,134 +3,324 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sinh nhật thứ 18 — Tải game</title>
-<meta name="description" content="Sinh nhật thứ 18: game kinh dị 3D góc nhìn thứ nhất. Tải về miễn phí cho Windows.">
+<title>Sinh nhật thứ 18</title>
+<meta name="description" content="Sinh nhật thứ 18: game kinh dị 3D góc nhìn thứ nhất. Tải miễn phí cho Windows.">
 <meta property="og:title" content="Sinh nhật thứ 18">
 <meta property="og:description" content="Một đêm sinh nhật không ai chúc mừng. Game kinh dị 3D — tải miễn phí.">
-<meta property="og:image" content="sinhnhat18/anh1.jpg">
+<meta property="og:image" content="https://khoidoan.site/sinhnhat18/anh1.jpg">
+<meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,800;1,400&display=swap" rel="stylesheet">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
-  :root{--bg:#0b0807;--card:#15100e;--line:#2a201c;--text:#e9e2de;--muted:#9c918c;--red:#c4302b;--red2:#e14b3f}
-  body{font-family:"Be Vietnam Pro",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
-  a{color:var(--red2)}
-  .hero{position:relative;min-height:88vh;display:flex;align-items:flex-end;justify-content:center;
-    background:url("sinhnhat18/anh1.jpg") center/cover no-repeat;text-align:center;padding:0 20px 9vh}
-  .hero::before{content:"";position:absolute;inset:0;
-    background:linear-gradient(to bottom,rgba(11,8,7,.25) 0%,rgba(11,8,7,.55) 55%,var(--bg) 100%)}
-  .hero>*{position:relative}
-  h1{font-size:clamp(40px,9vw,96px);font-weight:800;letter-spacing:.06em;line-height:1.05;
-    text-shadow:0 0 30px rgba(196,48,43,.55)}
-  .tag{color:var(--muted);font-size:clamp(15px,2.4vw,19px);margin:10px 0 30px;font-style:italic}
-  .btn{display:inline-flex;align-items:center;gap:10px;background:var(--red);color:#fff;text-decoration:none;
-    font-weight:800;font-size:19px;padding:16px 34px;border-radius:10px;
-    box-shadow:0 8px 30px rgba(196,48,43,.35);transition:transform .15s,background .15s}
-  .btn:hover{background:var(--red2);transform:translateY(-2px)}
-  .sub{margin-top:14px;font-size:14px;color:var(--muted)}
-  .sub a{color:var(--muted)}
-  main{max-width:880px;margin:0 auto;padding:30px 20px 60px}
-  section{margin-top:46px}
-  h2{font-size:22px;margin-bottom:14px;letter-spacing:.02em}
-  p{color:#cfc6c1}
-  .chs{list-style:none;counter-reset:c;display:grid;gap:10px}
-  .chs li{counter-increment:c;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
-  .chs li::before{content:"Chương " counter(c);color:var(--red2);font-weight:600;margin-right:10px}
-  .chs li.pro::before{content:"Mở đầu"}
-  .chs li.pro{counter-increment:none}
-  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-  td{padding:9px 14px;border-top:1px solid var(--line);font-size:15px}
+  :root{--red:#b3201b;--red2:#e0362c;--text:#e6dedb;--muted:#8a7f7a;--line:#241b18}
+  html{scroll-behavior:smooth}
+  body{font-family:"Be Vietnam Pro",system-ui,sans-serif;background:#000;color:var(--text);line-height:1.65;overflow-x:hidden}
+  a{color:inherit}
+
+  /* hat nhieu + vien toi phu ca trang, nhu man hinh game */
+  #nhieu{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50;opacity:.06;mix-blend-mode:screen}
+  .vien{position:fixed;inset:0;pointer-events:none;z-index:49;
+    background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.75) 100%)}
+
+  /* ---------------- man dau: den pin ---------------- */
+  .hero{position:relative;height:100vh;min-height:560px;overflow:hidden;cursor:none;
+    display:flex;align-items:center;justify-content:center;text-align:center}
+  .hero .anh{position:absolute;inset:-3%;background:url("sinhnhat18/anh1.jpg") center/cover no-repeat;
+    filter:saturate(1.2) contrast(1.1) brightness(1.25);animation:tho 9s ease-in-out infinite}
+  @keyframes tho{50%{transform:scale(1.035)}}
+  /* lop toi, chi khoet mot vong den pin quanh con tro */
+  .hero .toi{position:absolute;inset:0;
+    background:radial-gradient(circle 260px at var(--x,50%) var(--y,58%),
+      rgba(0,0,0,0) 0%,rgba(0,0,0,.2) 50%,rgba(0,0,0,.86) 100%);
+    transition:background .05s}
+  .hero.tat .toi{background:#000}
+  .hero .mat{position:absolute;top:31%;width:46px;height:12px;display:flex;justify-content:space-between;opacity:0;
+    transition:opacity .25s}
+  .hero .mat i{width:8px;height:5px;background:#ff2a1f;border-radius:50%;box-shadow:0 0 10px 3px rgba(255,30,20,.8)}
+  .hero .mat.hien{opacity:1}
+  .noi-dung{position:relative;z-index:2;padding:0 20px;pointer-events:none}
+  .noi-dung a,.noi-dung button{pointer-events:auto;cursor:pointer}
+  .gio{font:600 15px/1 ui-monospace,Consolas,monospace;letter-spacing:.35em;color:var(--red2);
+    text-shadow:0 0 12px rgba(224,54,44,.7);margin-bottom:22px;min-height:15px}
+  h1{font-size:clamp(46px,10vw,118px);font-weight:800;letter-spacing:.05em;line-height:1.12;color:#efe7e3;
+    text-shadow:0 0 40px rgba(179,32,27,.55),0 2px 0 #000}
+  h1 .so{color:var(--red2)}
+  h1.giat{animation:giat .32s steps(2) 1}
+  @keyframes giat{
+    0%{transform:translate(0);text-shadow:-4px 0 #ff1e1e,4px 0 #1e6bff}
+    25%{transform:translate(-5px,2px)}
+    50%{transform:translate(4px,-2px);text-shadow:4px 0 #ff1e1e,-4px 0 #1e6bff}
+    100%{transform:translate(0)}}
+  .tag{color:#b5aaa5;font-style:italic;font-size:clamp(15px,2.3vw,20px);margin:16px 0 40px;min-height:1.6em}
+  .tag::after{content:"▌";color:var(--red2);animation:nhay 1s steps(1) infinite;margin-left:2px}
+  @keyframes nhay{50%{opacity:0}}
+  .btn{display:inline-flex;align-items:center;gap:12px;background:var(--red);color:#fff;text-decoration:none;
+    font-weight:800;font-size:18px;letter-spacing:.04em;padding:17px 38px;border-radius:4px;border:1px solid #ff5a4e33;
+    animation:tim 2.4s ease-in-out infinite;transition:background .2s}
+  .btn:hover{background:var(--red2)}
+  @keyframes tim{0%,100%{box-shadow:0 0 0 0 rgba(179,32,27,.0)}
+    8%{box-shadow:0 0 30px 4px rgba(224,54,44,.55)}16%{box-shadow:0 0 6px 0 rgba(224,54,44,.15)}
+    24%{box-shadow:0 0 34px 6px rgba(224,54,44,.6)}40%{box-shadow:0 0 0 0 rgba(179,32,27,0)}}
+  .sub{margin-top:16px;font-size:13px;color:var(--muted);letter-spacing:.03em}
+  .goi-y{position:absolute;bottom:26px;left:0;right:0;text-align:center;z-index:2;font-size:12px;
+    letter-spacing:.3em;color:#6d625d;animation:mo 3s ease-in-out infinite}
+  @keyframes mo{50%{opacity:.35}}
+
+  /* ---------------- phan duoi ---------------- */
+  main{max-width:900px;margin:0 auto;padding:40px 22px 30px}
+  section{margin:90px 0}
+  .lo{opacity:0;transform:translateY(24px);transition:opacity 1.2s ease,transform 1.2s ease}
+  .lo.ra{opacity:1;transform:none}
+  .trich{font-size:clamp(20px,3.4vw,30px);font-style:italic;color:#d9cfcb;text-align:center;line-height:1.5}
+  .trich small{display:block;margin-top:14px;font-size:13px;font-style:normal;color:var(--muted);letter-spacing:.25em}
+  h2{font-size:13px;letter-spacing:.45em;color:var(--red2);font-weight:600;text-align:center;margin-bottom:28px}
+  .doan{color:#bfb5b0;text-align:center;max-width:620px;margin:0 auto;font-size:17px}
+
+  /* 5 canh cua khoa: khong lo ten, khong lo gi ca */
+  .cua{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:10px auto 0;max-width:560px}
+  .cua button{all:unset;cursor:pointer;position:relative;aspect-ratio:1/1.9;border-radius:46% 46% 3px 3px/24% 24% 3px 3px;
+    background:linear-gradient(#17100e,#0c0807);border:1px solid #2f231f;box-shadow:inset 0 0 30px #000;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    transition:border-color .3s,box-shadow .3s}
+  .cua button:hover,.cua button:focus-visible{border-color:#5a2a24;box-shadow:inset 0 0 30px #000,0 0 26px rgba(179,32,27,.25)}
+  .cua .la{font:600 clamp(18px,3vw,26px)/1 Georgia,serif;color:#6e4a42;letter-spacing:.08em}
+  .cua .kh{width:18px;height:14px;border:2px solid #5d4640;border-radius:3px;position:relative;margin-top:8px}
+  .cua .kh::before{content:"";position:absolute;left:2px;right:2px;top:-10px;height:10px;border:2px solid #5d4640;
+    border-bottom:0;border-radius:8px 8px 0 0}
+  .cua button.lac{animation:lac .45s}
+  @keyframes lac{20%{transform:translateX(-6px) rotate(-1deg)}40%{transform:translateX(5px) rotate(1deg)}
+    60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+  .thi-tham{min-height:1.7em;text-align:center;margin-top:22px;color:var(--red2);font-style:italic;letter-spacing:.02em;
+    transition:opacity .4s}
+
+  .chi-tiet{border-top:1px solid var(--line)}
+  details{border-bottom:1px solid var(--line)}
+  summary{cursor:pointer;list-style:none;padding:18px 4px;display:flex;justify-content:space-between;align-items:center;
+    font-weight:600;letter-spacing:.04em;color:#d8cfcb}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";color:var(--red2);font-size:22px;font-weight:400;transition:transform .3s}
+  details[open] summary::after{transform:rotate(45deg)}
+  details .ben{padding:0 4px 22px;color:#bfb5b0;font-size:15px}
+  .ben ol{padding-left:20px}.ben li{margin:6px 0}
+  .note{border-left:2px solid var(--red);padding:10px 14px;margin-top:14px;background:#0d0908}
+  code{background:#1b1311;padding:1px 6px;border-radius:3px;font-size:14px}
+  table{width:100%;border-collapse:collapse}
+  td{padding:8px 4px;border-top:1px solid #1a1311;font-size:15px}
   tr:first-child td{border-top:0}
-  td:first-child{width:40%;color:var(--muted)}
-  kbd{display:inline-block;background:#231a17;border:1px solid #3a2d28;border-bottom-width:3px;border-radius:5px;
-    padding:0 7px;font:600 13px/1.7 ui-monospace,Consolas,monospace;color:var(--text)}
-  .steps{padding-left:22px;color:#cfc6c1}
-  .steps li{margin:6px 0}
-  .note{background:var(--card);border-left:3px solid var(--red);padding:12px 16px;border-radius:6px;margin-top:14px;font-size:15px}
-  code{background:#231a17;padding:1px 6px;border-radius:4px;font-size:14px}
-  footer{text-align:center;color:var(--muted);font-size:14px;padding:30px 20px 40px;border-top:1px solid var(--line)}
-  footer a{color:var(--muted)}
+  td:first-child{width:42%;color:var(--muted)}
+  kbd{display:inline-block;background:#1a1311;border:1px solid #352723;border-bottom-width:3px;border-radius:4px;
+    padding:0 7px;margin-right:2px;font:600 12px/1.8 ui-monospace,Consolas,monospace;color:var(--text)}
+  .cuoi{text-align:center;margin:110px 0 70px}
+  .cuoi p{color:var(--muted);margin-bottom:26px;font-style:italic}
+  footer{text-align:center;color:#5f5551;font-size:13px;padding:26px 20px 38px;border-top:1px solid var(--line)}
+  footer a{color:#7d726d}
+
+  @media (max-width:640px){
+    .cua{grid-template-columns:repeat(5,1fr);gap:7px}
+    .hero{cursor:auto}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .lo{opacity:1;transform:none}
+  }
 </style>
 </head>
 <body>
+<canvas id="nhieu"></canvas>
+<div class="vien"></div>
 
-<header class="hero">
-  <div>
-    <h1>SINH NHẬT<br>THỨ 18</h1>
-    <p class="tag">một đêm sinh nhật không ai chúc mừng</p>
-    <a class="btn" id="dl" href="https://github.com/khoi1102012-hehe/gamekhoi/releases/latest/download/SinhNhat18.exe">
-      ⬇ Tải cho Windows
-    </a>
-    <p class="sub">Miễn phí · 1 file .exe, bấm đúp là chơi ·
-      <a href="https://github.com/khoi1102012-hehe/gamekhoi/releases/latest">các bản khác</a></p>
+<header class="hero" id="hero">
+  <div class="anh"></div>
+  <div class="toi"></div>
+  <div class="mat" id="mat"><i></i><i></i></div>
+  <div class="noi-dung">
+    <div class="gio" id="gio">21:59:52</div>
+    <h1 id="ten">SINH NHẬT<br>THỨ <span class="so">18</span></h1>
+    <p class="tag" id="tag"></p>
+    <a class="btn" id="dl" href="https://github.com/khoi1102012-hehe/gamekhoi/releases/latest/download/SinhNhat18.exe">⬇&nbsp; TẢI CHO WINDOWS</a>
+    <p class="sub">Miễn phí · một file .exe · bấm đúp là chơi</p>
   </div>
+  <div class="goi-y">▼&nbsp; KÉO XUỐNG NẾU DÁM</div>
 </header>
 
 <main>
-  <section>
-    <h2>Giới thiệu</h2>
-    <p>Game kinh dị 3D góc nhìn thứ nhất. Đêm sinh nhật tuổi 18, căn nhà im lặng đến lạ —
-      và mọi thứ chỉ vừa mới bắt đầu. Cầm đèn pin, giữ pin, đếm từng viên đạn, và đừng quay lưng lại quá lâu.</p>
+  <section class="lo">
+    <p class="trich">“Sao nãy giờ cả ba đứa không đứa nào chớp mắt thế nhỉ.”
+      <small>— ĐÊM SINH NHẬT</small></p>
   </section>
 
-  <section>
-    <h2>Hành trình</h2>
-    <ol class="chs">
-      <li class="pro">Đêm sinh nhật</li>
-      <li>Vực &amp; căn nhà</li>
-      <li>Nghĩa trang</li>
-      <li>Đền của Chúa Tể</li>
-      <li>Con pet</li>
-      <li>Bàn tay từ phía sau</li>
-    </ol>
+  <section class="lo">
+    <h2>CHUYỆN GÌ ĐANG XẢY RA</h2>
+    <p class="doan">Tối nay mày tròn mười tám. Bạn bè tới đủ, bánh kem, nến, tiếng cười.
+      Chỉ có điều chẳng ai nhắc tới bố mẹ mày — và căn nhà thì im hơn bình thường.<br><br>
+      Game kinh dị 3D góc nhìn thứ nhất. Đèn pin, vài viên pin, và những thứ không nên nhìn quá lâu.</p>
   </section>
 
-  <section>
-    <h2>Cách cài &amp; chơi</h2>
-    <ol class="steps">
-      <li>Bấm nút <b>Tải cho Windows</b> ở trên để tải <code>SinhNhat18.exe</code>.</li>
-      <li>Nên đặt file vào một thư mục riêng (ví dụ <code>Documents\SinhNhat18</code>) — game lưu tiến trình ngay cạnh file .exe.</li>
-      <li>Bấm đúp để chơi. Lần đầu mở có thể mất vài giây.</li>
-    </ol>
-    <div class="note">
-      <b>Windows báo “Windows protected your PC”?</b> Đó là vì game do cá nhân làm, chưa mua chứng chỉ ký số.
-      Bấm <b>More info</b> → <b>Run anyway</b> để chơi.
+  <section class="lo">
+    <h2>5 CÁNH CỬA</h2>
+    <div class="cua" id="cua">
+      <button aria-label="Cửa thứ nhất"><span class="la">I</span><span class="kh"></span></button>
+      <button aria-label="Cửa thứ hai"><span class="la">II</span><span class="kh"></span></button>
+      <button aria-label="Cửa thứ ba"><span class="la">III</span><span class="kh"></span></button>
+      <button aria-label="Cửa thứ tư"><span class="la">IV</span><span class="kh"></span></button>
+      <button aria-label="Cửa thứ năm"><span class="la">V</span><span class="kh"></span></button>
     </div>
-    <div class="note">
-      <b>Dùng Mac hoặc Linux?</b> Tải file <code>sinhnhat18.py</code> ở trang
-      <a href="https://github.com/khoi1102012-hehe/gamekhoi/releases/latest">các bản khác</a>, cài Python, rồi chạy
-      <code>pip install numpy pygame-ce</code> và <code>python sinhnhat18.py</code>.
-    </div>
+    <p class="thi-tham" id="thi-tham"></p>
   </section>
 
-  <section>
-    <h2>Điều khiển</h2>
-    <table>
-      <tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td>Di chuyển (bấm <kbd>W</kbd> hai lần để chạy)</td></tr>
-      <tr><td>Chuột</td><td>Nhìn xung quanh · chuột trái: bắn</td></tr>
-      <tr><td><kbd>Space</kbd></td><td>Nhảy</td></tr>
-      <tr><td><kbd>Shift</kbd></td><td>Đi rón rén</td></tr>
-      <tr><td><kbd>E</kbd></td><td>Tương tác</td></tr>
-      <tr><td><kbd>F</kbd> / <kbd>G</kbd></td><td>Bật đèn pin / thay pin</td></tr>
-      <tr><td><kbd>R</kbd></td><td>Nạp đạn</td></tr>
-      <tr><td><kbd>Q</kbd> / <kbd>C</kbd></td><td>Đổi đồ tay trái / đảo hai tay</td></tr>
-      <tr><td><kbd>1</kbd>–<kbd>4</kbd>, lăn chuột</td><td>Chọn ô đồ</td></tr>
-      <tr><td><kbd>B</kbd></td><td>Mở ba lô</td></tr>
-      <tr><td><kbd>F11</kbd> / <kbd>Esc</kbd></td><td>Toàn màn hình / tạm dừng</td></tr>
-    </table>
+  <section class="lo">
+    <p class="trich">“Mà khoá hay không thì cũng thế thôi.”<small>— ???</small></p>
+  </section>
+
+  <section class="lo chi-tiet">
+    <details>
+      <summary>Cách cài &amp; chơi</summary>
+      <div class="ben">
+        <ol>
+          <li>Bấm <b>Tải cho Windows</b> để tải <code>SinhNhat18.exe</code>.</li>
+          <li>Để file vào một thư mục riêng (ví dụ <code>Documents\SinhNhat18</code>) — game lưu tiến trình ngay cạnh file.</li>
+          <li>Bấm đúp để chơi. Lần đầu mở có thể mất vài giây.</li>
+        </ol>
+        <div class="note"><b>Windows báo “Windows protected your PC”?</b> Game do cá nhân làm nên chưa có chữ ký số.
+          Bấm <b>More info</b> → <b>Run anyway</b>.</div>
+        <div class="note">Nên chơi buổi tối, tắt đèn, đeo tai nghe.</div>
+      </div>
+    </details>
+    <details>
+      <summary>Điều khiển</summary>
+      <div class="ben">
+        <table>
+          <tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td>Di chuyển (bấm <kbd>W</kbd> hai lần để chạy)</td></tr>
+          <tr><td>Chuột</td><td>Nhìn · chuột trái: bắn</td></tr>
+          <tr><td><kbd>Space</kbd></td><td>Nhảy</td></tr>
+          <tr><td><kbd>Shift</kbd></td><td>Đi rón rén</td></tr>
+          <tr><td><kbd>E</kbd></td><td>Tương tác · nói tiếp</td></tr>
+          <tr><td><kbd>F</kbd> / <kbd>G</kbd></td><td>Bật đèn pin / thay pin</td></tr>
+          <tr><td><kbd>R</kbd></td><td>Nạp đạn</td></tr>
+          <tr><td><kbd>Q</kbd> / <kbd>C</kbd></td><td>Đổi đồ tay trái / đảo hai tay</td></tr>
+          <tr><td><kbd>1</kbd>–<kbd>4</kbd>, lăn chuột</td><td>Chọn ô đồ</td></tr>
+          <tr><td><kbd>B</kbd></td><td>Ba lô</td></tr>
+          <tr><td><kbd>F11</kbd> / <kbd>Esc</kbd></td><td>Toàn màn hình / tạm dừng</td></tr>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <section class="cuoi lo">
+    <p>Đúng giờ rồi đấy.</p>
+    <a class="btn" href="https://github.com/khoi1102012-hehe/gamekhoi/releases/latest/download/SinhNhat18.exe">⬇&nbsp; TẢI GAME</a>
   </section>
 </main>
 
-<footer>
-  Một trò chơi của <b>khoichide9A8</b> · <a href="index.html">khoidoan.site</a>
-</footer>
+<footer>Một trò chơi của <b>khoichide9A8</b> · <a href="index.html">khoidoan.site</a></footer>
 
 <script>
-  // Tren dien thoai khong choi duoc ban .exe -> doi chu tren nut cho ro.
-  if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-    var b = document.getElementById('dl');
-    b.textContent = '⬇ Tải (cần máy tính Windows)';
+(function () {
+  var chamLai = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var dienThoai = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+  // ---- den pin theo con tro (dien thoai: den tu lac lu) ----
+  var hero = document.getElementById('hero');
+  var tx = .5, ty = .58, x = .5, y = .58, coChuot = false;
+  hero.addEventListener('pointermove', function (e) {
+    var r = hero.getBoundingClientRect();
+    tx = (e.clientX - r.left) / r.width; ty = (e.clientY - r.top) / r.height; coChuot = true;
+  });
+  function denPin(t) {
+    if (!coChuot) { tx = .5 + Math.sin(t / 2300) * .22; ty = .56 + Math.sin(t / 1700) * .1; }
+    x += (tx - x) * .12; y += (ty - y) * .12;
+    hero.style.setProperty('--x', (x * 100).toFixed(2) + '%');
+    hero.style.setProperty('--y', (y * 100).toFixed(2) + '%');
+    requestAnimationFrame(denPin);
   }
+  requestAnimationFrame(denPin);
+
+  // ---- thinh thoang den chap chon, trong bong toi co doi mat ----
+  var mat = document.getElementById('mat');
+  function chapChon() {
+    if (!chamLai) {
+      var n = 0, lan = 2 + Math.floor(Math.random() * 3);
+      var mx = Math.random() < .5 ? 8 + Math.random() * 18 : 74 + Math.random() * 18;
+      mat.style.left = mx + '%';
+      (function nhay() {
+        hero.classList.toggle('tat');
+        if (++n < lan * 2) setTimeout(nhay, 50 + Math.random() * 110);
+        else {
+          hero.classList.add('tat'); mat.classList.add('hien');
+          setTimeout(function () { mat.classList.remove('hien'); hero.classList.remove('tat'); }, 700);
+        }
+      })();
+    }
+    setTimeout(chapChon, 7000 + Math.random() * 9000);
+  }
+  setTimeout(chapChon, 5200);
+
+  // ---- ten game thinh thoang giat ----
+  var ten = document.getElementById('ten');
+  setInterval(function () {
+    if (chamLai || Math.random() > .5) return;
+    ten.classList.remove('giat'); void ten.offsetWidth; ten.classList.add('giat');
+  }, 3100);
+
+  // ---- dong ho chay toi 22:00 ----
+  var gio = document.getElementById('gio'), s = 52;
+  var dh = setInterval(function () {
+    s++;
+    if (s >= 60) { gio.textContent = '22:00:00'; clearInterval(dh); return; }
+    gio.textContent = '21:59:' + (s < 10 ? '0' : '') + s;
+  }, 1000);
+
+  // ---- loi tua chay tung chu, nhu thoai trong game ----
+  function go(el, chu, xong) {
+    var i = 0;
+    (function buoc() {
+      el.textContent = chu.slice(0, ++i);
+      if (i < chu.length) setTimeout(buoc, /[,.…]/.test(chu[i - 1]) ? 360 : 55);
+      else if (xong) xong();
+    })();
+  }
+  var tag = document.getElementById('tag');
+  setTimeout(function () { go(tag, 'một đêm sinh nhật không ai chúc mừng'); }, 900);
+
+  // ---- 5 cua: bam vao chi lac, khong mo, khong lo gi ----
+  var LOI = ['Chưa tới lượt mày.', 'Có thứ gì đó đang thở sau cánh cửa này.', 'Nó khoá từ bên trong.',
+    'Đừng gõ nữa. Nó nghe thấy rồi.', 'Phải vào trong mới biết.', 'Cửa này không mở cho người sống.',
+    'Mày chắc chưa?'];
+  var thiTham = document.getElementById('thi-tham'), cu = -1, hen;
+  Array.prototype.forEach.call(document.querySelectorAll('#cua button'), function (b) {
+    b.addEventListener('click', function () {
+      b.classList.remove('lac'); void b.offsetWidth; b.classList.add('lac');
+      var k; do { k = Math.floor(Math.random() * LOI.length); } while (k === cu); cu = k;
+      clearTimeout(hen); thiTham.style.opacity = 1; go(thiTham, LOI[k]);
+      hen = setTimeout(function () { thiTham.style.opacity = 0; }, 3600);
+    });
+  });
+
+  // ---- hien dan tung doan khi keo xuong ----
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('ra'); io.unobserve(e.target); } });
+  }, { threshold: .2 });
+  document.querySelectorAll('.lo').forEach(function (el) { io.observe(el); });
+
+  // ---- hat nhieu nhu man hinh cu ----
+  var cv = document.getElementById('nhieu'), cx = cv.getContext('2d');
+  cv.width = 220; cv.height = 140;
+  var anh = cx.createImageData(cv.width, cv.height);
+  function nhieu() {
+    var d = anh.data;
+    for (var i = 0; i < d.length; i += 4) { var v = Math.random() * 255 | 0; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
+    cx.putImageData(anh, 0, 0);
+    if (!chamLai) setTimeout(function () { requestAnimationFrame(nhieu); }, 70);
+  }
+  nhieu();
+
+  // ---- dien thoai khong choi duoc .exe ----
+  if (dienThoai) {
+    document.querySelector('.hero .sub').textContent = 'Game chơi trên máy tính Windows';
+    document.querySelectorAll('.btn').forEach(function (b) { b.innerHTML = '⬇&nbsp; TẢI VỀ MÁY TÍNH'; });
+  }
+})();
 </script>
 </body>
 </html>
