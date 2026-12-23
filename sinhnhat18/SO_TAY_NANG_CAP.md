@@ -341,7 +341,7 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 
 ### ✅ 34. Trang tải: bỏ "Chuyện gì đang xảy ra", thêm giới thiệu bản thân + xúc tu
 - Xoá mục "CHUYỆN GÌ ĐANG XẢY RA".
-- Cuối trang: mục "NGƯỜI LÀM GAME" — khoichide9A8, 2k12, làm game 6 tháng, game thứ 12, làm một mình, xưng "em", giọng vui. Nút TikTok @nhantin123, "Báo lỗi cho em" (→ TikTok), "Trang của em" (→ index.html). Ảnh đại diện: bỏ file vào `sinhnhat18/web/avatar.jpg` là tự hiện; chưa có thì hiện mặt khối vuông chớp mắt.
+- Cuối trang: mục "NGƯỜI LÀM GAME" — khoichide9A8, 2k12, làm game 6 tháng, game thứ 12, làm một mình, xưng "em", giọng vui. Nút TikTok @nhantin123, "Báo lỗi cho em" (→ TikTok), "Trang của em" (→ index.html). Ảnh đại diện: `sinhnhat18/web/avatar.jpg` (ảnh Khôi gửi, đã cắt vuông chỉ lấy người, bỏ biển số xe). Thiếu file thì hiện mặt khối vuông chớp mắt.
 - Lướt trang thì xúc tu đỏ mọc ra từ hai mép màn hình, ngừng lướt thì rút dần vào (canvas `#xuc-tu`).
 
 ### ⏳ Tiếp theo
