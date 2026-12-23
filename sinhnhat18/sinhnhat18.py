@@ -18664,9 +18664,25 @@ C5_NGUC_CHU = "Tôi đã bị giam cầm ở đây mãi mãi."
 C5_DA_NGUC = (60, 54, 54)
 C5_DA_NGUC2 = (52, 47, 47)
 
+# ---------------------------------------------------------------- bay len cong
+C5_TANG = (0.0, 600.0)           # cot troi: nguoi choi bay thang len tu day
+C5_TANG_SO = 8                   # bay qua bao nhieu tang
+C5_TANG_Y0, C5_TANG_CACH = 10.0, 11.0   # tang dau o do cao nao, cach nhau bao xa
+C5_TANG_TOP = C5_TANG_Y0 + C5_TANG_CACH * C5_TANG_SO   # mat san truoc cong
+C5_TANG_LO = 3.2                 # lo giua moi tang de bay xuyen qua
+C5_NGUOC_LAU = 1.9               # ngua mat len troi mat bao lau
+C5_BAY_LAU = 7.2                 # bay tu duoi len toi noi mat bao lau
+C5_BAY_DAY = -3.0                # bat dau bay tu do cao nay
+C5_CONG_XA = 12.5                # cong cach cho dung bao xa
+C5_CONG_MO_LAU = 3.4             # hai canh cong mo ra mat bao lau
+C5_CONG_MO_GOC = 1.25            # mo rong toi dau (radian)
+C5_DA_CONG = (128, 126, 122)     # da xam cu: khong sang lam, khong toi lam
+C5_TANG_AMB = (30, 30, 34)
+C5_FOG_TANG = (0.034, (6, 6, 8))
+
 # anh sang nen va suong mu cua tung khu
-C5_AMB_KHU = {'hu': C5_HU_AMB, 'nguc': C5_NGUC_AMB}
-C5_FOG_KHU = {'hu': C5_FOG_HU, 'nguc': C5_FOG_NGUC}
+C5_AMB_KHU = {'hu': C5_HU_AMB, 'nguc': C5_NGUC_AMB, 'tang': C5_TANG_AMB}
+C5_FOG_KHU = {'hu': C5_FOG_HU, 'nguc': C5_FOG_NGUC, 'tang': C5_FOG_TANG}
 
 # nhung canh nguoi choi tu di duoc. Ca luc dang noi chuyen voi con mat cung
 # di duoc: han khong bat ai dung im.
@@ -18688,7 +18704,15 @@ C5_LOI_GAP = [
     ("", "Vậy hắn là ai?"),
 ]
 
+# xem xong hoi tuong
+C5_LOI_THAY = [
+    ("Chúa Quỷ", "Đó. Ngươi thấy rồi chứ?"),
+    ("Chúa Quỷ", "Mẹ ngươi đã dùng mạng sống của ngươi để giết bố ngươi. "
+                 "Một cách hoàn hảo."),
+]
+C5_CUI_LAU = 7.4                 # cui dau xin loi, con mat dung doi bao lau
 C5_LOI_BIET = [
+    ("Chúa Quỷ", "Thôi. Đừng buồn."),
     ("Chúa Quỷ", "Biết hết được chưa?"),
 ]
 C5_CAU_HOI = "Giờ ngươi chọn đi. Giúp ta làm điều ta không thể làm được chứ?"
@@ -18709,6 +18733,9 @@ C5_LOI_CONG = [
     ("Chúa Quỷ", "Chờ một chút đã. Cánh cổng đó chưa mở."),
     ("", "Thế ngươi có thể cho ta biết một chút thông tin về những thử thách "
          "ta đã trải qua không?"),
+]
+C5_LOI_MO = [
+    ("Chúa Quỷ", "Nó mở rồi đó."),
 ]
 
 
@@ -19465,6 +19492,99 @@ def c5_build_phong_ghe():
 
 
 
+def c5_build_tang(i):
+    """Mot tang ma nguoi choi bay xuyen qua: mot phien da rong, giua co lo
+    vuong, vien lo hat sang mo. Cang len cao da cang xam nhat, vien lo tu do
+    tham doi dan sang xam bac."""
+    m = Mesh()
+    k = i / max(1, C5_TANG_SO - 1)
+    da = c5_tron((36, 28, 32), (74, 73, 78), k)
+    vien = c5_tron((120, 26, 22), (150, 148, 150), k)
+    L, h, a = 30.0, .8, C5_TANG_LO / 2
+    w = (L / 2 - a)
+    for sx in (-1, 1):                                   # bon mieng quanh lo
+        m.box((sx * (a + w / 2), 0, 0), (w, h, L), da, em=.10)
+        m.box((0, 0, sx * (a + w / 2)), (2 * a, h, w), da, em=.10)
+    t = .14
+    for sx in (-1, 1):                                   # vien lo sang mo
+        m.box((sx * (a + t / 2), -h / 2 - .01, 0), (t, .04, 2 * a + 2 * t),
+              vien, em=.55)
+        m.box((0, -h / 2 - .01, sx * (a + t / 2)), (2 * a, .04, t), vien, em=.55)
+    rng = np.random.default_rng(40 + i)
+    for _ in range(14):                                  # da vun lo lung duoi tang
+        x, z = rng.uniform(-11, 11, 2)
+        if abs(x) < a + 1.2 and abs(z) < a + 1.2:
+            continue
+        r = float(rng.uniform(.25, .9))
+        m.box((float(x), -h / 2 - float(rng.uniform(.6, 3.5)), float(z)),
+              (r, r * .7, r * .9), c5_tron(da, (90, 88, 92), .3), em=.12)
+    return m
+
+
+def c5_build_san_cong():
+    """San da cu truoc cong, giua co lo vuong (cho nguoi choi bay len)."""
+    m = Mesh()
+    da, da2 = (70, 69, 72), (60, 59, 62)
+    L, h, a = 26.0, .5, C5_TANG_LO / 2
+    w = L / 2 - a
+    for sx in (-1, 1):
+        m.box((sx * (a + w / 2), -h / 2, 0), (w, h, L), da)
+        m.box((0, -h / 2, sx * (a + w / 2)), (2 * a, h, w), da)
+    rng = np.random.default_rng(9)
+    for _ in range(40):                                  # phien da lat lech mau
+        x, z = rng.uniform(-10, 10, 2)
+        if abs(x) < a + .4 and abs(z) < a + .4:
+            continue
+        s = float(rng.uniform(.6, 1.4))
+        m.box((float(x), .006, float(z)), (s, .012, s * .8), da2)
+    for x, z, hh in ((-6.5, -9.0, 3.2), (6.8, -8.2, 1.4), (-8.5, -2.0, .9),
+                     (8.0, -3.5, 2.4)):                  # cot gay doi canh san
+        m.box((x, hh / 2, z), (.7, hh, .7), (84, 83, 86))
+        m.box((x + .1, hh + .1, z), (.55, .22, .5), (78, 77, 80))
+    return m
+
+
+def c5_build_khung_cong():
+    """Khung cong da xam cu (khong co canh). Mat truoc ngo ve +Z."""
+    m = Mesh()
+    da, toi = C5_DA_CONG, (92, 90, 88)
+    m.box((0, .14, .3), (5.8, .28, 2.2), (104, 102, 100))          # bac them
+    for sx in (-1, 1):
+        m.box((sx * 2.0, 2.75, 0), (.9, 5.2, .9), da)              # cot
+        m.box((sx * 2.0, .45, 0), (1.15, .6, 1.15), toi)           # chan cot
+        m.box((sx * 2.0, 5.25, 0), (1.05, .26, 1.05), toi)         # dau cot
+        for y, dx in ((1.6, .18), (3.4, -.2), (4.4, .1)):          # vet nut, me
+            m.box((sx * 2.0 + dx, y, .455), (.05, .5, .02), (70, 68, 66))
+    m.box((0, 5.75, 0), (5.2, .8, 1.0), da)                         # xa ngang
+    m.box((0, 6.3, 0), (5.6, .3, 1.2), toi)
+    m.box((1.4, 6.05, .51), (.6, .2, .02), (74, 72, 70))            # mieng vo
+    m.box((-1.8, 5.5, .51), (.3, .15, .02), (74, 72, 70))
+    return m
+
+
+def c5_build_canh_cong(ben):
+    """Mot canh cong. Goc toa do o ban le; ben = +1 canh trai (keo dai ve
+    +X), -1 canh phai (keo dai ve -X)."""
+    m = Mesh()
+    W, H, d = 1.55, 4.7, .18
+    go, sat = (112, 110, 106), (82, 80, 80)
+    m.box((ben * W / 2, H / 2 + .28, 0), (W, H, d), go)
+    for y in (1.1, 2.6, 4.1):                                       # dai sat
+        m.box((ben * W / 2, y + .28, .1), (W, .14, .03), sat)
+    for x in (.38, .78, 1.18):                                      # khe van
+        m.box((ben * x, H / 2 + .28, .095), (.025, H - .1, .01), (96, 94, 90))
+    m.box((ben * (W - .2), 2.5, .14), (.1, .3, .08), sat)            # tay nam
+    return m
+
+
+def c5_build_sang_trong():
+    """Anh sang nhat sau hai canh cong, chi lo ra khi cong mo."""
+    m = Mesh()
+    m.quad((-1.55, .28, 0), (1.55, .28, 0), (1.55, 5.0, 0), (-1.55, 5.0, 0),
+           (176, 176, 172), 0.0)
+    return m
+
+
 # =============================================================================
 #  THE GIOI
 # =============================================================================
@@ -19479,6 +19599,27 @@ class C5World(C4World):
         self.build_hoi2()
         self.build_hoi3()
         self.build_nguc()
+        self.build_tang()
+
+    def build_tang(self):
+        """Cot troi: tang nay chong tang kia, tren cung la san da va cong."""
+        self._zone = 'tang'
+        cx, cz = C5_TANG
+        for i in range(C5_TANG_SO):
+            self.add(c5_build_tang(i), (cx, C5_TANG_Y0 + C5_TANG_CACH * i, cz),
+                     yaw=.35 * (i % 3), always=True)
+        y = C5_TANG_TOP
+        gz = cz - C5_CONG_XA
+        self.add(c5_build_san_cong(), (cx, y, cz), always=True)
+        self.add(c5_build_khung_cong(), (cx, y, gz), always=True)
+        self.cong_trai = self.add(c5_build_canh_cong(1), (cx - 1.55, y, gz),
+                                  always=True)
+        self.cong_phai = self.add(c5_build_canh_cong(-1), (cx + 1.55, y, gz),
+                                  always=True)
+        self.cong_sang = self.add(c5_build_sang_trong(), (cx, y, gz - .5),
+                                  always=True)
+        self.cong_den = self.lamp(Light((cx, y + 3.2, gz + 2.6), (206, 204, 200),
+                                        .95, 11.0), .95, cz)
 
     def lamp(self, L, base, pha=0.0):
         L.zone = self._zone        # den khu nao chi chieu khu do
@@ -19950,7 +20091,36 @@ class Chapter5:
             self.yaw, self.pitch = yw, pt
         self.eye_h = C5_EYE_STAND
         self.dat_mat_truoc_mat()
-        self.start_dialog(C5_LOI_BIET, then=self.bat_dau_chon)
+        self.start_dialog(C5_LOI_THAY, then=self.bat_dau_cui)
+
+    # -------------------------------------- cui dau xin loi, con mat doi
+    def bat_dau_cui(self):
+        self.phase = 'CUI'
+        self.ct = 0.0
+        self.giu = True
+        self.cui_pt0 = self.pitch
+        self.dat_seq([
+            (1.3, lambda: self.say("", "Con xin lỗi…", 2.4)),
+            (4.0, lambda: self.say("", "…xin lỗi.", 2.0)),
+        ])
+
+    def dien_cui(self, dt):
+        self.chay_seq(dt)
+        c = self.ct
+
+        def muot(u):
+            u = max(0.0, min(1.0, u))
+            return u * u * (3 - 2 * u)
+        cui = -.85
+        if c < C5_CUI_LAU - 1.0:                 # guc dau xuong roi cu the
+            self.pitch = self.cui_pt0 + (cui - self.cui_pt0) * muot(c / 1.5)
+        else:                                    # ngang dau len lai
+            self.pitch = cui * (1.0 - muot((c - (C5_CUI_LAU - 1.0)) / 1.0))
+        if c >= C5_CUI_LAU:
+            self.phase = 'NOI'
+            self.ct = 0.0
+            self.giu = False
+            self.start_dialog(C5_LOI_BIET, then=self.bat_dau_chon)
 
     def bat_dau_chon(self):
         self.phase = 'CHON'
@@ -20081,7 +20251,7 @@ class Chapter5:
         self.phase = 'NOI'
         self.ct = 0.0
         self.giu = False
-        self.start_dialog(C5_LOI_CONG, then=self.het_chuong)
+        self.start_dialog(C5_LOI_CONG, then=self.bat_dau_bay)
 
     def dien_bop(self, dt):
         self.chay_seq(dt)
@@ -20099,6 +20269,82 @@ class Chapter5:
     def het_chuong(self):
         self.phase = 'END'
         self.dlg = None
+
+    # ------------------------------------- bay len troi toi canh cong xam
+    def bat_dau_bay(self):
+        """Ngua mat len troi, roi bay thang len qua tung tang mot."""
+        self.phase = 'NGUOC'
+        self.ct = 0.0
+        self.giu = True
+        self.crouch = False
+        self.nhac = 0.0
+        self.bay_pt0, self.bay_yw0 = self.pitch, self.yaw
+        self.bay_qua = 0
+        self.cong_mo_t = 0.0
+        self.cong_ke = False
+        self.sfx.play('rumble', .7)
+
+    def dien_bay(self, dt):
+        c = self.ct
+
+        def muot(u):
+            u = max(0.0, min(1.0, u))
+            return u * u * (3 - 2 * u)
+        cx, cz = C5_TANG
+        if self.phase == 'NGUOC':
+            k = muot(c / (C5_NGUOC_LAU - .3))
+            d = (0.0 - self.bay_yw0 + math.pi) % (2 * math.pi) - math.pi
+            self.yaw = self.bay_yw0 + d * k
+            self.pitch = self.bay_pt0 + (1.42 - self.bay_pt0) * k
+            if c >= C5_NGUOC_LAU:
+                # dang nhin thang len cai troi den nen doi cho khong ai thay
+                self.phase = 'BAY'
+                self.ct = 0.0
+                self.zone = 'tang'
+                self.yaw = 0.0
+                self.pos[:] = (cx, C5_BAY_DAY, cz)
+                self.on_ground = False
+            return
+        if self.phase == 'BAY':
+            u = min(1.0, c / C5_BAY_LAU)
+            k = u * u * u * (u * (6 * u - 15) + 10)        # tang toc, roi ham lai
+            self.pos[1] = C5_BAY_DAY + (C5_TANG_TOP - C5_BAY_DAY) * k
+            e = float(self.pos[1]) + self.eye_h
+            while (self.bay_qua < C5_TANG_SO
+                   and e > C5_TANG_Y0 + C5_TANG_CACH * self.bay_qua):
+                self.bay_qua += 1
+                self.sfx.play('vung', .55)
+            self.shake = max(self.shake, .006 * math.sin(math.pi * u))
+            # gan toi noi thi cui mat xuong nhin thang ve phia truoc
+            self.pitch = 1.42 * (1.0 - muot((c - (C5_BAY_LAU - 1.9)) / 1.9))
+            if c >= C5_BAY_LAU + .5:
+                self.pos[1] = C5_TANG_TOP
+                self.on_ground = True
+                self.phase = 'CONG'
+                self.ct = 0.0
+                self.cong_ke = False
+                self.dat_seq([
+                    (.6, lambda: self.sfx.play('rumble', 1.0)),
+                    (.7, lambda: self.sfx.play('crack', .5)),
+                    (.7, lambda: setattr(self, 'cong_ke', True)),
+                    (.7 + C5_CONG_MO_LAU + .7,
+                     lambda: self.start_dialog(C5_LOI_MO, then=self.het_chuong)),
+                ])
+            return
+        # 'CONG': hai canh cong tu tu mo vao trong, anh sang nhat lo ra
+        self.chay_seq(dt)
+        self.pitch *= max(0.0, 1.0 - dt * 3)
+        W = self.W
+        k = 0.0
+        if self.cong_ke:
+            self.cong_mo_t += dt
+            u = min(1.0, self.cong_mo_t / C5_CONG_MO_LAU)
+            k = u * u * (3 - 2 * u)
+            if u < 1.0:
+                self.shake = max(self.shake, .006)
+        W.cong_trai.yaw = C5_CONG_MO_GOC * k
+        W.cong_phai.yaw = -C5_CONG_MO_GOC * k
+        W.cong_sang.E[:] = .55 * k
 
     # ------------------------------------------------------------ hoi tuong
     def dat_seq(self, seq):
@@ -20486,7 +20732,7 @@ class Chapter5:
         if not moc:
             return
         self.white = 0.0
-        if moc in ('noi', 'chon', 'duoc', 'nguc'):
+        if moc in ('noi', 'chon', 'duoc', 'nguc', 'cui', 'bay'):
             self.bat_dau_hien()
             self.mat_mo, self.mo_mat = 1.0, True
             self.seq = []
@@ -20498,6 +20744,10 @@ class Chapter5:
             self.chon_duoc()
         elif moc == 'nguc':
             self.bat_dau_dich()
+        elif moc == 'cui':
+            self.het_hoi()
+        elif moc == 'bay':
+            self.bat_dau_bay()
 
     def interact(self, pressed):
         if self.dlg and pressed:
@@ -20577,8 +20827,15 @@ class Chapter5:
             self.dien_ngoi(dt)
         elif ph == 'BOP':
             self.dien_bop(dt)
+        elif ph == 'CUI':
+            self.ct += dt
+            self.dien_cui(dt)
+        elif ph in ('NGUOC', 'BAY', 'CONG'):
+            self.ct += dt
+            self.dien_bay(dt)
+            self.toi = max(0.0, self.toi - dt * .8)
         if self.zone in ('hu', 'nguc') and ph in ('VAO', 'HIEN', 'NOI', 'CHON',
-                                                  'NGUC'):
+                                                  'NGUC', 'CUI'):
             self.toi = max(0.0, self.toi - dt * .8)
 
         # --- di chuyen: hu khong cu di mai, khong co tuong nao

@@ -310,8 +310,15 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Cảnh sofa (Khôi chê cổ thò ra ngoài): đầu cũ là một khối nghiêng sẵn đặt rời nên tách khỏi cổ. Giờ đầu gắn đúng đầu cổ, nghiêng sang đặt lên vai người kia, thân mẹ cũng nghiêng nhẹ theo; nắm tiền đi theo tay.
 - Cảnh vẽ bùa có thêm đoạn mở đầu ~3 giây: mẹ quỳ, giơ tay trái ra trước ngực, tay phải cầm dao rạch ngang lòng bàn tay (tiếng vung dao + tiếng cứa, nháy đỏ), máu nhỏ giọt thành vũng dưới sàn, thả dao rơi leng keng, chấm ngón tay vào máu rồi mới bắt đầu vẽ. Tay trái hạ xuống chống sàn. Đầu ngón tay vẽ giờ là màu máu (trước là cam phát sáng). Lời của mẹ lùi lại theo.
 
+### ✅ 29. Chương 5: sau hồi tưởng + bay lên cánh cổng xám
+- Vì cảnh vẽ bùa không còn lời của mẹ, giờ Chúa Quỷ nói ngay sau hồi tưởng (`C5_LOI_THAY`): "Đó. Ngươi thấy rồi chứ?" / "Mẹ ngươi đã dùng mạng sống của ngươi để giết bố ngươi. Một cách hoàn hảo."
+- Người chơi tự gục đầu xuống (khoá nhìn, cảnh `CUI`), thì thầm "Con xin lỗi…" rồi "…xin lỗi."; con mắt lơ lửng đứng đợi ~7 giây (`C5_CUI_LAU`), rồi người chơi ngẩng đầu lên và quỷ nói "Thôi. Đừng buồn." trước câu "Biết hết được chưa?" và chọn như cũ.
+- Cuối nhánh "Được" (Khôi chọn đặt ở đây, nối tiếp câu "Cánh cổng đó chưa mở"): sau câu người chơi hỏi về thử thách, máy quay ngửa lên trời (cảnh `NGUOC`), rồi bay thẳng lên (cảnh `BAY`, ~7 giây, tăng tốc rồi hãm lại) xuyên qua 8 tầng đá; mỗi tầng có lỗ vuông viền sáng, càng lên cao đá càng xám nhạt, viền từ đỏ thẫm chuyển dần sang xám bạc; mỗi lần lướt qua một tầng có tiếng vụt. Gần tới nơi máy hạ mặt nhìn thẳng.
+- Trên cùng là sân đá cũ có vài cột gãy, giữa là cánh cổng đá xám cũ (không sáng không tối, có vết nứt, mẻ góc), hai cánh gỗ xám đai sắt. Cổng rung, hai cánh từ từ mở vào trong, ánh sáng xám nhạt lọt ra (cảnh `CONG`). Chúa Quỷ nói "Nó mở rồi đó." (`C5_LOI_MO`) → CÒN TIẾP.
+- Khu mới `tang` ở `C5_TANG`; hằng số `C5_TANG_*`, `C5_BAY_*`, `C5_CONG_*`. Để thử: `nhay_vao('cui')`, `nhay_vao('bay')`.
+
 ### ⏳ Tiếp theo
-- Chương 5 phần 2: con mắt kể về các thử thách đã qua, rồi cánh cổng mở (chờ Khôi duyệt phần 1).
+- Chương 5 phần tiếp: bước qua cánh cổng xám (chờ Khôi kể tiếp).
 
 ## Đăng game
 - Trang tải: `sinhnhat18.html` (khoidoan.site/sinhnhat18.html)
