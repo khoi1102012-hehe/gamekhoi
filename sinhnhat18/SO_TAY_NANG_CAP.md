@@ -321,6 +321,11 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Khôi coi các màn chữ lúc hết chương là lỗi. Đã xoá hết: hết chương 2, 3, 4 màn hình chỉ trắng dần rồi TỰ sang chương mới (không còn "CHƯA BỎ CUỘC SAO?", "Chúa Tể đang đợi ở phía trước…", "Số lần chết", "Nhấn E để tiếp"). Chương 1 vốn đã tối dần rồi sang thẳng; bỏ luôn đoạn code chết hiện chữ cuối chương 1.
 - Hết chương 5: chữ "CÒN TIẾP…" đổi thành "Xem có ai chơi không đã rồi làm tiếp ^^" (`C5_HET_CHU`), vẫn có "[E] để ra menu".
 
+### ✅ 31. Rà chính tả / lời thoại
+- Khôi bảo sửa: "Mẹo mày bé rồi" → "Mẹo mày bé"; Chúa Quỷ "thấy cực kỳ vui. Cực kỳ thú vị"; người chơi ở chương 5 xưng mày/tao cho đều; "tăng dame"; "Máu à! Mũi tên này chỉ đi đâu vậy?"; dấu ba chấm thống nhất "…"; "kí" → "ký" (ký ức, nhật ký).
+- Giữ nguyên cố ý: "71 phép thần thông", "Cứuu!!", "Có con cak", "Dell.".
+- Sửa thêm: "Hai mươi hai giờ", "tao đang thiếu đôi mắt", "người đến sau" (cái xác), bỏ "đang ở đó" thừa (Bộ Xương nói về cổng thây ma).
+
 ### ⏳ Tiếp theo
 - Chương 5 phần tiếp: bước qua cánh cổng xám (chờ Khôi kể tiếp).
 
