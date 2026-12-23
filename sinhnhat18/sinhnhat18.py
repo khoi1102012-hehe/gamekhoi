@@ -15892,14 +15892,24 @@ def c4g_than():
         m.box((rng.uniform(-.38, .38), rng.uniform(-.1, .46), rng.uniform(0, 1.4)),
               (rng.uniform(.08, .2), .05, rng.uniform(.08, .22)),
               DN_GORE if rng.random() < .6 else DN_BLOOD_W, em=.3)
-    # lo khoet o bung: vien thit roc + long sau do rui sang
-    m.box((0, -.43, .92), (.52, .05, .62), (60, 6, 10), em=.2)
-    m.box((0, -.41, .92), (.38, .05, .46), (22, 0, 4))
-    m.box((0, -.395, .92), (.24, .04, .30), (190, 20, 26), em=1.1)
-    for s in (-1, 1):
-        m.box((s * .27, -.44, .92), (.05, .07, .6), DN_GORE, em=.4)
-    for i in range(3):                         # ruot thong lung lang
-        ng_prism(m, (-.1 + i * .1, -.44, .8 + i * .1), (-.12 + i * .12, -.78, .74 + i * .08),
+    # lo khoet o bung: bam sat day than (day than doc len dan ve phia co),
+    # vien thit roc lam khung nen nhin tu duoi van thay long do rui sang ben trong
+    def day(z):                                # do cao day than tai z
+        return -.367 + (z - .55) * (.158 / .75)
+    for z0, z1 in ((.62, .92), (.92, 1.22)):   # hai khuc, moi khuc theo do doc
+        zc, L = (z0 + z1) / 2, z1 - z0
+        yb = day(zc)
+        m.box((0, yb + .035, zc), (.34, .05, L), (22, 0, 4))                   # long toi
+        m.box((0, yb + .005, zc), (.22, .04, L * .8), (190, 20, 26), em=1.1)   # rui sang
+        for s in (-1, 1):                                                      # mep thit hai ben
+            m.box((s * .21, yb - .005, zc), (.09, .06, L + .02), (60, 6, 10), em=.2)
+            m.box((s * .27, yb + .005, zc), (.05, .07, L), DN_GORE, em=.4)
+    for z in (.62, 1.22):                                                      # mep thit dau / cuoi
+        m.box((0, day(z) - .005, z), (.50, .06, .06), (60, 6, 10), em=.2)
+    for i in range(3):                         # ruot thong lung lang tu trong lo ra
+        z = .8 + i * .1
+        y0 = day(z) + .02
+        ng_prism(m, (-.1 + i * .1, y0, z), (-.12 + i * .12, y0 - .34, .74 + i * .08),
                  .04, .025, (140, 40, 50), em=.3, sides=4)
     return m
 
