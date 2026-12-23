@@ -2846,19 +2846,19 @@ PARTY_LINES = [
     (4.2, "Thảo", "Thổi nến đi, ước gì thì ước nhanh lên."),
     (8.0, "Khoa", "Mười tám. Đủ tuổi rồi nhỉ."),
     (11.2, "Minh", "Đủ tuổi gì cơ?"),
-    (13.6, "Khoa", "... Đủ tuổi uống rượu. Mày nghĩ gì thế?"),
+    (13.6, "Khoa", "… Đủ tuổi uống rượu. Mày nghĩ gì thế?"),
     (17.4, "Thảo", "Ê, thổi nến đi chứ. Nến chảy xuống bánh hết rồi kìa."),
     (21.5, "", "Sao nãy giờ cả ba đứa không đứa nào chớp mắt thế nhỉ."),
 ]
 WISH_LINES = [
     (0.4, "Thảo", "Yeahhh! Chúc mừng sinh nhật!"),
     (3.0, "Khoa", "Mày ước gì thế? Nói ra là không linh đâu."),
-    (5.8, "", "Tao ước... năm nay đừng có gì thay đổi cả."),
+    (5.8, "", "Tao ước… năm nay đừng có gì thay đổi cả."),
     (8.4, "Khoa", "Muộn rồi. Mày ước xong thì nó cũng nghe xong rồi."),
 ]
 CLOCK_LINES = [
-    (0.8, "Khoa", "Ơ khoan... mấy giờ rồi nhỉ?"),
-    (3.4, "Khoa", "Hai hai giờ. Đúng giờ rồi đấy."),
+    (0.8, "Khoa", "Ơ khoan… mấy giờ rồi nhỉ?"),
+    (3.4, "Khoa", "Hai mươi hai giờ. Đúng giờ rồi đấy."),
     (6.0, "Minh", "Thôi chết. Muộn rồi, bọn tao phải về đây."),
     (8.8, "Thảo", "Mai bọn tao qua dọn giúp cho. Ngủ ngon nhé."),
     (11.0, "", "Nãy giờ chưa đứa nào hỏi bố mẹ mình đi đâu."),
@@ -2866,11 +2866,11 @@ CLOCK_LINES = [
 LEAVE_LINES = [
     (1.2, "Minh", "Sinh nhật vui vẻ nhé. Khoá cửa cẩn thận đấy."),
     (4.4, "Thảo", "Mà khoá hay không thì cũng thế thôi."),
-    (7.6, "", "..."),
+    (7.6, "", "…"),
     (8.8, "", "Nó vừa nói gì thế?"),
 ]
 ALONE_LINES = [
-    (1.0, "", "Thôi... cũng muộn rồi."),
+    (1.0, "", "Thôi… cũng muộn rồi."),
     (4.0, "", "Mai dọn sau. Đi ngủ đã."),
     (7.8, "", "Nhà im quá. Im hơn cả lúc chưa ai đến."),
 ]
@@ -4736,7 +4736,7 @@ class Chapter:
             return
         if self.inv['ammo'] <= 0:
             if self.du_tru() > 0:
-                self.toast("Hết băng. Đang nạp...")
+                self.toast("Hết băng. Đang nạp…")
                 self.nap_dan()
             else:
                 self.toast("Hết đạn.")
@@ -6971,7 +6971,7 @@ class Chapter2:
             self.pitch = .07 * (1 - k) - .72 * k
         if t > 9.8 and not self._mo_noi.get('mau'):
             self._mo_noi['mau'] = True
-            self.say_timed("", "Máu à! Chỉ đi đâu vậy?", 2.8)
+            self.say_timed("", "Máu à! Mũi tên này chỉ đi đâu vậy?", 2.8)
         if 12.6 <= t < 14.4:                                    # tu buoc vai buoc
             k = e((t - 12.6) / 1.8)
             self.pos[2] = NG_MO_Z - 2.0 * k
@@ -7296,7 +7296,7 @@ class Chapter2:
             return
         if self.inv['ammo'] <= 0:
             if self.du_tru() > 0:
-                self.toast("Hết băng. Đang nạp...")
+                self.toast("Hết băng. Đang nạp…")
                 self.nap_dan()
             else:
                 self.toast("Hết đạn.")
@@ -11018,7 +11018,7 @@ class KiUc:
             self.noi("Chàng trai", "Tao có mẹo cho mày kiếm được nhiều hơn "
                                    "cả công việc này gấp ba lần cơ.", 4.2)
         if nghe < 11.8 <= t:
-            self.noi("Chàng trai", "Mẹo mày bé rồi.", 2.2)
+            self.noi("Chàng trai", "Mẹo mày bé.", 2.2)
         # ten gac: dung canh phong giam, nghe xong thi sich lai gan, ghe tai vao
         if t < 14.0:
             k = ku_e((t - 10.0) / 1.4)
@@ -11204,7 +11204,7 @@ class KiUc:
                     a0.quy = max(0.0, a0.quy - dt * 1.4)
                     a0.than_x = -.4 * a0.quy
         if self.t - dt < 6.4 <= self.t:
-            self.noi("Tên cầm đầu", "Mày đến đúng lúc ghê, đang tiện thiếu đôi mắt.", 3.4)
+            self.noi("Tên cầm đầu", "Mày đến đúng lúc ghê, tao đang thiếu đôi mắt.", 3.4)
         if t > 8.2:
             for p in self.ac:
                 p.huong_ve(0, z, dt, 6)
@@ -12353,7 +12353,7 @@ class Chapter3:
             return
         if self.inv['ammo'] <= 0:
             if self.du_tru() > 0:
-                self.toast("Hết băng. Đang nạp...")
+                self.toast("Hết băng. Đang nạp…")
                 self.nap_dan()
             else:
                 self.toast("Hết đạn.")
@@ -12495,7 +12495,7 @@ class Chapter3:
         if self.phase == 'PLAY' and W.nhat_ki.visible:
             x, z = DN_NHAT_KI
             if math.hypot(px - x, pz - z) < 2.4 and ngam(x, .05, z, .78, 2.9):
-                self.prompt = "[E] / chuột  Mở cuốn nhật kí"
+                self.prompt = "[E] / chuột  Mở cuốn nhật ký"
                 self.nk_gan = True
                 if pressed:
                     self.mo_nhat_ki()
@@ -13212,9 +13212,9 @@ class Chapter3:
             self.ngoanh(H, dt, 2.5)
             self.xt_dat(S, self.dau_nguoi())
             if t > 5.2 and self.mot_lan('n1'):
-                self.say("Con quái", "Là anh sao.. Anh đến đón em sao..", 3.6)
+                self.say("Con quái", "Là anh sao… Anh đến đón em sao…", 3.6)
             if t > 9.0 and self.mot_lan('n2'):
-                self.say("Con quái", "Không. Không phải anh..", 2.6)
+                self.say("Con quái", "Không. Không phải anh…", 2.6)
                 self.sfx.play('growl', .7)
         elif t < 12.1:                                   # quang vao cot
             if self.mot_lan('nem'):
@@ -13405,7 +13405,7 @@ class Chapter3:
                     and math.hypot(px - self.xac_o[0], pz - self.xac_o[1]) < 2.6):
                 self.xac_noi = True
                 self.start_dialog([("Cái xác", "Cậu trai trẻ. May ta đã đặt niềm tin vào "
-                                               "người ở sau.")], then=self.xac_lat)
+                                               "người đến sau.")], then=self.xac_lat)
         if self.xac_lat_t >= 0:                            # tu tu lat nguoi lai
             self.xac_lat_t += dt
             k = ng_smooth(self.xac_lat_t / 2.4)
@@ -14461,7 +14461,7 @@ class Chapter3:
                     self.doc_bang = None
                     self.start_dialog([
                         ("Bộ Xương", "Bên đây là cánh cổng dẫn đến một nơi có cả ngàn con "
-                                     "thây ma đang ở đó."),
+                                     "thây ma."),
                         ("Bộ Xương", "Đối với một thằng 71 phép thần thông như ta thì "
                                      "dễ như ăn kẹo ấy mà."),
                     ], then=self.skel_di)
@@ -17523,7 +17523,7 @@ class Chapter4:
                     self.start_dialog([
                         (S, "Đó, phù phép xong rồi."),
                         (S, "Ta cũng chả biết nó làm được gì nữa. Chắc là vô hạn đạn, "
-                            "hoặc là tăng dam, hoặc cũng có thể cả hai đó."),
+                            "hoặc là tăng dame, hoặc cũng có thể cả hai đó."),
                     ], then=self.nhan_sung)
         if self.phase == 'PHEP':
             self.skel_pose(nghieng=tu['nghieng'], tay_r=tay_r, tay_l=tay_l,
@@ -17587,7 +17587,7 @@ class Chapter4:
         self.seq = [
             (1.6, lambda: self.start_dialog([
                 (N, "Ông Xương này, sao ông lại chỉ còn mỗi bộ xương vậy?"),
-                (N, "Còn người đàn ông trong kí ức lúc nãy… là sao?"),
+                (N, "Còn người đàn ông trong ký ức lúc nãy… là sao?"),
                 (S, "Chuyện đó à…"),
                 (S, "Ta từng là—"),
             ], then=self.bat_dau_vo)),
@@ -17982,7 +17982,7 @@ class Chapter4:
         self.sfx.play('chime', .9)
         self.toast("Chìa khoá.", 3.0)
         self.say("", "Thì ra đây là tim với gan của con vật bị moi ra, rồi đặt "
-                     "lên bàn thờ trong kí ức của cô gái kia.", 6.5, .6)
+                     "lên bàn thờ trong ký ức của cô gái kia.", 6.5, .6)
         self.objective = "Bước qua cánh cổng mới"
         self.W.N['sang_moi'].visible = True
         self.sfx.play('holy', .8)
@@ -18659,7 +18659,7 @@ C5_CHON = ("Được", "Có con cak")
 
 # ---------------------------------------------------------------- loi thoai
 C5_LOI_GAP = [
-    ("Chúa Quỷ", "Ngươi làm ta cực kỳ thấy vui. Cực kỳ thấy thú vị."),
+    ("Chúa Quỷ", "Ngươi làm ta thấy cực kỳ vui. Cực kỳ thú vị."),
     ("Chúa Quỷ", "Giả sử ta là đội trưởng, vậy thì ngươi có muốn làm đội phó không?"),
     ("", "Dell."),
     ("Chúa Quỷ", "Thế ngươi có muốn trở lại nhân gian không? "
@@ -18693,13 +18693,13 @@ C5_LOI_DUOC = [
     ("Chúa Quỷ", "Ngươi là con người. Ngươi có thể giả dạng, lên trên đó."),
     ("Chúa Quỷ", "Hoàn thành nhiệm vụ, ta sẽ trả lại tự do cho ngươi."),
     ("Chúa Quỷ", "Nếu sau này ta có việc, có lẽ ta sẽ lại cần đến ngươi. Được chứ?"),
-    ("", "Loài quỷ như mày mà cũng đáng nói chuyện như bạn ta đấy à?"),
+    ("", "Loài quỷ như mày mà cũng đáng nói chuyện như bạn tao đấy à?"),
 ]
 
 C5_LOI_CONG = [
     ("Chúa Quỷ", "Chờ một chút đã. Cánh cổng đó chưa mở."),
-    ("", "Thế ngươi có thể cho ta biết một chút thông tin về những thử thách "
-         "ta đã trải qua không?"),
+    ("", "Thế mày có thể cho tao biết một chút thông tin về những thử thách "
+         "tao đã trải qua không?"),
 ]
 C5_HET_CHU = "Xem có ai chơi không đã rồi làm tiếp ^^"   # hien o cuoi chuong 5
 C5_LOI_MO = [
