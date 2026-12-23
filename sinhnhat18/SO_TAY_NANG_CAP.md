@@ -302,6 +302,8 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 ### ✅ 28. Hồi tưởng chương 5: người đẹp hơn + mẹ cắt tay lấy máu vẽ bùa
 - Người trong ba cảnh hồi tưởng làm lại hẳn (riêng cho chương 5, không đụng người ở chương 1): đầu tròn, tóc phủ đầu, mắt có lòng trắng + con ngươi, lông mày, mũi, môi, tai; mẹ tóc dài. Thân thon từ vai xuống eo, tay chân tròn, có bàn tay, giày. Bố giờ có hai tay (trước chỉ có thân). Đứa bé ngủ trên giường cũng có đầu mới.
 - Sửa: đầu mẹ lúc vẽ bùa trước bị ngửa lên trần (đầu hộp cũ nên không ai thấy), giờ cúi nhìn xuống vòng bùa.
+- Làm lại tư thế mẹ lúc vẽ (Khôi chê tay dài ngoằng, cổ ngẩng lên trời): mẹ quỳ ngồi lên gót ở MỘT chỗ cạnh vòng bùa (không đi vòng quanh nữa, không lấn vào giường). Lúc cắt tay lưng thẳng; lúc vẽ cả thân gập về trước, đầu cúi nhìn sàn. Tay có hai khúc, gập ở khuỷu, dài như tay người thật (trước là một thanh thẳng dài hơn 1 m cắm từ vai xuống sàn).
+- Đoạn cắt tay máy quay đặt gần mẹ cho thấy rõ; lúc mẹ cúi xuống vẽ thì chuyển về góc rộng như cũ.
 - Cảnh vẽ bùa có thêm đoạn mở đầu ~3 giây: mẹ quỳ, giơ tay trái ra trước ngực, tay phải cầm dao rạch ngang lòng bàn tay (tiếng vung dao + tiếng cứa, nháy đỏ), máu nhỏ giọt thành vũng dưới sàn, thả dao rơi leng keng, chấm ngón tay vào máu rồi mới bắt đầu vẽ. Tay trái hạ xuống chống sàn. Đầu ngón tay vẽ giờ là màu máu (trước là cam phát sáng). Lời của mẹ lùi lại theo.
 
 ### ⏳ Tiếp theo
