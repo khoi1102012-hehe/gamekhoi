@@ -317,6 +317,10 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Trên cùng là sân đá cũ có vài cột gãy, giữa là cánh cổng đá xám cũ (không sáng không tối, có vết nứt, mẻ góc), hai cánh gỗ xám đai sắt. Cổng rung, hai cánh từ từ mở vào trong, ánh sáng xám nhạt lọt ra (cảnh `CONG`). Chúa Quỷ nói "Nó mở rồi đó." (`C5_LOI_MO`) → CÒN TIẾP.
 - Khu mới `tang` ở `C5_TANG`; hằng số `C5_TANG_*`, `C5_BAY_*`, `C5_CONG_*`. Để thử: `nhay_vao('cui')`, `nhay_vao('bay')`.
 
+### ✅ 30. Qua cổng là qua, không hiện gì thêm
+- Khôi coi các màn chữ lúc hết chương là lỗi. Đã xoá hết: hết chương 2, 3, 4 màn hình chỉ trắng dần rồi TỰ sang chương mới (không còn "CHƯA BỎ CUỘC SAO?", "Chúa Tể đang đợi ở phía trước…", "Số lần chết", "Nhấn E để tiếp"). Chương 1 vốn đã tối dần rồi sang thẳng; bỏ luôn đoạn code chết hiện chữ cuối chương 1.
+- Hết chương 5: chữ "CÒN TIẾP…" đổi thành "Xem có ai chơi không đã rồi làm tiếp ^^" (`C5_HET_CHU`), vẫn có "[E] để ra menu".
+
 ### ⏳ Tiếp theo
 - Chương 5 phần tiếp: bước qua cánh cổng xám (chờ Khôi kể tiếp).
 

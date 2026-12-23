@@ -5869,10 +5869,6 @@ class Chapter:
                 out.append(('hotbar', (self.slots, self.hand)))
             if getattr(self, 'near_mon', 99) < 7.0:
                 out.append(('dread', _clamp(1.0 - self.near_mon / 7.0, 0, 1)))
-        if self.phase == "END":
-            out.append(('title_mau', "CHƯA BỎ CUỘC SAO?"))
-            if self.t > 2.2:
-                out.append(('title2', "— còn tiếp —"))
         return out
 
 
@@ -7653,7 +7649,7 @@ class Chapter2:
         locked = self.dlg is not None or self.phase in ('RITUAL', 'END', 'INTRO', 'LUI')
         if self.phase == 'END':
             self.white = min(1.0, self.white + dt * .5)
-            if self.white >= 1.0 and inp['interact']:
+            if self.white >= 1.0:               # qua cong la qua, khong hien gi them
                 self.done = True
                 self.next_chapter = True        # -> chuong 3: den cua Chua Te
             return
@@ -8027,15 +8023,6 @@ class Chapter2:
             s.fill((255, 244, 214))
             s.set_alpha(int(255 * min(1.0, self.white)))
             screen.blit(s, (0, 0))
-            if self.white >= 1.0:
-                if hasattr(ui, 'chu_mau'):
-                    ui.chu_mau(screen, text_out, "CHƯA BỎ CUỘC SAO?")
-                else:
-                    text_out(screen, ui.f_big, "CHƯA BỎ CUỘC SAO?", (158, 10, 14),
-                             W // 2, int(H * .40))
-                text_out(screen, ui.f_sub, "Chúa Tể đang đợi ở phía trước…",
-                         (70, 56, 40), W // 2, int(H * .52))
-                text_out(screen, ui.f_small, "Nhấn E để tiếp", (90, 76, 60), W // 2, int(H * .64))
 
 
 # =============================================================================
@@ -14484,7 +14471,7 @@ class Chapter3:
         self.white = max(0.0, self.white - dt * (0.55 if self.phase != 'END' else -0.5))
         if self.phase == 'END':
             self.white = min(1.0, self.white + dt * .5)
-            if self.white >= 1.0 and (inp['interact'] or inp['click']):
+            if self.white >= 1.0:               # qua cong la qua, khong hien gi them
                 self.done = True
                 self.next_chapter = True        # -> chuong 4: con pet cua Chua Quy
             return
@@ -15260,16 +15247,6 @@ class Chapter3:
             s.fill((244, 246, 255))
             s.set_alpha(int(255 * min(1.0, self.white)))
             screen.blit(s, (0, 0))
-        if self.phase == 'END' and self.white >= 1.0:
-            if hasattr(ui, 'chu_mau'):
-                ui.chu_mau(screen, text_out, "CHƯA BỎ CUỘC SAO?")
-            else:
-                text_out(screen, ui.f_big, "CHƯA BỎ CUỘC SAO?", (158, 10, 14),
-                         W // 2, int(H * .40))
-            text_out(screen, ui.f_small, f"Số lần chết: {self.deaths}",
-                     (96, 90, 96), W // 2, int(H * .62))
-            text_out(screen, ui.f_small, "Nhấn E để đi tiếp", (110, 104, 110),
-                     W // 2, int(H * .70))
 
 
 # =============================================================================
@@ -18095,7 +18072,7 @@ class Chapter4:
 
         if self.phase == 'END':
             self.white = min(1.0, self.white + dt * .5)
-            if self.white >= 1.0 and (inp['interact'] or inp['click']):
+            if self.white >= 1.0:               # qua cong la qua, khong hien gi them
                 self.done = True
                 self.next_chapter = True
             return
@@ -18578,16 +18555,6 @@ class Chapter4:
             s.fill((244, 246, 255))
             s.set_alpha(int(255 * min(1.0, self.white)))
             screen.blit(s, (0, 0))
-        if self.phase == 'END' and self.white >= 1.0:
-            if hasattr(ui, 'chu_mau'):
-                ui.chu_mau(screen, text_out, "CHƯA BỎ CUỘC SAO?")
-            else:
-                text_out(screen, ui.f_big, "CHƯA BỎ CUỘC SAO?", (158, 10, 14),
-                         W // 2, int(H * .40))
-            text_out(screen, ui.f_small, f"Số lần chết: {self.deaths}",
-                     (96, 90, 96), W // 2, int(H * .62))
-            text_out(screen, ui.f_small, "Nhấn E để đi tiếp", (110, 104, 110),
-                     W // 2, int(H * .70))
 
 
 # =============================================================================
@@ -18734,6 +18701,7 @@ C5_LOI_CONG = [
     ("", "Thế ngươi có thể cho ta biết một chút thông tin về những thử thách "
          "ta đã trải qua không?"),
 ]
+C5_HET_CHU = "Xem có ai chơi không đã rồi làm tiếp ^^"   # hien o cuoi chuong 5
 C5_LOI_MO = [
     ("Chúa Quỷ", "Nó mở rồi đó."),
 ]
@@ -21055,7 +21023,7 @@ class Chapter5:
         if self.note:
             ui.ve_ghi_chu(screen, self.note)
         if self.phase == 'END' and self.toi > .55:
-            ui.chu_mau(screen, text_out, "CÒN TIẾP…")
+            ui.chu_mau(screen, text_out, C5_HET_CHU)
             if self.toi >= 1.0:
                 text_out(screen, ui.f_small, "[E] để ra menu",
                          (150, 148, 142), W // 2, int(H * .60))
