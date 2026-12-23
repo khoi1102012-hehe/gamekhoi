@@ -20280,6 +20280,7 @@ class Chapter5:
         self.nhac = 0.0
         self.bay_pt0, self.bay_yw0 = self.pitch, self.yaw
         self.bay_qua = 0
+        self.bay_ha = None
         self.cong_mo_t = 0.0
         self.cong_ke = False
         self.sfx.play('rumble', .7)
@@ -20315,9 +20316,13 @@ class Chapter5:
                 self.bay_qua += 1
                 self.sfx.play('vung', .55)
             self.shake = max(self.shake, .006 * math.sin(math.pi * u))
-            # gan toi noi thi cui mat xuong nhin thang ve phia truoc
-            self.pitch = 1.42 * (1.0 - muot((c - (C5_BAY_LAU - 1.9)) / 1.9))
-            if c >= C5_BAY_LAU + .5:
+            # chui han len khoi san roi moi ha mat xuong nhin thang ve truoc
+            # (ha som thi thay mep lo san nhu may buc tuong xam to)
+            if self.bay_ha is None and e > C5_TANG_TOP + .25:
+                self.bay_ha = c
+            if self.bay_ha is not None:
+                self.pitch = 1.42 * (1.0 - muot((c - self.bay_ha) / 1.5))
+            if self.bay_ha is not None and c >= self.bay_ha + 1.7:
                 self.pos[1] = C5_TANG_TOP
                 self.on_ground = True
                 self.phase = 'CONG'
