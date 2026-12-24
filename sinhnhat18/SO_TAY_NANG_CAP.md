@@ -349,11 +349,14 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - **File lỗi khi game văng**: `chay()` bọc `main()`; lỗi thì `ghi_loi()` ghi `loi.txt` cạnh .exe (không ghi được thì ra Desktop / thư mục nhà) gồm giờ, máy, bản pygame/numpy, traceback; `bao_loi()` hiện màn "Game gặp lỗi rồi :(" kèm đường dẫn file + nhờ gửi qua TikTok @nhantin123 (cửa sổ hỏng thì hộp thoại Windows).
 - **Trang tải**: mục `#mo-game` "WINDOWS CHẶN KHÔNG CHO MỞ?" vẽ lại 2 hộp SmartScreen (More info → Run anyway), thêm cách xử lý trình duyệt chặn, diệt virus xoá nhầm, và gửi `loi.txt`. Dưới nút tải đầu trang có link tới mục này.
 
+### ✅ 36. Bỏ trang nhắn tin
+- Khôi thấy trang nhắn tin chưa đủ cuốn (10 giây đầu bình thường quá, dài, người xem điện thoại không chơi được) → xoá hẳn. Trang tải về lại `sinhnhat18.html`; `sinhnhat18-tai.html` chuyển hướng.
+
 ### ⏳ Tiếp theo
 - Chương 5 phần tiếp: bước qua cánh cổng xám (chờ Khôi kể tiếp).
 
 ## Đăng game
-- `sinhnhat18.html` (khoidoan.site/sinhnhat18.html) = **cửa vào bí ẩn**: màn hình nhắn tin nhóm "hội sinh nhật" lúc 21:58, bạn bè gửi ảnh, rời nhóm, 22:00 "???" đổi tên nhóm thành VẬT HIẾN TẾ, hỏi "tải về không?" → bấm "có" (hoặc bấm câu đó) sang trang tải. Có chữ "bỏ qua ›" mờ hiện sau 9 giây. Kịch bản ở mảng `KB` trong file.
-- `sinhnhat18-tai.html` = **trang tải thật** (nút tải, cài đặt, phím, 5 cánh cửa khoá không lộ tên, ảnh chụp được mờ — rê chuột mới rõ). Gửi link này cho ai muốn tải thẳng.
+- `sinhnhat18.html` (khoidoan.site/sinhnhat18.html) = **trang tải** (nút tải, cách mở khi Windows chặn, phím, 5 cánh cửa khoá không lộ tên, ảnh mờ, người làm game, xúc tu khi lướt).
+- `sinhnhat18-tai.html` chỉ còn tự chuyển sang `sinhnhat18.html` (giữ cho link cũ khỏi chết).
 - Ảnh hé lộ ở `sinhnhat18/web/` (chụp thẳng trong game): `tiec.jpg`, `quai_den.jpg` (con quái ở đền dạng 2), `vat_te.jpg` (Vật Tế dạng 2), `vat_te3.jpg` (dạng 3).
 - GitHub tự build `SinhNhat18.exe` khi sửa `sinhnhat18/sinhnhat18.py`; nhánh `main` thì đăng lên Releases.
