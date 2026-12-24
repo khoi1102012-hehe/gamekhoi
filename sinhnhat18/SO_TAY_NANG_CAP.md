@@ -345,7 +345,7 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Lướt trang thì xúc tu đỏ mọc ra từ hai mép màn hình, ngừng lướt thì rút dần vào (canvas `#xuc-tu`).
 
 ### ✅ 35. Ba việc "nên làm sớm"
-- **Không đăng `sinhnhat18.py` lên Releases nữa** (workflow chỉ đăng `SinhNhat18.exe`). 3 bản cũ b44/b47/b49 vẫn còn file `.py` — phải xoá tay trên GitHub (phiên Claude không được sửa Releases).
+- **Không đăng `sinhnhat18.py` lên Releases nữa** (workflow chỉ đăng `SinhNhat18.exe`). Khôi đã xoá hẳn 3 bản cũ b44/b47/b49 (phiên Claude không được sửa Releases). "Source code (zip/tar.gz)" GitHub tự thêm, không xoá được — chỉ hết khi repo riêng tư.
 - **File lỗi khi game văng**: `chay()` bọc `main()`; lỗi thì `ghi_loi()` ghi `loi.txt` cạnh .exe (không ghi được thì ra Desktop / thư mục nhà) gồm giờ, máy, bản pygame/numpy, traceback; `bao_loi()` hiện màn "Game gặp lỗi rồi :(" kèm đường dẫn file + nhờ gửi qua TikTok @nhantin123 (cửa sổ hỏng thì hộp thoại Windows).
 - **Trang tải**: mục `#mo-game` "WINDOWS CHẶN KHÔNG CHO MỞ?" vẽ lại 2 hộp SmartScreen (More info → Run anyway), thêm cách xử lý trình duyệt chặn, diệt virus xoá nhầm, và gửi `loi.txt`. Dưới nút tải đầu trang có link tới mục này.
 
