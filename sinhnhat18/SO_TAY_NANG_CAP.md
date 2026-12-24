@@ -344,6 +344,11 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Cuối trang: mục "NGƯỜI LÀM GAME" — khoichide9A8, 2k12, làm game 6 tháng, game thứ 12, làm một mình, xưng "em", giọng vui. Nút TikTok @nhantin123, "Báo lỗi cho em" (→ TikTok), "Trang của em" (→ index.html). Ảnh đại diện: `sinhnhat18/web/avatar.jpg` (ảnh Khôi gửi, đã cắt vuông chỉ lấy người, bỏ biển số xe). Thiếu file thì hiện mặt khối vuông chớp mắt.
 - Lướt trang thì xúc tu đỏ mọc ra từ hai mép màn hình, ngừng lướt thì rút dần vào (canvas `#xuc-tu`).
 
+### ✅ 35. Ba việc "nên làm sớm"
+- **Không đăng `sinhnhat18.py` lên Releases nữa** (workflow chỉ đăng `SinhNhat18.exe`). 3 bản cũ b44/b47/b49 vẫn còn file `.py` — phải xoá tay trên GitHub (phiên Claude không được sửa Releases).
+- **File lỗi khi game văng**: `chay()` bọc `main()`; lỗi thì `ghi_loi()` ghi `loi.txt` cạnh .exe (không ghi được thì ra Desktop / thư mục nhà) gồm giờ, máy, bản pygame/numpy, traceback; `bao_loi()` hiện màn "Game gặp lỗi rồi :(" kèm đường dẫn file + nhờ gửi qua TikTok @nhantin123 (cửa sổ hỏng thì hộp thoại Windows).
+- **Trang tải**: mục `#mo-game` "WINDOWS CHẶN KHÔNG CHO MỞ?" vẽ lại 2 hộp SmartScreen (More info → Run anyway), thêm cách xử lý trình duyệt chặn, diệt virus xoá nhầm, và gửi `loi.txt`. Dưới nút tải đầu trang có link tới mục này.
+
 ### ⏳ Tiếp theo
 - Chương 5 phần tiếp: bước qua cánh cổng xám (chờ Khôi kể tiếp).
 

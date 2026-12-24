@@ -22614,5 +22614,113 @@ def main():
     pygame.quit()
 
 
+LOI_FILE = "loi.txt"
+
+
+def ghi_loi(chu):
+    """Ghi file loi.txt canh .exe; khong ghi duoc (thu muc chi doc) thi ghi ra
+    thu muc nha / Desktop. Tra ve duong dan da ghi, hoac None."""
+    import time
+    import platform
+    dau = ["Sinh nhật thứ 18 — báo lỗi",
+           "Gửi file này cho khoichide9A8 (TikTok @nhantin123) để sửa nhé!",
+           "",
+           "Lúc: " + time.strftime("%Y-%m-%d %H:%M:%S"),
+           "Máy: %s %s | Python %s" % (platform.system(), platform.release(),
+                                     platform.python_version())]
+    try:
+        dau.append("pygame %s | numpy %s" % (pygame.version.ver, np.__version__))
+    except Exception:
+        pass
+    noi = "\n".join(dau) + "\n\n" + chu
+    nha = os.path.expanduser("~")
+    for thu in (HERE, os.path.join(nha, "Desktop"), nha):
+        try:
+            duong = os.path.join(thu, LOI_FILE)
+            with open(duong, "w", encoding="utf-8") as f:
+                f.write(noi)
+            return duong
+        except Exception:
+            continue
+    return None
+
+
+def bao_loi(duong):
+    """Hien man hinh bao loi trong cua so game; khong ve duoc thi hop thoai Windows."""
+    dong = ["Game gặp lỗi rồi :(",
+            "",
+            "Đã ghi lại lỗi vào file:" if duong else "Không ghi được file lỗi.",
+            duong or "",
+            "",
+            "Gửi file đó cho khoichide9A8 (TikTok @nhantin123) để em sửa nhé!",
+            "Tiến trình đã lưu vẫn còn, mở lại game là chơi tiếp được.",
+            "",
+            "Bấm phím bất kỳ để thoát."]
+    try:
+        pygame.event.set_grab(False)
+        pygame.mouse.set_visible(True)
+        if not pygame.display.get_init():
+            pygame.display.init()
+        if not pygame.font.get_init():
+            pygame.font.init()
+        sc = pygame.display.get_surface()
+        if sc is None:
+            sc = pygame.display.set_mode((960, 540))
+        f = pick_font(24)
+        fb = pick_font(34, bold=True)
+        clock = pygame.time.Clock()
+        while True:
+            for ev in pygame.event.get():
+                if ev.type in (pygame.QUIT, pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN):
+                    return
+            sc.fill((12, 6, 6))
+            W, H = sc.get_size()
+            y = H // 2 - 170
+            for i, d in enumerate(dong):
+                ff = fb if i == 0 else f
+                mau = (230, 70, 60) if i == 0 else ((240, 220, 150) if d == duong else (220, 210, 205))
+                im = ff.render(d, True, mau)
+                if im.get_width() > W - 40:
+                    im = pygame.transform.smoothscale(
+                        im, (W - 40, max(1, int(im.get_height() * (W - 40) / im.get_width()))))
+                sc.blit(im, ((W - im.get_width()) // 2, y))
+                y += im.get_height() + 8
+            pygame.display.flip()
+            clock.tick(20)
+    except Exception:
+        pass
+    if sys.platform.startswith("win"):           # cua so hong han: dung hop thoai Windows
+        try:
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(
+                0, "\n".join(d for d in dong[:-1] if d is not None),
+                "Sinh nhật thứ 18 — lỗi", 0x10)
+        except Exception:
+            pass
+
+
+def chay():
+    try:
+        main()
+    except SystemExit:
+        raise
+    except KeyboardInterrupt:
+        pass
+    except BaseException:
+        import traceback
+        chu = traceback.format_exc()
+        try:
+            sys.stderr.write(chu)
+        except Exception:
+            pass
+        duong = ghi_loi(chu)
+        bao_loi(duong)
+        try:
+            pygame.quit()
+        except Exception:
+            pass
+        sys.exit(1)
+
+
 if __name__ == "__main__":
-    main()
+    chay()

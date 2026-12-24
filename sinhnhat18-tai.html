@@ -114,6 +114,25 @@
   details .ben{padding:0 4px 22px;color:#bfb5b0;font-size:15px}
   .ben ol{padding-left:20px}.ben li{margin:6px 0}
   .note{border-left:2px solid var(--red);padding:10px 14px;margin-top:14px;background:#0d0908}
+  /* huong dan qua man canh bao SmartScreen */
+  #mo-game{scroll-margin-top:40px}
+  .mo-link{display:inline-block;margin-top:10px;font-size:13px;color:#a89c97;text-decoration:underline;text-underline-offset:3px}
+  .mo-link:hover{color:#e8e0dc}
+  .buoc{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px;text-align:left}
+  .buoc>div>p{font-size:14px;color:#cfc5c0;margin:0 0 10px}
+  .buoc>div>p b{color:var(--red2)}
+  .ss{background:#1f5fa8;color:#fff;border-radius:3px;padding:16px 16px 12px;font-family:"Segoe UI",Arial,sans-serif;
+    min-height:190px;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .ss h4{margin:0 0 10px;font-size:19px;font-weight:400;line-height:1.2}
+  .ss .nho{font-size:12px;line-height:1.45;opacity:.92;margin:0}
+  .ss u{display:inline-block;margin-top:8px;font-size:12px;text-decoration:underline}
+  .ss .hang{margin-top:auto;display:flex;justify-content:flex-end;gap:8px;padding-top:12px}
+  .ss .hang span{border:1px solid rgba(255,255,255,.7);padding:4px 14px;font-size:12px}
+  .ss .sang{outline:3px solid #ffd54a;outline-offset:3px;border-radius:2px;animation:nhay-sang 1.2s infinite}
+  @keyframes nhay-sang{50%{outline-color:rgba(255,213,74,.25)}}
+  .mo-them{margin-top:18px;font-size:13px;color:#958a85;text-align:left;line-height:1.7}
+  .mo-them b{color:#cfc5c0}
+  @media (max-width:640px){.buoc{grid-template-columns:1fr}}
   code{background:#1b1311;padding:1px 6px;border-radius:3px;font-size:14px}
   table{width:100%;border-collapse:collapse}
   td{padding:8px 4px;border-top:1px solid #1a1311;font-size:15px}
@@ -184,6 +203,7 @@
     <p class="tag" id="tag"></p>
     <a class="btn" id="dl" href="https://github.com/khoi1102012-hehe/gamekhoi/releases/latest/download/SinhNhat18.exe">⬇&nbsp; TẢI CHO WINDOWS</a>
     <p class="sub">Miễn phí · một file .exe · bấm đúp là chơi</p>
+    <a class="mo-link" href="#mo-game">Windows chặn không cho mở? Xem cách mở ↓</a>
   </div>
   <div class="goi-y">▼&nbsp; KÉO XUỐNG NẾU DÁM</div>
 </header>
@@ -230,8 +250,9 @@
           <li>Để file vào một thư mục riêng (ví dụ <code>Documents\SinhNhat18</code>) — game lưu tiến trình ngay cạnh file.</li>
           <li>Bấm đúp để chơi. Lần đầu mở có thể mất vài giây.</li>
         </ol>
-        <div class="note"><b>Windows báo “Windows protected your PC”?</b> Game do cá nhân làm nên chưa có chữ ký số.
-          Bấm <b>More info</b> → <b>Run anyway</b>.</div>
+        <div class="note"><b>Windows báo “Windows protected your PC”?</b> Bấm <b>More info</b> → <b>Run anyway</b>.
+          <a href="#mo-game">Xem hình hướng dẫn</a>.</div>
+        <div class="note"><b>Game bị văng?</b> Gửi file <code>loi.txt</code> (nằm cạnh file game) cho em qua TikTok @nhantin123.</div>
         <div class="note">Nên chơi buổi tối, tắt đèn, đeo tai nghe.</div>
       </div>
     </details>
@@ -253,6 +274,39 @@
         </table>
       </div>
     </details>
+  </section>
+
+  <section class="lo" id="mo-game">
+    <h2>WINDOWS CHẶN KHÔNG CHO MỞ?</h2>
+    <p class="doan" style="margin-bottom:0">Bình thường thôi, không phải virus đâu. Game do em tự làm nên chưa có
+      “chữ ký số” (cái đó phải trả tiền), nên Windows chưa quen mặt. Làm 2 bước là chơi được:</p>
+    <div class="buoc">
+      <div>
+        <p><b>Bước 1.</b> Bấm vào chữ <b>More info</b> (Thông tin thêm).</p>
+        <div class="ss" aria-hidden="true">
+          <h4>Windows protected your PC</h4>
+          <p class="nho">Microsoft Defender SmartScreen prevented an unrecognized app from starting.
+            Running this app might put your PC at risk.</p>
+          <u class="sang">More info</u>
+          <div class="hang"><span>Don't run</span></div>
+        </div>
+      </div>
+      <div>
+        <p><b>Bước 2.</b> Bấm nút <b>Run anyway</b> (Vẫn chạy) hiện ra ở dưới.</p>
+        <div class="ss" aria-hidden="true">
+          <h4>Windows protected your PC</h4>
+          <p class="nho">App: SinhNhat18.exe<br>Publisher: Unknown publisher</p>
+          <div class="hang"><span class="sang">Run anyway</span><span>Don't run</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="mo-them">
+      <b>Trình duyệt báo “thường không được tải xuống”?</b> Bấm dấu <b>⋯</b> cạnh file → <b>Giữ lại</b> (Keep).<br>
+      <b>Phần mềm diệt virus xoá mất file?</b> Mấy game làm bằng Python hay bị báo nhầm. Khôi phục file trong
+      mục cách ly (quarantine) của phần mềm đó, hoặc tạm tắt nó lúc tải.<br>
+      <b>Game bị văng?</b> Game sẽ tự ghi file <code>loi.txt</code> cạnh file game — gửi file đó cho em qua
+      TikTok <a href="https://www.tiktok.com/@nhantin123" target="_blank" rel="noopener">@nhantin123</a> là em sửa được.
+    </div>
   </section>
 
   <section class="cuoi lo">

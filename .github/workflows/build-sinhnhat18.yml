@@ -44,8 +44,7 @@ jobs:
           name: "Sinh nhật thứ 18 — bản ${{ github.run_number }}"
           body: |
             Tải **SinhNhat18.exe**, bấm đúp là chơi (Windows 10/11, không cần cài gì).
-            Người dùng Mac/Linux: tải `sinhnhat18.py`, cài `pip install numpy pygame-ce` rồi chạy `python sinhnhat18.py`.
+            Nếu Windows hiện "Windows protected your PC": bấm **More info** → **Run anyway**.
           files: |
             dist/SinhNhat18.exe
-            sinhnhat18/sinhnhat18.py
           make_latest: true
