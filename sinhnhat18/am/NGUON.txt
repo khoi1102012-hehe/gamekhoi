@@ -1,0 +1,12 @@
+Am thanh trong thu muc nay deu la CC0 (cong cong, dung tu do, khong bat buoc ghi ten).
+Cam on cac tac gia:
+- Kenney (kenney.nl): RPG Audio, Impact Sounds  -> door, shut, c2.step, c3.step
+- rubberduck / lavenderdotpet CC0-Public-Domain-Sounds (opengameart.org):
+  80 CC0 creature SFX, 80 CC0 RPG SFX, 25 CC0 bang SFX, 100 CC0 SFX,
+  75 CC0 breaking/falling/hit SFX, BB Toolbox Rummaging -> growl, roar, scream,
+  shot, ban, shotgun, chuong, glass, switch, tong (ghep)
+- JingleScript SFX (applause) -> vo_tay
+- Meta Open Sound (Oculus Audio Pack, Meta Piano) -> whisper, quy_noi, chim,
+  nhac_1, nhac_2 (nhac tu soan bang mau piano that)
+Tieng quai da ha giong + them vang. Gom qua kho: github.com/Robj1925/free-sfx-library
+va github.com/facebookincubator/Meta-open-sound.

@@ -2633,6 +2633,132 @@ def make_bank(rng=None):
     return b
 
 
+# ---------------------------------------------------------------------------
+# Am thanh thu that (thu muc am/, giay phep CC0, xem SO_TAY). Thieu file nao thi
+# game dung tieng tu tong hop nhu cu. Ten file: <tieng>.ogg hoac <tieng>_1.ogg,
+# <tieng>_2.ogg... (moi lan phat chon ngau nhien). "c2." / "c3." o dau ten la
+# chi dung cho bo tieng cua cua 2 / cua 3 tro di.
+# ---------------------------------------------------------------------------
+AM_DIR = os.path.join(getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__))), 'am')
+# tieng lon: phat len thi nhac nen nho dan roi tat
+AM_LON = {'growl', 'roar', 'scream', 'shot', 'ban', 'shotgun', 'stinger', 'die', 'no', 'dam',
+          'coi', 'go', 'tong', 'xe', 'quy_noi', 'rumble', 'heart', 'cong', 'crack', 'whisper'}
+NHAC_NEN = None
+
+
+class AmThat:
+    """Vai ban thu am that cua cung mot tieng, dung y nhu pygame.mixer.Sound."""
+
+    def __init__(self, ds):
+        self.ds = ds
+
+    def set_volume(self, v):
+        for d in self.ds:
+            d.set_volume(v)
+
+    def play(self, loops=0, maxtime=0, fade_ms=0):
+        return random.choice(self.ds).play(loops, maxtime, fade_ms)
+
+    def stop(self):
+        for d in self.ds:
+            d.stop()
+
+    def get_length(self):
+        return max(d.get_length() for d in self.ds)
+
+
+def nap_am_that(bang, tien_to=''):
+    """Thay cac tieng trong bang bang file thu that neu co. Chi thay tieng da co."""
+    try:
+        import pygame as _pg
+        ten = sorted(os.listdir(AM_DIR))
+    except Exception:
+        return
+    chung, rieng = {}, {}
+    for f in ten:
+        if not f.endswith('.ogg') or f.startswith('nhac_'):
+            continue
+        g = f[:-4]
+        noi = chung
+        if '.' in g:
+            tt, g = g.split('.', 1)
+            if tt != tien_to:
+                continue
+            noi = rieng
+        k = g.rsplit('_', 1)[0] if g.rsplit('_', 1)[-1].isdigit() else g
+        noi.setdefault(k, []).append(f)
+    chung.update(rieng)
+    for k, fs in chung.items():
+        if k not in bang:
+            continue
+        try:
+            bang[k] = AmThat([_pg.mixer.Sound(os.path.join(AM_DIR, f)) for f in fs])
+        except Exception as e:
+            print("[audio] khong nap duoc", k, e)
+
+
+def bao_tieng(ten):
+    """Bao cho nhac nen biet vua co tieng gi (tieng lon thi nhac tat)."""
+    if NHAC_NEN is not None and ten in AM_LON:
+        NHAC_NEN.im_lang()
+
+
+class NhacNen:
+    """Nhac nen kieu Minecraft: im lang mot luc lau roi moi vang len mot bai
+    piano, het bai lai im. Co tieng lon (quai, sung, cang thang) thi nho dan
+    roi tat, cho yen han mot luc moi choi lai."""
+
+    IM_DAU = (30.0, 60.0)      # giay im truoc bai dau
+    IM = (80.0, 160.0)         # giay im giua hai bai
+    YEN = 25.0                 # sau tieng lon phai yen chung nay giay
+
+    def __init__(self):
+        self.bai = []
+        self.ch = None
+        self.cho = random.uniform(*self.IM_DAU)
+        self.truoc = -1
+        try:
+            import pygame as _pg
+            for f in sorted(os.listdir(AM_DIR)):
+                if f.startswith('nhac_') and f.endswith('.ogg'):
+                    self.bai.append(_pg.mixer.Sound(os.path.join(AM_DIR, f)))
+            _pg.mixer.set_reserved(1)
+            self.ch = _pg.mixer.Channel(0)
+        except Exception as e:
+            print("[nhac] tat nhac nen:", e)
+            self.bai = []
+
+    def im_lang(self, giay=None):
+        """Co chuyen: tat nhac (nho dan) va doi yen lai moi choi tiep."""
+        self.cho = max(self.cho, self.YEN if giay is None else giay)
+        try:
+            if self.ch is not None and self.ch.get_busy():
+                self.ch.fadeout(2500)
+        except Exception:
+            pass
+
+    def update(self, dt):
+        if not self.bai or self.ch is None:
+            return
+        try:
+            vol = OPT.get('volume', .8)
+            if self.ch.get_busy():
+                self.ch.set_volume(.55 * vol)
+                return
+            self.cho -= dt
+            if self.cho > 0 or vol <= .001:
+                return
+            i = random.randrange(len(self.bai))
+            if len(self.bai) > 1 and i == self.truoc:
+                i = (i + 1) % len(self.bai)
+            self.truoc = i
+            self.ch.set_volume(.55 * vol)
+            self.ch.play(self.bai[i], fade_ms=3000)
+            self.cho = random.uniform(*self.IM)
+        except Exception:
+            pass
+
+
 class Audio:
     """Boc pygame.mixer; loi gi cung khong lam vo game."""
 
@@ -2659,6 +2785,7 @@ class Audio:
                 if ch == 2:
                     a = np.repeat(a[:, None], 2, axis=1)
                 self.snd[k] = pygame.sndarray.make_sound(np.ascontiguousarray(a))
+            nap_am_that(self.snd)
             pygame.mixer.set_num_channels(16)
             self.ok = True
         except Exception as e:
@@ -2676,6 +2803,9 @@ class Audio:
     def play(self, name, vol=1.0):
         if not self.ok or name not in self.snd or self.master <= 0.001:
             return
+        if name == 'ambience':          # bo tieng nen: thay bang NhacNen
+            return
+        bao_tieng(name)
         try:
             if name == 'ambience':
                 c = self.snd[name].play(loops=-1, fade_ms=1500)
@@ -6728,12 +6858,13 @@ class NgSfx:
             self.s['wind'] = mk(w * fade, .30)
             t = np.arange(int(sr * .12)) / sr
             self.s['jump'] = mk(lp(rng.normal(0, 1, len(t)), 30) * np.exp(-t * 30) * 2, .35)
-            self.ok = True
-            self.s['wind'].play(-1)
+            nap_am_that(self.s, 'c2')
+            self.ok = True              # bo tieng gio nen: thay bang NhacNen
         except Exception:
             self.ok = False
 
     def play(self, k, vol=1.0):
+        bao_tieng(k)
         if self.ok and k in self.s:
             try:
                 self.s[k].set_volume(vol)
@@ -11808,6 +11939,7 @@ class DnSfx:
             self.s['vo_tay'] = mk(vt * .5, .7)
             self.ok = True
             self.nhac(mk)
+            nap_am_that(self.s, 'c3')
         except Exception:
             self.ok = False
 
@@ -11908,7 +12040,7 @@ class DnSfx:
         self.ch_kiuc = None
         self.kiuc_v = 0.0
         self.nen_tat = False
-        self.ch_nhac = self.s['nhac'].play(-1)
+        self.ch_nhac = None             # bo nhac nen chay suot: thay bang NhacNen
         self.ch_cang = self.s['cang'].play(-1)
         self.dat_am(1.0, 0.0)
 
@@ -11917,6 +12049,8 @@ class DnSfx:
         self.master = max(0.0, min(1.0, float(master)))
         if not self.ok:
             return
+        if cang > .08:                  # quai dang lai gan: tat nhac nen
+            bao_tieng('growl')
         try:
             tat = getattr(self, 'nen_tat', False)
             if self.ch_nhac:
@@ -11933,6 +12067,8 @@ class DnSfx:
         """Nhac hop dan cua doan ki uc. nen=True thi tat nhac nen cua den."""
         if v is not None:
             self.kiuc_v = float(v)
+            if self.kiuc_v > 0 and NHAC_NEN is not None:
+                NHAC_NEN.im_lang(40.0)  # dang co nhac ki uc rieng
         if nen is not None:
             self.nen_tat = bool(nen)
         if not self.ok:
@@ -11948,6 +12084,7 @@ class DnSfx:
             pass
 
     def play(self, k, vol=1.0):
+        bao_tieng(k)
         if self.ok and k in self.s and self.master > 0.001:
             try:
                 self.s[k].set_volume(vol * self.master)
@@ -16795,7 +16932,7 @@ class C4Sfx(DnSfx):
 
         self.s['nhac'] = vong(nen, .34)
         self.s['cang'] = vong(cang, .30)
-        self.ch_nhac = self.s['nhac'].play(-1)
+        self.ch_nhac = None             # bo nhac nen chay suot: thay bang NhacNen
         self.ch_cang = self.s['cang'].play(-1)
         self.dat_am(1.0, 0.0)
 
@@ -22312,6 +22449,8 @@ def run(scene, screen, ui, audio, clock, chapter=False):
     while not scene.done:
         dt = clock.tick(60) / 1000.0
         now = pygame.time.get_ticks() / 1000.0
+        if NHAC_NEN is not None:
+            NHAC_NEN.update(dt)
         interact = jump = shoot = torch = battery = swap = hand_l = False
         reload_ = False
         scroll = 0
@@ -22619,6 +22758,8 @@ def main():
     ui = UI(screen)
     audio = Audio(pygame)
     audio.set_master(OPT['volume'])
+    global NHAC_NEN
+    NHAC_NEN = NhacNen()
 
     nen_menu = None
     try:

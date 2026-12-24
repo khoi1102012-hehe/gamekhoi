@@ -8,6 +8,7 @@ on:
   push:
     paths:
       - "sinhnhat18/sinhnhat18.py"
+      - "sinhnhat18/am/**"
       - ".github/workflows/build-sinhnhat18.yml"
   workflow_dispatch:
 
@@ -28,7 +29,7 @@ jobs:
         run: pip install pygame-ce numpy pyinstaller
 
       - name: Dong goi .exe
-        run: pyinstaller --onefile --noconsole --name SinhNhat18 sinhnhat18/sinhnhat18.py
+        run: pyinstaller --onefile --noconsole --name SinhNhat18 --add-data "sinhnhat18/am;am" sinhnhat18/sinhnhat18.py
 
       - name: Upload ban build thu
         uses: actions/upload-artifact@v4

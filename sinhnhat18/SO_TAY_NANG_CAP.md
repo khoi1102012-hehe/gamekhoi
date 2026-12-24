@@ -362,6 +362,14 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Khôi chọn "ngoài xám trong có ánh trắng". Khung + 2 cánh giữ màu đá xám. Lòng cổng (`c5_build_sang_trong`) đổi sang trắng, sáng dần theo độ mở (E = 1.9·k).
 - Thêm vệt sáng trắng loang ra mặt sàn (`c5_build_sang_san`, node `cong_san`): khúc đầu nằm trên bậc thềm, nở rộng theo khe cổng; và đèn trắng `Chapter5.cong_trang` hắt ra (2.4·k, hơi chập chờn).
 
+### ✅ 39. Âm thanh thu thật + nhạc nền kiểu Minecraft
+- Thư mục `sinhnhat18/am/` (51 file .ogg, 2 MB, đều CC0; nguồn ghi trong `am/NGUON.txt`). Build tự gói vào .exe (`--add-data "sinhnhat18/am;am"`), vẫn 1 file.
+- `nap_am_that(bang, tien_to)` thay tiếng tự tổng hợp bằng file thật nếu có (`<tiếng>.ogg` hoặc `<tiếng>_1.ogg`, `_2`… chọn ngẫu nhiên; `c2.` = riêng cửa 2, `c3.` = cửa 3 trở đi). Thiếu file thì vẫn dùng tiếng code như cũ.
+- Đã thay: quái gừ/gầm/hét, súng lục (`shot`, `ban`), shotgun, cửa mở/đóng (cửa 1), kính vỡ, đèn pin, thì thầm, giọng quỷ (cửa 5), chuông, chim, vỗ tay (cảnh lễ cưới trong kí ức), tai nạn xe (`tong`, cửa 5), bước chân (cỏ ở cửa 2, đá ở cửa 3–5).
+- Bỏ tiếng nền chạy suốt (gió/ù ù cửa 1–2, nhạc nền đền cửa 3–5). Thay bằng `NhacNen`: im 30–60 giây mới vang bài đầu, giữa hai bài im 80–160 giây; 2 bài piano (`nhac_1`, `nhac_2`). Có tiếng lớn (quái, súng, quái lại gần, nhạc kí ức) thì nhạc nhỏ dần rồi tắt, phải yên 25 giây mới chơi lại.
+- Giữ nguyên: lớp nhạc căng thẳng khi quái lại gần, nhạc kí ức, tiếng rung chuyển, tiếng phép.
+- Chưa dùng: tiếng thở dốc (game chưa có chỗ nào cần).
+
 ### ⏳ Tiếp theo
 - Chương 5 phần tiếp: bước qua cánh cổng xám (chờ Khôi kể tiếp).
 
