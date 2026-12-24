@@ -358,6 +358,10 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - **Cuối cửa 5**: giữ câu của Khôi "Xem có ai chơi không đã rồi làm tiếp ^^", thêm chữ máu to "CÒN TIẾP…" ở trên (`C5_CON_TIEP`) và dòng "Theo dõi TikTok @nhantin123 để biết khi nào có cửa 6" (`C5_THEO_DOI`).
 - **Gợi ý phím ở cửa 1** (`Chapter.nhac_phim`, mỗi loại hiện một lần): vào nhà → "[Shift] đi rón rén"; nhặt đèn → "[F] bật / tắt đèn"; nhặt pin đầu tiên → "[G] thay pin khi đèn yếu"; đèn còn < 25 giây mà có pin → "Đèn sắp hết pin — bấm [G] để thay".
 
+### ✅ 38. Cổng cuối cửa 5: ngoài xám, trong ánh trắng
+- Khôi chọn "ngoài xám trong có ánh trắng". Khung + 2 cánh giữ màu đá xám. Lòng cổng (`c5_build_sang_trong`) đổi sang trắng, sáng dần theo độ mở (E = 1.9·k).
+- Thêm vệt sáng trắng loang ra mặt sàn (`c5_build_sang_san`, node `cong_san`): khúc đầu nằm trên bậc thềm, nở rộng theo khe cổng; và đèn trắng `Chapter5.cong_trang` hắt ra (2.4·k, hơi chập chờn).
+
 ### ⏳ Tiếp theo
 - Chương 5 phần tiếp: bước qua cánh cổng xám (chờ Khôi kể tiếp).
 

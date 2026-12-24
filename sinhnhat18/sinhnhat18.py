@@ -19586,10 +19586,22 @@ def c5_build_canh_cong(ben):
 
 
 def c5_build_sang_trong():
-    """Anh sang nhat sau hai canh cong, chi lo ra khi cong mo."""
+    """Anh sang TRANG sau hai canh cong (cong van xam), chi lo ra khi cong mo."""
     m = Mesh()
     m.quad((-1.55, .28, 0), (1.55, .28, 0), (1.55, 5.0, 0), (-1.55, 5.0, 0),
-           (176, 176, 172), 0.0)
+           (255, 255, 255), 0.0)
+    return m
+
+
+def c5_build_sang_san():
+    """Vet sang trang hat tu long cong ra mat san, nhat dan ve phia nguoi choi."""
+    m = Mesh()
+    # (z dau, z cuoi, do cao, sang): khuc dau nam tren bac them (cao .28),
+    # cac khuc sau nam sat mat san
+    for i, (z0, z1, y, c) in enumerate(((0, 1.30, .30, 250), (1.42, 3.2, .02, 214),
+                                        (3.2, 5.4, .02, 168))):
+        w0, w1 = 1.55 + i * .35, 1.55 + (i + 1) * .35
+        m.quad((-w0, y, z0), (w0, y, z0), (w1, y, z1), (-w1, y, z1), (c, c, c), 0.0)
     return m
 
 
@@ -19626,6 +19638,9 @@ class C5World(C4World):
                                   always=True)
         self.cong_sang = self.add(c5_build_sang_trong(), (cx, y, gz - .5),
                                   always=True)
+        self.cong_san = self.add(c5_build_sang_san(), (cx, y, gz + .05),
+                                 always=True)
+        self.cong_san.visible = False          # chi hien khi cong bat dau mo
         self.cong_den = self.lamp(Light((cx, y + 3.2, gz + 2.6), (206, 204, 200),
                                         .95, 11.0), .95, cz)
 
@@ -19924,6 +19939,9 @@ class Chapter5:
         self.bua_light = Light((float(self.bua_tam[0]), .5, float(self.bua_tam[2])),
                                (236, 40, 34), 0.0, 5.0)
         self.xe_light = Light((C5_H2[0], 1.0, C5_H2[1]), (255, 244, 206), 0.0, 14.0)
+        # anh trang trong long cong xam cuoi chuong
+        self.cong_trang = Light((C5_TANG[0], C5_TANG_TOP + 2.4, C5_TANG[1] - C5_CONG_XA + 1.2),
+                                (255, 255, 255), 0.0, 13.0)
 
     # ------------------------------------------------------------ loi thoai
     def say(self, who, text, dur, delay=0.0):
@@ -20360,7 +20378,12 @@ class Chapter5:
                 self.shake = max(self.shake, .006)
         W.cong_trai.yaw = C5_CONG_MO_GOC * k
         W.cong_phai.yaw = -C5_CONG_MO_GOC * k
-        W.cong_sang.E[:] = .55 * k
+        W.cong_sang.E[:] = 1.9 * k                  # long cong trang loa
+        W.cong_san.E[:] = 1.1 * k
+        W.cong_san.visible = k > .01
+        # vet sang tren san rong dan theo khe cong (khe hep thi vet hep)
+        W.cong_san.Rm = np.diag([max(.06, k), 1.0, 1.0]).astype(np.float32)
+        self.cong_trang.intensity = 2.4 * k * (.94 + .06 * math.sin(self.total * 3.1))
 
     # ------------------------------------------------------------ hoi tuong
     def dat_seq(self, seq):
@@ -20982,7 +21005,7 @@ class Chapter5:
             self.mat_light.intensity = (1.5 + .25 * math.sin(self.total * 2.3)) \
                 * self.mat_mo
             out.append(self.mat_light)
-        for L in (self.bua_light, self.xe_light):
+        for L in (self.bua_light, self.xe_light, self.cong_trang):
             if L.intensity > .01:
                 out.append(L)
         return out
