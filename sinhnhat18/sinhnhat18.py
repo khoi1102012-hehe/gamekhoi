@@ -3071,8 +3071,8 @@ class Game:
     # ------------------------------------------------------------ dieu khien
     def look(self, rel):
         dx, dy = rel
-        self.yaw -= dx * MOUSE_SENS
-        self.pitch -= dy * MOUSE_SENS
+        self.yaw -= dx * MOUSE_SENS * OPT['chuot']
+        self.pitch -= dy * MOUSE_SENS * OPT['chuot']
         self.pitch = max(-1.35, min(1.35, self.pitch))
 
     def walk(self, dt, mv):
@@ -3937,6 +3937,16 @@ class Chapter:
     def toast(self, text, dur=2.6):
         self.note, self.note_t = text, self.total + dur
 
+    def nhac_phim(self, key, text, dur=4.5):
+        """Goi y phim: moi loai chi hien mot lan trong ca luot choi."""
+        da = getattr(self, '_da_nhac', None)
+        if da is None:
+            da = self._da_nhac = set()
+        if key in da:
+            return
+        da.add(key)
+        self.toast(text, dur)
+
     def platforms(self):
         out = list(self.base_platforms)
         if self.area == 'chasm' and not self.bridge:
@@ -4122,8 +4132,8 @@ class Chapter:
         self.gate_light.intensity = 1.45 * p
 
     def look(self, rel):
-        self.yaw -= rel[0] * MOUSE_SENS
-        self.pitch = _clamp(self.pitch - rel[1] * MOUSE_SENS, -1.35, 1.35)
+        self.yaw -= rel[0] * MOUSE_SENS * OPT['chuot']
+        self.pitch = _clamp(self.pitch - rel[1] * MOUSE_SENS * OPT['chuot'], -1.35, 1.35)
 
     def move(self, dt, inp):
         want_crouch = bool(inp.get('crouch'))
@@ -4479,6 +4489,8 @@ class Chapter:
         if self.t > 6.0 and ('h', 1) not in self._fired and not self.inv['torch']:
             self._fired.add(('h', 1))
             pass  # (da xoa cau tu noi)
+        if self.t > 4.0 and not self.locked:
+            self.nhac_phim('ron_ren', "[Shift] đi rón rén — bước nhẹ, đỡ gây tiếng động")
         # cong da nhan tim: phai tu buoc vao long cong moi di tiep
         if (self.gate_open and self.pos[0] > self.gate_pt[0] - .45
                 and GATE_Z[0] - .2 <= self.pos[2] <= GATE_Z[1] + .2):
@@ -4582,6 +4594,8 @@ class Chapter:
                     self.toast("Không còn viên pin nào.")
             if self.torch_on:
                 self.torch_batt -= dt
+                if 0 < self.torch_batt < 25 and self.inv['batt'] > 0:
+                    self.nhac_phim('pin_yeu', "Đèn sắp hết pin — bấm [G] để thay")
                 if self.torch_batt <= 0:
                     self.torch_batt = 0.0
                     self.torch_on = False
@@ -5406,7 +5420,7 @@ class Chapter:
             self.torch_on = True
             self.den_dat = None              # den dang nam duoi san thi tat anh do
             self.equip('den')
-            self.toast("Đèn pin. Vẫn còn sáng.")
+            self.nhac_phim('den', "Đèn pin. Vẫn còn sáng.     [F] bật / tắt đèn")
         elif k == 'note':
             self.equip(it.get('slot', 'giay'))
             self.toast("Mảnh giấy nhàu nát.")
@@ -5436,6 +5450,7 @@ class Chapter:
         elif k == 'battery':
             self.inv['batt'] += 1
             self.toast(f"Viên pin  (đang có {self.inv['batt']})")
+            self.nhac_phim('pin', f"Viên pin  (đang có {self.inv['batt']})     [G] thay pin khi đèn yếu")
 
     def loc_tuong(self):
         """Loc rieng nhung vat can cao - tuong va canh cua. Ban ghe thap thi
@@ -7612,8 +7627,8 @@ class Chapter2:
 
     # ------------------------------------------------------------ cap nhat
     def look(self, rel):
-        self.yaw -= rel[0] * NG_MOUSE_SENS
-        self.pitch = max(-1.35, min(1.35, self.pitch - rel[1] * NG_MOUSE_SENS))
+        self.yaw -= rel[0] * NG_MOUSE_SENS * OPT['chuot']
+        self.pitch = max(-1.35, min(1.35, self.pitch - rel[1] * NG_MOUSE_SENS * OPT['chuot']))
 
     def hud(self):
         return []
@@ -11264,8 +11279,8 @@ class KiUc:
         if not self.vay:
             # --- di chuyen + nhin
             rel = inp.get('look', (0, 0))
-            self.yaw -= rel[0] * DN_MOUSE_SENS
-            self.pitch = max(-1.3, min(1.3, self.pitch - rel[1] * DN_MOUSE_SENS))
+            self.yaw -= rel[0] * DN_MOUSE_SENS * OPT['chuot']
+            self.pitch = max(-1.3, min(1.3, self.pitch - rel[1] * DN_MOUSE_SENS * OPT['chuot']))
             mx, mz = inp.get('move', (0, 0))
             if mx or mz:
                 n = math.hypot(mx, mz)
@@ -14326,8 +14341,8 @@ class Chapter3:
 
     # ------------------------------------------------------------ cap nhat
     def look(self, rel):
-        self.yaw -= rel[0] * DN_MOUSE_SENS
-        self.pitch = max(-1.35, min(1.35, self.pitch - rel[1] * DN_MOUSE_SENS))
+        self.yaw -= rel[0] * DN_MOUSE_SENS * OPT['chuot']
+        self.pitch = max(-1.35, min(1.35, self.pitch - rel[1] * DN_MOUSE_SENS * OPT['chuot']))
 
     def ngoanh(self, at, dt, toc=1.5):
         dx = float(at[0]) - float(self.pos[0])
@@ -18011,8 +18026,8 @@ class Chapter4:
 
     # ------------------------------------------------------------ cap nhat
     def look(self, rel):
-        self.yaw -= rel[0] * C4_MOUSE_SENS
-        self.pitch = max(-1.35, min(1.35, self.pitch - rel[1] * C4_MOUSE_SENS))
+        self.yaw -= rel[0] * C4_MOUSE_SENS * OPT['chuot']
+        self.pitch = max(-1.35, min(1.35, self.pitch - rel[1] * C4_MOUSE_SENS * OPT['chuot']))
 
     def ngoanh(self, at, dt, toc=1.5):
         dx = float(at[0]) - float(self.pos[0])
@@ -18725,6 +18740,8 @@ C5_LOI_CONG = [
          "tao đã trải qua không?"),
 ]
 C5_HET_CHU = "Xem có ai chơi không đã rồi làm tiếp ^^"   # hien o cuoi chuong 5
+C5_CON_TIEP = "CÒN TIẾP…"                                   # chu mau to o tren
+C5_THEO_DOI = "Theo dõi TikTok @nhantin123 để biết khi nào có cửa 6"
 C5_LOI_MO = [
     ("Chúa Quỷ", "Nó mở rồi đó."),
 ]
@@ -19956,8 +19973,8 @@ class Chapter5:
 
     def look(self, rel):
         dx, dy = rel
-        self.yaw -= dx * C5_MOUSE_SENS
-        self.pitch = max(-1.45, min(1.45, self.pitch - dy * C5_MOUSE_SENS))
+        self.yaw -= dx * C5_MOUSE_SENS * OPT['chuot']
+        self.pitch = max(-1.45, min(1.45, self.pitch - dy * C5_MOUSE_SENS * OPT['chuot']))
 
     def nhin_ve(self, muc, dt, nhanh=4.0):
         """Xoay dau nguoi choi ve phia muc (bi khoa, khong tu xoay duoc)."""
@@ -21049,10 +21066,16 @@ class Chapter5:
         if self.note:
             ui.ve_ghi_chu(screen, self.note)
         if self.phase == 'END' and self.toi > .55:
-            ui.chu_mau(screen, text_out, C5_HET_CHU)
+            ui.chu_mau(screen, text_out, C5_CON_TIEP, y=.34)
+            a = min(1.0, (self.toi - .55) / .45)
+            for chu, f, mau, y in ((C5_HET_CHU, ui.f_sub, (214, 204, 196), .54),
+                                   (C5_THEO_DOI, ui.f_small, (150, 146, 140), .63)):
+                im = f.render(chu, True, mau)
+                im.set_alpha(int(255 * a))
+                screen.blit(im, (W // 2 - im.get_width() // 2, int(H * y) - im.get_height() // 2))
             if self.toi >= 1.0:
                 text_out(screen, ui.f_small, "[E] để ra menu",
-                         (150, 148, 142), W // 2, int(H * .60))
+                         (110, 108, 104), W // 2, int(H * .78))
 
 
 # =============================================================================
@@ -21073,7 +21096,8 @@ else:
 SAVE_FILE = os.path.join(HERE, "sinhnhat18_save.json")
 
 OPT = {'volume': 0.8, 'scanline': True, 'fog': True, 'fps': False, 'full': True,
-       'net': 2, 'tu_giam': True}
+       'net': 2, 'tu_giam': True, 'chuot': 1.0}
+CHUOT_MIN, CHUOT_MAX = 0.3, 2.5           # he so do nhay chuot (1.0 = mac dinh)
 # Do net: game ve o do phan giai nho roi phong to len. Nho hon = chay muot hon.
 DO_NET = [(288, 162, "Thấp"), (352, 198, "Hơi thấp"), (448, 252, "Vừa"),
           (576, 324, "Cao")]
@@ -22076,19 +22100,25 @@ def menu_loop(screen, ui, clock, tieu_de, muc, phu=None, cho_thoat=True, bg=None
 def man_cai_dat(screen, ui, clock, audio, bg=None):
     W, H = screen.get_size()
     sel = 0
-    rows_n = 8
+    rows_n = 9
 
     def o_hang(i):
         w = int(W * .52)
-        h = int(H * .070)
-        return pygame.Rect(W // 2 - w // 2, int(H * .38) + i * int(H * .082), w, h)
+        h = int(H * .056)
+        return pygame.Rect(W // 2 - w // 2, int(H * .31) + i * int(H * .065), w, h)
 
     def chinh(i, plus):
         if i == 0:
             OPT['volume'] = round(min(1.0, max(0.0, OPT['volume'] + (0.1 if plus else -0.1))), 2)
             audio.set_master(OPT['volume'])
             audio.play('pickup', .6)
-        elif i == 1:
+            return
+        if i == 1:
+            OPT['chuot'] = round(min(CHUOT_MAX, max(CHUOT_MIN,
+                                 OPT['chuot'] + (0.1 if plus else -0.1))), 2)
+            return
+        i -= 1
+        if i == 1:
             OPT['scanline'] = not OPT['scanline']
         elif i == 2:
             OPT['fog'] = not OPT['fog']
@@ -22141,6 +22171,7 @@ def man_cai_dat(screen, ui, clock, audio, bg=None):
             return "BẬT" if b else "tắt"
         rows = [("Âm lượng", "◄ " + "█" * int(round(OPT['volume'] * 10)) +
                  "·" * (10 - int(round(OPT['volume'] * 10))) + " ►"),
+                ("Độ nhạy chuột", "◄ %.1f ►" % OPT['chuot']),
                 ("Hiệu ứng sọc quét", onoff(OPT['scanline'])),
                 ("Sương mù", onoff(OPT['fog'])),
                 ("Độ nét  ◄ ►", DO_NET[OPT['net']][2]),
@@ -22161,9 +22192,9 @@ def man_cai_dat(screen, ui, clock, audio, bg=None):
             col = (246, 240, 226) if on else (162, 158, 152)
             ty = r.y + (r.h - ui.f_sub.get_height()) // 2
             text_out(screen, ui.f_sub, nhan, col, r.x + int(W * .02), ty, center=False)
-            if gt:
-                text_out(screen, ui.f_sub, gt, col, r.right - int(W * .02) - 1, ty,
-                         center=False)
+            if gt:                                   # canh phai, nam gon trong khung
+                text_out(screen, ui.f_sub, gt, col,
+                         r.right - int(W * .02) - ui.f_sub.size(gt)[0], ty, center=False)
         text_out(screen, ui.f_small, "bấm vào nửa trái / nửa phải của hàng để chỉnh · ESC quay lại",
                  (112, 110, 108), W // 2, int(H * .90))
         pygame.display.flip()

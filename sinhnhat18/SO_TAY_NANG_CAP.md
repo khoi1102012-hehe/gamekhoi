@@ -352,6 +352,12 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 ### ✅ 36. Bỏ trang nhắn tin
 - Khôi thấy trang nhắn tin chưa đủ cuốn (10 giây đầu bình thường quá, dài, người xem điện thoại không chơi được) → xoá hẳn. Trang tải về lại `sinhnhat18.html`; `sinhnhat18-tai.html` chuyển hướng.
 
+### ✅ 37. Nâng cấp sau góp ý
+- **Độ nhạy chuột** trong Cài đặt (`OPT['chuot']`, 0.3–2.5, mặc định 1.0), nhân vào mọi `*_MOUSE_SENS` của cả 5 cửa. Cột giá trị trong menu Cài đặt giờ canh phải gọn trong khung (trước bị lòi ra ngoài).
+- **Độ nét**: đã có sẵn từ trước (Thấp / Hơi thấp / Vừa / Cao + tự hạ khi máy yếu) — không phải làm thêm.
+- **Cuối cửa 5**: giữ câu của Khôi "Xem có ai chơi không đã rồi làm tiếp ^^", thêm chữ máu to "CÒN TIẾP…" ở trên (`C5_CON_TIEP`) và dòng "Theo dõi TikTok @nhantin123 để biết khi nào có cửa 6" (`C5_THEO_DOI`).
+- **Gợi ý phím ở cửa 1** (`Chapter.nhac_phim`, mỗi loại hiện một lần): vào nhà → "[Shift] đi rón rén"; nhặt đèn → "[F] bật / tắt đèn"; nhặt pin đầu tiên → "[G] thay pin khi đèn yếu"; đèn còn < 25 giây mà có pin → "Đèn sắp hết pin — bấm [G] để thay".
+
 ### ⏳ Tiếp theo
 - Chương 5 phần tiếp: bước qua cánh cổng xám (chờ Khôi kể tiếp).
 
