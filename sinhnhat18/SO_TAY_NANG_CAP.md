@@ -369,6 +369,7 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Bỏ tiếng nền chạy suốt (gió/ù ù cửa 1–2, nhạc nền đền cửa 3–5). Thay bằng `NhacNen`: im 30–60 giây mới vang bài đầu, giữa hai bài im 80–160 giây; 2 bài piano (`nhac_1`, `nhac_2`). Có tiếng lớn (quái, súng, quái lại gần, nhạc kí ức) thì nhạc nhỏ dần rồi tắt, phải yên 25 giây mới chơi lại.
 - Giữ nguyên: lớp nhạc căng thẳng khi quái lại gần, nhạc kí ức, tiếng rung chuyển, tiếng phép.
 - Chưa dùng: tiếng thở dốc (game chưa có chỗ nào cần).
+- Tiếng hù lúc bị giết (`hu_1`, `hu_2`, ~3 giây, ghép: cú đập + hét chói + hét trầm + gầm kéo dài, méo tiếng + vang). Cửa 1: thay `scream` (thằng mù tóm). Cửa 3: lúc bị bẻ cổ (thay `roar`) và khi chết vì xúc tu. Cửa 4: khi Vật Tế giết.
 
 ### ⏳ Tiếp theo
 - Chương 5 phần tiếp: bước qua cánh cổng xám (chờ Khôi kể tiếp).

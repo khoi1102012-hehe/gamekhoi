@@ -2641,7 +2641,7 @@ def make_bank(rng=None):
 # ---------------------------------------------------------------------------
 AM_DIR = os.path.join(getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__))), 'am')
 # tieng lon: phat len thi nhac nen nho dan roi tat
-AM_LON = {'growl', 'roar', 'scream', 'shot', 'ban', 'shotgun', 'stinger', 'die', 'no', 'dam',
+AM_LON = {'hu', 'growl', 'roar', 'scream', 'shot', 'ban', 'shotgun', 'stinger', 'die', 'no', 'dam',
           'coi', 'go', 'tong', 'xe', 'quy_noi', 'rumble', 'heart', 'cong', 'crack', 'whisper'}
 NHAC_NEN = None
 
@@ -11939,6 +11939,7 @@ class DnSfx:
             self.s['vo_tay'] = mk(vt * .5, .7)
             self.ok = True
             self.nhac(mk)
+            self.s['hu'] = self.s['roar']     # tieng hu luc bi giet (co file that thi thay)
             nap_am_that(self.s, 'c3')
         except Exception:
             self.ok = False
@@ -12542,6 +12543,8 @@ class Chapter3:
         self.chet_t = 2.2
         self.red = 1.0
         self.sfx.play('die', 1.0)
+        if not getattr(self, '_beco_ru', False):   # be co thi da hu roi
+            self.sfx.play('hu', .9)
         self.toast(ly_do, 3.0)
 
     def obj_text(self):
@@ -12948,7 +12951,7 @@ class Chapter3:
             self.red = max(self.red, .25 * min(1.0, (t - .4) / .5))
             if t > .45 and not getattr(self, '_beco_ru', False):
                 self._beco_ru = True
-                self.sfx.play('roar', 1.0)
+                self.sfx.play('hu', 1.0)
         if t > 1.25:
             self.beco_t = -1.0
             self.die("Rắc. Nó bẻ ngoặt cổ mình ra sau, rồi ngoạm.")
@@ -18058,6 +18061,7 @@ class Chapter4:
         self.chet_t = 2.2
         self.red = 1.0
         self.sfx.play('trung', 1.0)
+        self.sfx.play('hu', .95)
 
     def nap_uu_tien(self, inp):
         """Sung da phu phep thi khong bao gio phai nap: R chi con thay pin."""
