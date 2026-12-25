@@ -412,3 +412,22 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
   - Tiếng duy nhất trong cảnh: `am/kho_tho.ogg` (8 s), lấy tiếng thở nam thật trong Meta Oculus Audio Pack (CC0), tăng tốc, nâng giọng, lọc hẹp như cổ họng bị bóp, rung khò khè, lặp 2 lần nhỏ dần. Phát lúc siết (`bi_bop`), tắt dần 0.5 s khi buông (`tha_ra`). Trong `C5Sfx` có tiếng tạm `kho_tho` để file thật thay vào. `AmThat` thêm `fadeout()`.
   - Cánh tay `c5_build_tay_dai()` vẽ lại, tư thế giữ nguyên: bắp tay trên, khuỷu tay có mỏm xương lộ, cẳng tay thon dần tới cổ tay, xương cổ tay u lên, gân guốc nổi dọc tay, mạch máu ngoằn ngoèo, gai xương dọc mặt dưới, vài chỗ da rách lộ thịt đỏ.
 
+## 43. Một bộ người chung cho cả game
+Khôi nhận xét: người trong cảnh mẹ bán người chơi cho quỷ và các cảnh khác có người "khác nhau, xấu". Lý do: game có 3 kiểu người riêng. Bạn bè ở cửa 1 (`build_person`) và người trong kí ức ở cửa 3 (`ku_build_nguoi`) là khối vuông; người trong hồi tưởng ở cửa 5 (`c5_*`) bo tròn, vai phồng, mặt có vệt tối như râu.
+- Bộ chung `nk_*` (đặt ngay trước `build_person`):
+  - `nk_dau`: đầu bo tròn có cằm, mắt có lòng trắng và con ngươi, mí, lông mày, mũi, môi. Nữ có má hồng. Kiểu tóc `ngan`, `dai`, `buoi`, `bac`, `vuot`; có mũ trùm (`mat_na`), mũ lưỡi trai (`mu`), râu.
+  - `nk_than`: thân từ hông, có thắt lưng; tùy chọn váy ngắn, áo dài tới đất, cổ áo sơ mi.
+  - Tay chân: `nk_tay` (tay buông xuôi, có bàn tay và ngón cái), `nk_dui`, `nk_cang`, `nk_chan`, `nk_canh_tay` (tay gập), `nk_ngoi` (dáng ngồi: tay để lên đùi, vươn lên bàn, hoặc cầm tiền).
+  - Mỗi hàm giữ đúng gốc khớp và kích thước cũ của từng nơi, nên các cử động có sẵn không phải sửa.
+- Đổi sang bộ chung:
+  - `build_person` (cửa 1, có `nk_mieng` ngậm/há);
+  - `ku_build_nguoi` (cửa 3, giữ chú rể, cô dâu, cha xứ, khách, kẻ bịt mặt, lính gác);
+  - `c5_dau_nguoi`, `c5_than_dung`, `c5_chan`, `c5_than_ngoi`, `c5_me_than`, `c5_tay_tren`, `c5_tay_duoi`, `c5_me_chan_quy` (cửa 5).
+  - Đứa bé ngủ trên giường giờ có đầu riêng (`'be'`), không dùng đầu của bố nữa.
+- Mặt sáng đều: `em` .60 và bù phần `c5_elip` làm tối nửa dưới (hàm `deu`), nên hết vệt tối như râu.
+- Giữ máy chạy nhẹ:
+  - người chính khoảng 600–850 mặt;
+  - đám đông (`khach`, `ac`, `gac`) vẽ thô qua `NK_THO`, khoảng 250 mặt;
+  - mặt khối tròn (`nk_e`, `nk_vong`) đánh dấu `dac=True` để bộ vẽ bỏ mặt sau.
+  - Đo thời gian vẽ một khung (giây): công viên .031 → .041, đám cưới .066 → .065, nghi lễ .057 → .082.
+
