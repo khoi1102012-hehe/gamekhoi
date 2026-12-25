@@ -26,10 +26,10 @@ jobs:
           python-version: "3.12"
 
       - name: Cai thu vien
-        run: pip install pygame-ce numpy pyinstaller
+        run: pip install pygame-ce numpy pyinstaller moderngl
 
       - name: Dong goi .exe
-        run: pyinstaller --onefile --noconsole --name SinhNhat18 --add-data "sinhnhat18/am;am" sinhnhat18/sinhnhat18.py
+        run: pyinstaller --onefile --noconsole --name SinhNhat18 --add-data "sinhnhat18/am;am" --collect-all moderngl --collect-all glcontext sinhnhat18/sinhnhat18.py
 
       - name: Upload ban build thu
         uses: actions/upload-artifact@v4

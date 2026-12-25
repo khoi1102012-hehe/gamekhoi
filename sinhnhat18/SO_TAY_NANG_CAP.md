@@ -431,3 +431,14 @@ Khôi nhận xét: người trong cảnh mẹ bán người chơi cho quỷ và 
   - mặt khối tròn (`nk_e`, `nk_vong`) đánh dấu `dac=True` để bộ vẽ bỏ mặt sau.
   - Đo thời gian vẽ một khung (giây): công viên .031 → .041, đám cưới .066 → .065, nghi lễ .057 → .082.
 
+## 44. Vẽ bằng card đồ họa (thử nghiệm)
+Khôi hỏi: người đẹp hơn (ví dụ làm bằng Blender) thì có lag không. Có lag: chỗ chậm là `Renderer.raster`, một vòng lặp Python tô từng tam giác. Càng nhiều mặt càng chậm, ai vẽ cũng vậy.
+- `_CardDoHoa` + `_KhungCard` (ngay trước `class Renderer`):
+  - Ánh sáng, sương, mặt sau vẫn tính như cũ bằng numpy. Chỉ khâu tô tam giác được đẩy sang card đồ họa (OpenGL qua `moderngl`, khung vẽ riêng không đụng cửa sổ pygame).
+  - Đọc ảnh về rồi `finish()` như cũ (viền tối, hạt nhiễu), nên hình giống hệt: chênh trung bình 0,19/255.
+- Không có card hoặc thiếu `moderngl` thì game tự quay về cách vẽ cũ. Lỗi giữa chừng cũng tự quay về. Đặt biến môi trường `SN18_CPU=1` để ép dùng cách cũ.
+- Đo trên card giả lập (llvmpipe), cảnh đám cưới: 0,098 → 0,015 giây/khung. Card thật trên máy Windows còn nhanh hơn.
+- Thêm mức độ nét "Rất cao" (768×432). Lần đầu chơi trên máy có card thì để sẵn mức "Cao". Phần tự hạ độ nét khi giật vẫn giữ.
+- Đóng gói: workflow cài thêm `moderngl`, PyInstaller thêm `--collect-all moderngl --collect-all glcontext`.
+- Bước sau, khi Khôi muốn: người và cảnh nhiều chi tiết hơn, hoặc đọc mẫu 3D `.obj`/`.glb`. Bộ vẽ chỉ có màu theo mặt, không có ảnh dán bề mặt (texture).
+

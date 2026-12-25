@@ -253,6 +253,101 @@ class Light:
         self.dir = d / max(float(np.linalg.norm(d)), 1e-9)
 
 
+# ----------------------------------------------------------------- Card do hoa
+# To tam giac bang card do hoa (OpenGL qua moderngl). Anh sang van tinh nhu cu
+# tren CPU (numpy, da nhanh); chi khau to tung tam giac - cho cham nhat vi
+# chay vong lap Python - duoc day sang card do hoa. Khong co card / khong co
+# moderngl / dat bien moi truong SN18_CPU=1 thi tu quay ve cach ve cu.
+class _CardDoHoa:
+    ctx = None          # dung chung mot context cho moi Renderer
+    hong = False        # da thu va that bai -> khong thu lai
+
+    VS = """
+#version 330
+in vec3 p;
+in vec3 c;
+uniform vec4 pr;
+out vec3 vc;
+void main() {
+    gl_Position = vec4(p.x * pr.x, p.y * pr.y, pr.z * p.z + pr.w, -p.z);
+    vc = c;
+}
+"""
+    FS = """
+#version 330
+in vec3 vc;
+out vec4 mau;
+void main() { mau = vec4(vc, 1.0); }
+"""
+
+    @classmethod
+    def mo(cls):
+        if cls.ctx is not None or cls.hong:
+            return cls.ctx
+        if os.environ.get('SN18_CPU'):
+            cls.hong = True
+            return None
+        try:
+            import moderngl
+            try:
+                ctx = moderngl.create_standalone_context()
+            except Exception:
+                ctx = moderngl.create_standalone_context(backend='egl')
+            cls.prog = ctx.program(vertex_shader=cls.VS, fragment_shader=cls.FS)
+            cls.vbo = ctx.buffer(reserve=4 * 6 * 3 * 4096)
+            cls.vao = ctx.vertex_array(cls.prog, [(cls.vbo, '3f 3f', 'p', 'c')])
+            cls.ctx = ctx
+        except Exception:
+            cls.hong = True
+            cls.ctx = None
+        return cls.ctx
+
+
+class _KhungCard:
+    """Khung ve rieng cho mot Renderer (moi kich thuoc mot khung)."""
+
+    def __init__(self, w, h):
+        ctx = _CardDoHoa.ctx
+        self.w, self.h = w, h
+        self.mau = ctx.renderbuffer((w, h), 4, samples=0)
+        self.sau = ctx.depth_renderbuffer((w, h), samples=0)
+        self.fbo = ctx.framebuffer([self.mau], self.sau)
+
+    def __del__(self):                    # doi do net: tra lai bo nho card
+        try:
+            self.fbo.release()
+            self.mau.release()
+            self.sau.release()
+        except Exception:
+            pass
+
+    def ve(self, P, col, f, nen):
+        """P: dinh trong khong gian camera (n, 3, 3); col: mau 0..255 (n, 3)."""
+        ctx = _CardDoHoa.ctx
+        n = len(P)
+        du = np.empty((n, 3, 6), np.float32)
+        du[:, :, :3] = P
+        du[:, :, 3:] = (col / 255.0)[:, None, :]
+        data = du.tobytes()
+        vbo = _CardDoHoa.vbo
+        if vbo.size < len(data):
+            vbo.orphan(len(data) * 3 // 2)
+        vbo.write(data)
+        near, far = NEAR, 600.0
+        A = -(far + near) / (far - near)
+        B = -2.0 * far * near / (far - near)
+        self.fbo.use()
+        ctx.viewport = (0, 0, self.w, self.h)
+        ctx.enable(ctx.DEPTH_TEST)
+        ctx.disable(ctx.CULL_FACE)
+        self.fbo.clear(nen[0] / 255.0, nen[1] / 255.0, nen[2] / 255.0, 1.0, depth=1.0)
+        _CardDoHoa.prog['pr'].value = (f / (self.w / 2), f / (self.h / 2), A, B)
+        _CardDoHoa.vao.render(vertices=n * 3)
+        raw = self.fbo.read(components=3, dtype='f1')
+        img = np.frombuffer(raw, np.uint8).reshape(self.h, self.w, 3)
+        return img[::-1]
+
+
 # ----------------------------------------------------------------- Renderer
 class Renderer:
     def __init__(self, w, h, fov=72.0):
@@ -270,6 +365,12 @@ class Renderer:
         r = np.sqrt(((xx - self.cx) / (w / 2)) ** 2 + ((yy - self.cy) / (h / 2)) ** 2)
         self.vignette = np.clip(1.15 - 0.42 * r ** 2.1, 0, 1).astype(np.float32)[..., None]
         self.noise_seed = 0
+        self.card = None                  # khung ve tren card do hoa (neu co)
+        if _CardDoHoa.mo() is not None:
+            try:
+                self.card = _KhungCard(w, h)
+            except Exception:
+                self.card = None
 
     # ---- noi cac node thanh 1 mang
     @staticmethod
@@ -347,8 +448,19 @@ class Renderer:
         col = col * ff + fog_c[None, :] * (1 - ff)
         col = np.clip(col, 0, 255)
 
-        # --- sang khong gian camera
         R = rot_x(-pitch) @ rot_y(-yaw)
+        if self.card is not None:          # to bang card do hoa
+            try:
+                P = ((V.reshape(-1, 3) - eye) @ R.T).reshape(-1, 3, 3)
+                self.img[:] = self.card.ve(P, col, self.f, fog_c)
+                return self.finish(grain)
+            except Exception:
+                self.card = None
+                _CardDoHoa.hong = True
+                self.img[:] = fog_c
+                self.zbuf[:] = 0.0
+
+        # --- sang khong gian camera
         P = (V.reshape(-1, 3) - eye) @ R.T
         P = P.reshape(-1, 3, 3)
         depth = -P[:, :, 2]
@@ -22226,7 +22338,7 @@ OPT = {'volume': 0.8, 'scanline': True, 'fog': True, 'fps': False, 'full': True,
 CHUOT_MIN, CHUOT_MAX = 0.3, 2.5           # he so do nhay chuot (1.0 = mac dinh)
 # Do net: game ve o do phan giai nho roi phong to len. Nho hon = chay muot hon.
 DO_NET = [(288, 162, "Thấp"), (352, 198, "Hơi thấp"), (448, 252, "Vừa"),
-          (576, 324, "Cao")]
+          (576, 324, "Cao"), (768, 432, "Rất cao")]
 
 
 def dat_man_hinh():
@@ -22267,6 +22379,9 @@ def ghi_file(d):
 def nap_cai_dat():
     d = doc_file()
     OPT.update({k: v for k, v in d.get('opt', {}).items() if k in OPT})
+    if 'opt' not in d and _CardDoHoa.mo() is not None:
+        OPT['net'] = 3            # lan dau choi, may co card do hoa: de net "Cao"
+    OPT['net'] = max(0, min(len(DO_NET) - 1, int(OPT['net'])))
 
 
 def luu_cai_dat():
