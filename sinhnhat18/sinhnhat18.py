@@ -23443,7 +23443,9 @@ def man_cai_dat(screen, ui, clock, audio, bg=None):
                 ("Toàn màn hình  (F11)", onoff(OPT['full'])),
                 ("Xong", "")]
         _nen(screen, ui, bg, "CÀI ĐẶT",
-             "Độ nét là mức cao nhất; máy yếu thì game tự hạ xuống rồi tự nâng lại")
+             "Độ nét là mức cao nhất; máy yếu thì game tự hạ xuống rồi tự nâng lại"
+             + ("   ·   Card đồ họa: đang dùng" if _CardDoHoa.ctx is not None
+                else "   ·   Card đồ họa: không dùng được"))
         for i, (nhan, gt) in enumerate(rows):
             r = o_hang(i)
             on = (i == sel)
