@@ -4202,7 +4202,10 @@ class Chapter:
                 m.moving = True
                 m.walk += dt * 5.0
             m.step_t = getattr(m, 'step_t', 0.0) + dt
-            m.pos = np.array([eye[0] + ux * dist, float(self.pos[1]), eye[2] + uz * dist], np.float32)
+            mx, mz = eye[0] + ux * dist, eye[2] + uz * dist
+            gy = self.ground_at(mx, mz, float(self.pos[1]) + .9)[0]   # tren cau thang: dung dung bac
+            gy = float(self.pos[1]) if gy is None else gy
+            m.pos = np.array([mx, gy, mz], np.float32)
             want = math.atan2(-ux, -uz)
             d = (want - self.yaw + math.pi) % (2 * math.pi) - math.pi
             self.yaw += d * min(1.0, dt * (14 if s < HU_LUI else 6))
@@ -4255,10 +4258,15 @@ class Chapter:
         x0, z0, y = float(self.pos[0]), float(self.pos[2]), float(self.pos[1])
 
         def xa(vx, vz):
-            d = 0.0
+            d, gy = 0.0, y
             while d < HU_XA_MAX:
-                if self.blocked(x0 + vx * (d + .1), z0 + vz * (d + .1), y):
+                x, z = x0 + vx * (d + .1), z0 + vz * (d + .1)
+                if self.blocked(x, z, gy):
                     break
+                g = self.ground_at(x, z, gy + .45)[0]
+                if g is None or abs(g - gy) > .45:   # mep lo cau thang, hut chan
+                    break
+                gy = g
                 d += .1
             return d - .35                       # chua cho cho than no
         tot = (xa(ux, uz), ux, uz)

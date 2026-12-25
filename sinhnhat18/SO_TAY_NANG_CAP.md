@@ -373,7 +373,7 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 
 ### ✅ 40. Cửa 1: bị thằng mù tóm không chết ngay nữa
 - `scare_tick` mới: 0–0.28 giây nó giật lùi ra (`HU_LUI`), đầu mình bị kéo quay về phía nó; tới 1.0 giây (`HU_DUNG`) nó đứng nhìn chòng chọc; tới 2.2 giây (`HU_LAO`) nó bước từng bước lại gần; rồi cái đầu lao áp vào mặt như cũ (1.55 giây).
-- `hu_cho_dung()` dò tường bằng `blocked()` để nó lùi ra tối đa 2.9 m mà không chui vào tường; phòng chật thì xoay sang hướng rộng hơn.
+- `hu_cho_dung()` dò tường bằng `blocked()` để nó lùi ra tối đa 2.9 m mà không chui vào tường; phòng chật thì xoay sang hướng rộng hơn. Dò cả mặt đất (`ground_at`): không lùi qua mép lỗ cầu thang; trên cầu thang thì nó đứng đúng bậc (xuống bậc dưới rồi bước lên). Đã thử: đứng, cầu thang, đang quỳ, góc nhà, tầng 2 sát lỗ cầu thang.
 - Viền đen mới (`UI.ve_vien_den`, kiểu HUD `vien_den`) thay viền đỏ `dread` trong cảnh này: hé lúc nó đứng nhìn, siết dần khi nó bước lại, gần kín lúc lao vào.
 
 ### ⏳ Tiếp theo
