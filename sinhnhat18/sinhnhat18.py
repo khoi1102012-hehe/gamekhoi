@@ -4152,7 +4152,8 @@ class Chapter:
         self.red = 1.0
         if hu:
             self.scare_t = 1e-6
-            self.dead_t = 3.6
+            self._hu_u = None
+            self.dead_t = HU_LAO + 3.6
             self.locked = True
             self.events.append('scream')
             self.say(reason, 3.0)
@@ -4162,18 +4163,67 @@ class Chapter:
             self.say(reason, 2.4)
 
     def scare_tick(self, dt):
-        """Man hu: quay phat mat ve phia no, roi cai dau no ap sat vao mat.
+        """Man hu khi bi thang mu tom.
 
-        Keo dai 1.5 giay: 0.22 giay dau la cai dau lao toi, sau do no dung
-        do rung bay bay truoc mat, den do nhay nhu dang chap chon."""
+        0 -> HU_LUI: no giat lui ra, dau minh bi keo quay ve phia no.
+        HU_LUI -> HU_DUNG: no dung im nhin chong chong vao mat minh.
+        HU_DUNG -> HU_LAO: no buoc tung buoc lai gan (tieng hit nguoc vao).
+        HU_LAO -> +1.55: cai dau lao ap sat vao mat nhu cu, kem tieng gao."""
         self.scare_t += dt
         s = self.scare_t
         self.locked = True
         if not self.mon:
             return
         eye = self.eye_pos()
-        mx, mz = float(self.mon.pos[0]), float(self.mon.pos[2])
-        want = math.atan2(-(mx - eye[0]), -(mz - eye[2]))
+        m = self.mon
+        if getattr(self, '_hu_u', None) is None:          # huong tu minh toi no
+            ux, uz = float(m.pos[0]) - eye[0], float(m.pos[2]) - eye[2]
+            d = math.hypot(ux, uz)
+            if d < .05:
+                f0 = self.forward()
+                ux, uz, d = float(f0[0]), float(f0[2]), 1.0
+            self._hu_u, self._hu_xa = self.hu_cho_dung(ux / d, uz / d)
+            self._hu_d0 = min(d, .85)
+        ux, uz = self._hu_u
+        HU_XA = self._hu_xa
+        HU_GAN = min(1.5, HU_XA - .3)
+        if s < HU_LAO:
+            if s < HU_LUI:
+                k = s / HU_LUI
+                k = 1 - (1 - k) ** 3
+                dist = self._hu_d0 + (HU_XA - self._hu_d0) * k
+                m.moving = False
+            elif s < HU_DUNG:
+                dist = HU_XA
+                m.moving = False
+            else:
+                k = (s - HU_DUNG) / (HU_LAO - HU_DUNG)
+                dist = HU_XA + (HU_GAN - HU_XA) * k
+                m.moving = True
+                m.walk += dt * 5.0
+            m.step_t = getattr(m, 'step_t', 0.0) + dt
+            m.pos = np.array([eye[0] + ux * dist, float(self.pos[1]), eye[2] + uz * dist], np.float32)
+            want = math.atan2(-ux, -uz)
+            d = (want - self.yaw + math.pi) % (2 * math.pi) - math.pi
+            self.yaw += d * min(1.0, dt * (14 if s < HU_LUI else 6))
+            # nhin vao mat no (cao hon minh mot chut)
+            hy = float(m.pos[1]) + MON_NECK + .05
+            want_p = math.atan2(hy - eye[1], dist)
+            self.pitch += (want_p - self.pitch) * min(1.0, dt * 8)
+            m.yaw = want + math.pi                          # quay mat vao minh
+            m.state = 'hunt'
+            m.flinch = 0.0
+            for nd in [m.b, m.h] + list(m.limbs.values()):
+                nd._gone = False
+                nd.visible = True
+            for nd, _, _ in m.tents:
+                nd._gone = False
+                nd.visible = True
+            m.sync()
+            self.red = 0.0
+            return
+        s = s - HU_LAO
+        want = math.atan2(-ux, -uz)
         d = (want - self.yaw + math.pi) % (2 * math.pi) - math.pi
         self.yaw += d * min(1.0, dt * 30)                 # giat dau ve phia no
         self.pitch += (0.02 - self.pitch) * min(1.0, dt * 24)
@@ -4183,21 +4233,45 @@ class Chapter:
         run = math.sin(s * 44) * .022 * (1 - min(1.0, s / 1.4))
         # dung sat qua thi chi thay mot mang thit phang, phai lui ra mot chut
         # cho vua khit cai mat vao khung hinh
-        hp = eye + f * (1.60 - 0.96 * k)
+        hp = eye + f * (1.35 - 0.71 * k)
         hp[1] = eye[1] - 0.20 + run
         hp[0] += run * .7
-        self.mon.h.pos[:] = hp
-        self.mon.h.yaw = self.yaw + math.pi               # mat quay vao mat minh
-        self.mon.h._gone = False
-        self.mon.h.visible = True
-        bp = eye + f * (1.9 - 0.55 * k)
-        bp[1] = 0.0
-        self.mon.b.pos[:] = bp
-        self.mon.b.yaw = self.yaw + math.pi
-        for nd in list(self.mon.limbs.values()) + list(self.mon.tents):
+        m.h.pos[:] = hp
+        m.h.yaw = self.yaw + math.pi                      # mat quay vao mat minh
+        m.h._gone = False
+        m.h.visible = True
+        bp = eye + f * (1.5 - 0.15 * k)
+        bp[1] = float(self.pos[1])
+        m.b.pos[:] = bp
+        m.b.yaw = self.yaw + math.pi
+        for nd in list(m.limbs.values()) + [t[0] for t in m.tents]:
             nd._gone = True
         # do nhay chap chon, nhung phai nhin ro duoc cai mat nen de vua phai
         self.red = 0.30 if (int(s * 19) % 2 == 0) else 0.06
+
+    def hu_cho_dung(self, ux, uz):
+        """Tim huong cho no lui ra ma khong chui vao tuong. Uu tien huong no
+        dang dung; phong chat qua thi xoay sang huong rong hon."""
+        x0, z0, y = float(self.pos[0]), float(self.pos[2]), float(self.pos[1])
+
+        def xa(vx, vz):
+            d = 0.0
+            while d < HU_XA_MAX:
+                if self.blocked(x0 + vx * (d + .1), z0 + vz * (d + .1), y):
+                    break
+                d += .1
+            return d - .35                       # chua cho cho than no
+        tot = (xa(ux, uz), ux, uz)
+        if tot[0] < HU_XA_MAX - .4:
+            a0 = math.atan2(uz, ux)
+            for i in range(1, 12):
+                for sg in (1, -1):
+                    a = a0 + sg * i * math.pi / 12
+                    vx, vz = math.cos(a), math.sin(a)
+                    dd = xa(vx, vz) - i * .04        # hoi uu tien huong cu
+                    if dd > tot[0] + .05:
+                        tot = (dd, vx, vz)
+        return (tot[1], tot[2]), max(1.2, min(HU_XA_MAX - .35, tot[0]))
 
     def respawn(self):
         self.pos = self.respawn_pt.copy()
@@ -4235,7 +4309,7 @@ class Chapter:
 
         if self.dead_t > 0:
             self.dead_t -= dt
-            if self.scare_t > 0 and self.scare_t < 1.55:
+            if self.scare_t > 0 and self.scare_t < HU_LAO + 1.55:
                 self.scare_tick(dt)
             if self.dead_t <= 0:
                 self.done = True          # chet la het van, main.py cho lam lai
@@ -5930,7 +6004,7 @@ class Chapter:
                 self.flash.pos = eye + self.forward() * SCARE_L[0]
                 self.flash.pos[1] += SCARE_L[1]
                 self.flash.intensity = SCARE_L[2]
-                self.flash.range = SCARE_L[3]
+                self.flash.range = SCARE_L[3] if self.scare_t > HU_LAO else HU_XA_MAX + 2.0
                 lights = lights + [self.flash]
             if self.muzzle > 0:                      # chop lua soi sang ca phong
                 f = self.muzzle / 0.075
@@ -5957,8 +6031,10 @@ class Chapter:
         if self.dead_t > 0:
             shake = 0.035
         shake = max(shake, self.rung_cam)
-        if self.scare_t > 0:                        # dang bi hu: rung manh han
-            shake = 0.115 * max(0.0, 1.0 - self.scare_t / 1.5) + 0.02
+        if self.scare_t > HU_LAO:                   # dang bi hu: rung manh han
+            shake = 0.115 * max(0.0, 1.0 - (self.scare_t - HU_LAO) / 1.5) + 0.02
+        elif self.scare_t > 0:                      # no dang dung nhin / buoc lai
+            shake = 0.006
         yaw = self.yaw + math.sin(self.total * 57) * shake
         pitch = self.pitch + math.sin(self.total * 43) * shake
         return self.R.render(list(self.N.values()), eye, yaw, pitch, lights,
@@ -5966,9 +6042,16 @@ class Chapter:
 
     def hud(self):
         out = []
-        if 0 < self.scare_t < 1.75:
-            # dang bi hu: don sach man hinh, chi con cai mat no
-            out.append(('dread', min(0.85, self.scare_t * 4)))
+        if 0 < self.scare_t < HU_LAO + 1.75:
+            # dang bi hu: don sach man hinh, chi con cai mat no; vien den sap dan vao
+            s_ = self.scare_t
+            if s_ < HU_DUNG:
+                v = .45 * min(1.0, s_ / HU_LUI)
+            elif s_ < HU_LAO:
+                v = .45 + .35 * (s_ - HU_DUNG) / (HU_LAO - HU_DUNG)
+            else:
+                v = .92 + .08 * math.sin((s_ - HU_LAO) * 40)
+            out.append(('vien_den', v))
             if self.red > 0.01:
                 out.append(('red', min(0.82, self.red)))
             return out
@@ -21360,6 +21443,8 @@ def zk_banh(i, n):
 
 BAO_DONG_LAU = 9.0         # ket hu bao lau khi nhap sai ma
 GAN_QUAI_LAN_DAU = 5.5     # quai lai gan hon chung nay (m) lan dau thi nhan vat noi          # dung bang so giay cai cong noi o tren
+HU_LUI, HU_DUNG, HU_LAO = .28, 1.0, 2.2   # man bi tom: lui ra / dung nhin / bat dau lao vao
+HU_XA_MAX = 2.9                            # no lui ra toi da bao xa (cham tuong thi gan hon)
 SCARE_L = (0.30, -0.20, 1.30, 3.2)   # den roi vao mat no luc hu: (truoc, cao, do sang, tam)
 
 # ki tu de lam cai ten khong doc duoc cua canh cong (doi lien tuc)
@@ -21781,6 +21866,24 @@ class UI:
             pygame.draw.rect(self.dread, (90, 0, 0, a),
                              (i * 3, i * 2, W - i * 6, H - i * 4), 4)
 
+    def ve_vien_den(self, s, v):
+        """Vien den mo tu 4 goc vao giua; v = 0..1, cang lon cang sat vao."""
+        W, H = s.get_size()
+        w, h = max(8, W // 4), max(8, H // 4)    # tinh o anh nho roi phong to cho nhanh
+        if getattr(self, '_vd', None) is None or self._vd[0] != (w, h):
+            yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+            r = np.sqrt(((xx - w / 2) / (w / 2)) ** 2 + ((yy - h / 2) / (h / 2)) ** 2) / 1.4142
+            self._vd = ((w, h), r.T.copy())
+        v = max(0.0, min(1.0, float(v)))
+        r0 = .78 - .62 * v                       # mep trong cua vien (nho = sat vao giua)
+        a = np.clip((self._vd[1] - r0) / max(.05, .55 - .25 * v), 0, 1) ** 1.6 * 255
+        surf = pygame.Surface((w, h), pygame.SRCALPHA)
+        surf.fill((0, 0, 0, 0))
+        px = pygame.surfarray.pixels_alpha(surf)
+        px[:] = a.astype(np.uint8)
+        del px
+        s.blit(pygame.transform.smoothscale(surf, (W, H)), (0, 0))
+
     def chu_mau(self, s, text_out, msg, y=0.40):
         """Chu do kieu mau chay - dung cho man chuyen chuong."""
         W, H = s.get_size()
@@ -22096,7 +22199,9 @@ class UI:
             if kind == 'giay':                 # to giay nam duoi chu thoai / nhac
                 self.ve_giay(s, val[0], val[1], val[2])
         for kind, val in items:
-            if kind == 'dread':
+            if kind == 'vien_den':
+                self.ve_vien_den(s, val)
+            elif kind == 'dread':
                 self.dread.set_alpha(int(190 * val))
                 s.blit(self.dread, (0, 0))
             elif kind == 'red':

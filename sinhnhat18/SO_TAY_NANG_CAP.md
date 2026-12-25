@@ -369,7 +369,12 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - Bỏ tiếng nền chạy suốt (gió/ù ù cửa 1–2, nhạc nền đền cửa 3–5). Thay bằng `NhacNen`: im 30–60 giây mới vang bài đầu, giữa hai bài im 80–160 giây; 2 bài piano (`nhac_1`, `nhac_2`). Có tiếng lớn (quái, súng, quái lại gần, nhạc kí ức) thì nhạc nhỏ dần rồi tắt, phải yên 25 giây mới chơi lại.
 - Giữ nguyên: lớp nhạc căng thẳng khi quái lại gần, nhạc kí ức, tiếng rung chuyển, tiếng phép.
 - Chưa dùng: tiếng thở dốc (game chưa có chỗ nào cần).
-- Tiếng hù lúc bị giết (`hu_1`, `hu_2`, ~3 giây, ghép: cú đập + hét chói + hét trầm + gầm kéo dài, méo tiếng + vang). Cửa 1: thay `scream` (thằng mù tóm). Cửa 3: lúc bị bẻ cổ (thay `roar`) và khi chết vì xúc tu. Cửa 4: khi Vật Tế giết.
+- Tiếng hù (Khôi chọn bản số 8 "hút vào rồi gào"): `scream.ogg` cho cửa 1 (gừ khẽ → hít ngược vào → đúng lúc lao vào thì gào), `hu.ogg` cho cửa 3 (bẻ cổ, chết vì xúc tu) và cửa 4 (Vật Tế giết), chỉ phần gào.
+
+### ✅ 40. Cửa 1: bị thằng mù tóm không chết ngay nữa
+- `scare_tick` mới: 0–0.28 giây nó giật lùi ra (`HU_LUI`), đầu mình bị kéo quay về phía nó; tới 1.0 giây (`HU_DUNG`) nó đứng nhìn chòng chọc; tới 2.2 giây (`HU_LAO`) nó bước từng bước lại gần; rồi cái đầu lao áp vào mặt như cũ (1.55 giây).
+- `hu_cho_dung()` dò tường bằng `blocked()` để nó lùi ra tối đa 2.9 m mà không chui vào tường; phòng chật thì xoay sang hướng rộng hơn.
+- Viền đen mới (`UI.ve_vien_den`, kiểu HUD `vien_den`) thay viền đỏ `dread` trong cảnh này: hé lúc nó đứng nhìn, siết dần khi nó bước lại, gần kín lúc lao vào.
 
 ### ⏳ Tiếp theo
 - Chương 5 phần tiếp: bước qua cánh cổng xám (chờ Khôi kể tiếp).
