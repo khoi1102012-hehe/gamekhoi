@@ -19722,19 +19722,14 @@ def c5_build_bop_co():
 
 
 def c5_build_tay_vung():
-    """Hai tay nguoi choi bau chat canh tay con quai, giay giua. Toa do camera."""
+    """Hai tay nguoi choi nam chat canh tay con quai, giay giua. Toa do camera.
+    Kieu tay don gian giong tay cam do o cac chuong khac (khong ve tung ngon)."""
     m = Mesh()
     for s_, b in ((-1, (-.050, -.082, -.55)), (1, (.052, -.056, -.63))):
         a = (s_ * .26, -.24, -.30)                                       # cang tay tu goc duoi len
-        ng_prism(m, a, (b[0] + s_ * .05, b[1] - .03, b[2] + .03), .045, .040, NG_SLEEVE,
+        ng_prism(m, a, (b[0] + s_ * .045, b[1] - .025, b[2] + .03), .045, .040, NG_SLEEVE,
                  em=NG_EM_VM * .9, sides=6)
-        m.box((b[0] + s_ * .035, b[1] - .012, b[2]), (.060, .07, .07), NG_SKIN, em=NG_EM_VM * 1.2)   # ban tay
-        for k in range(4):                                               # ngon bau vong qua canh tay no
-            m.box((b[0] * .3, b[1] + .042, b[2] - .03 + k * .02), (.075, .016, .015),
-                  NG_SKIN, em=NG_EM_VM * 1.2)
-            m.box((-b[0] * .7, b[1] + .022, b[2] - .03 + k * .02), (.014, .034, .014),
-                  NG_SKIN, em=NG_EM_VM * 1.2)
-        m.box((b[0] + s_ * .02, b[1] - .04, b[2] - .02), (.02, .02, .05), NG_SKIN, em=NG_EM_VM * 1.2)   # ngon cai
+        m.box((b[0] + s_ * .012, b[1], b[2]), (.085, .085, .095), NG_SKIN, em=NG_EM_VM * 1.2)   # nam tay
     return m
 
 
