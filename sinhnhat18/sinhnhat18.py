@@ -2824,6 +2824,10 @@ class AmThat:
         for d in self.ds:
             d.stop()
 
+    def fadeout(self, ms):
+        for d in self.ds:
+            d.fadeout(ms)
+
     def get_length(self):
         return max(d.get_length() for d in self.ds)
 
@@ -19669,12 +19673,29 @@ def c5_build_mat():
 
 
 def c5_build_tay_dai():
-    """Canh tay nho, dai 1 don vi doc truc +Z. Node keo dai bang Rm."""
+    """Canh tay quy dai 1 don vi doc truc +Z (0 = goc o con mat, 1 = co tay).
+    Node keo dai bang Rm. Gay guoc, gan guoc noi chang chit, khuyu xuong lo,
+    gai xuong doc mat lung canh tay, da rach lo thit."""
     m = Mesh()
-    ng_prism(m, (0, 0, 0), (0, 0, .5), .085, .06, C5_TAY_DA, em=.35, sides=5)
-    ng_prism(m, (0, 0, .5), (0, 0, 1.0), .06, .05, C5_TAY_DA, em=.35, sides=5)
-    for k in (.18, .5, .78):                       # khop xuong lom com
-        m.box((0, 0, k), (.11, .11, .05), (80, 34, 38), em=.4)
+    da, da_d, gan = (70, 32, 36), (46, 18, 22), (98, 40, 46)
+    thit = (128, 28, 32)
+    em = .38
+    ng_prism(m, (0, 0, 0), (0, .004, .34), .088, .070, da_d, em=em, sides=8)      # bap tay tren
+    m.box((0, -.012, .36), (.10, .09, .045), da_d, em=em)                          # khuyu tay
+    m.box((0, -.05, .36), (.05, .04, .03), (150, 120, 108), em=em * 1.2)           # mom xuong khuyu lo ra
+    ng_prism(m, (0, .004, .37), (0, .006, .80), .072, .056, da, em=em, sides=8)    # cang tay
+    ng_prism(m, (0, .006, .80), (0, .004, 1.0), .056, .042, da, em=em, sides=8)    # thon lai toi co tay
+    m.box((0, 0, .985), (.07, .055, .02), da_d, em=em)                             # xuong co tay u len
+    for x, y0 in ((-.03, .045), (0, .052), (.03, .045)):                           # gan guoc noi doc canh tay
+        ng_prism(m, (x, y0, .42), (x * .8, y0 - .008, .97), .010, .007, gan, em=em, sides=4)
+    for k in range(5):                                                             # mach mau ngoan ngoeo
+        z0, z1 = .40 + k * .11, .40 + (k + 1) * .11
+        x0, x1 = .055 * (1 if k % 2 else -1), .055 * (-1 if k % 2 else 1)
+        ng_prism(m, (x0, .02, z0), (x1 * .7, .03, z1), .006, .006, (40, 14, 30), em=em, sides=3)
+    for z in (.12, .24, .50, .64, .78):                                            # gai xuong doc mat duoi
+        ng_prism(m, (0, -.06, z), (0, -.10, z - .02), .014, .003, (176, 150, 132), em=em, sides=4)
+    for (x, z, w) in ((.06, .55, .04), (-.055, .20, .05), (.045, .88, .03)):      # da rach lo thit do
+        m.box((x, .0, z), (.012, w, .05), thit, em=em * 1.5)
     return m
 
 
@@ -20576,6 +20597,10 @@ class C5Sfx(C4Sfx):
         def lp(x, k):
             return np.convolve(x, np.ones(k) / k, mode='same')
 
+        t = np.arange(int(sr * 2.0)) / sr            # kho tho (co file that am/kho_tho.ogg thi thay)
+        self.s['kho_tho'] = mk(lp(rng.normal(0, 1, len(t)), 3) * .15
+                               * (.5 + .5 * np.sin(2 * np.pi * 1.6 * t)) ** 2, .5)
+
         t = np.arange(int(sr * .34)) / sr            # vung kiem: tieng xe gio
         self.s['vung'] = mk(
             lp(rng.normal(0, 1, len(t)), 5) * np.exp(-t * 11.0)
@@ -21142,7 +21167,7 @@ class Chapter5:
         self.giu = True
         self.crouch = False
         self.bop_t = None
-        self.dat_seq([                                     # khong co tieng gi het
+        self.dat_seq([                                     # khong co tieng gi ngoai tieng kho tho
             (0.05, lambda: setattr(self, 'tay_ra', True)),
             (.05 + C5_TAY_RA, self.bi_bop),
             (.05 + C5_TAY_RA + 1.6, lambda: self.say("", "Được…", 1.6)),
@@ -21155,11 +21180,16 @@ class Chapter5:
     def bi_bop(self):
         self.bop_t = 0.0
         self.shake = .035
+        self.sfx.play('kho_tho', .9)                  # tieng duy nhat: thoi thop, nghen hoi
 
     def tha_ra(self):
         self.tay_ra = False
         self.mat_xa_muc = C5_MAT_XA
         self.roi_v = 0.0                      # buong tay: roi tu do xuong dat
+        try:
+            self.sfx.s['kho_tho'].fadeout(500)
+        except Exception:
+            pass
 
     def sau_bop(self):
         self.phase = 'NOI'

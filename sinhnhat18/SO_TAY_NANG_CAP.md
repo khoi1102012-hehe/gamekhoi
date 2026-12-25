@@ -408,4 +408,7 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
   - Màn hình mờ dần trong 5 s tới siêu mờ (`self.mo`, `ve_mo_bop()`), buông ra thì tan dần.
   - **Không có tiếng gì** suốt cảnh (bỏ cả growl, dap, crack, tim đập, tiếng rơi đất).
   - Thứ tự: tay ra (0 → 2.85 s), siết, "Được…" +1.6 s, "Được… được…" +3.6 s, "Được rồi!" +5.6 s, buông +7.2 s, hết +9.0 s.
+- **Chốt cảnh bóp cổ** (Khôi: "ổn rồi, thiếu tiếng khó thở, cánh tay đẹp lên chút, giữ nguyên tư thế"):
+  - Tiếng duy nhất trong cảnh: `am/kho_tho.ogg` (8 s), lấy tiếng thở nam thật trong Meta Oculus Audio Pack (CC0), tăng tốc, nâng giọng, lọc hẹp như cổ họng bị bóp, rung khò khè, lặp 2 lần nhỏ dần. Phát lúc siết (`bi_bop`), tắt dần 0.5 s khi buông (`tha_ra`). Trong `C5Sfx` có tiếng tạm `kho_tho` để file thật thay vào. `AmThat` thêm `fadeout()`.
+  - Cánh tay `c5_build_tay_dai()` vẽ lại, tư thế giữ nguyên: bắp tay trên, khuỷu tay có mỏm xương lộ, cẳng tay thon dần tới cổ tay, xương cổ tay u lên, gân guốc nổi dọc tay, mạch máu ngoằn ngoèo, gai xương dọc mặt dưới, vài chỗ da rách lộ thịt đỏ.
 

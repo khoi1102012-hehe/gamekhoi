@@ -6,7 +6,7 @@ Cam on cac tac gia:
   75 CC0 breaking/falling/hit SFX, BB Toolbox Rummaging -> growl, roar, scream,
   shot, ban, shotgun, chuong, glass, switch, tong (ghep)
 - JingleScript SFX (applause) -> vo_tay
-- Meta Open Sound (Oculus Audio Pack, Meta Piano) -> whisper, quy_noi, chim,
+- Meta Open Sound (Oculus Audio Pack, Meta Piano) -> whisper, quy_noi, chim, kho_tho (tieng tho nam, bop nghen),
   nhac_1, nhac_2 (nhac tu soan bang mau piano that)
 Tieng quai da ha giong + them vang. Gom qua kho: github.com/Robj1925/free-sfx-library
 va github.com/facebookincubator/Meta-open-sound.
