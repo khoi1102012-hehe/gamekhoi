@@ -2454,18 +2454,79 @@ def build_monster():
     skin_d = (104, 86, 82)
     gore = (96, 26, 26)
 
+    bone = (206, 194, 168)
+    bone_d = (172, 158, 132)
+    thit = (150, 54, 62)
+    mau = (112, 8, 12)
+
     torso = Mesh()
     torso.box((0, 1.22, .04), (.40, .78, .22), skin)          # than, hoi gu
-    torso.box((0, 1.02, .02), (.34, .30, .24), gore)          # bung toac
-    for (bx, by, bw, bh) in ((-.06, .86, .14, .22), (.09, .95, .10, .30),
-                             (-.14, 1.40, .09, .18)):
-        torso.quad((bx - bw / 2, by, -.113), (bx + bw / 2, by, -.113),
-                   (bx + bw / 2, by + bh, -.113), (bx - bw / 2, by + bh, -.113), (82, 18, 20))
+    torso.box((-.13, 1.58, .06), (.16, .08, .20), skin_d)     # vai lech, u len mot ben
+    # bung bi moc toac: hoc sau den do
+    torso.box((0, .99, .03), (.30, .34, .23), (44, 6, 8))
+    zb = -.086                                                 # mat truoc cua hoc bung
+    for i, y in enumerate((1.13, 1.075, 1.02)):               # xuong suon lo ra, cong gay
+        w = .29 - i * .02
+        torso.box((-w / 4 - .012, y, zb - .006), (w / 2 - .02, .018, .02), bone, em=.05)
+        torso.box((w / 4 + .012, y + (.008 if i == 1 else 0), zb - .006), (w / 2 - .03, .018, .02), bone_d, em=.05)
+    torso.box((0, 1.075, zb - .01), (.026, .14, .022), bone)  # xuong uc
+    for (x, y, sz) in ((-.06, .90, .075), (.05, .88, .085), (-.005, .95, .07), (.09, .95, .05)):
+        torso.box((x, y, zb - .012), (sz, sz * .7, .05), thit, em=.12)    # ruot cuon trong bung
+    for sg in (-1, 1):                                         # mep da rach loe ra
+        x = sg * .16
+        torso.quad((x, .83, zb - .002), (x + sg * .045, .87, zb - .03),
+                   (x + sg * .05, 1.13, zb - .03), (x, 1.17, zb - .002), (124, 92, 88))
+        torso.quad((x - sg * .004, .84, zb - .004), (x - sg * .004, 1.16, zb - .004),
+                   (x - sg * .018, 1.15, zb - .004), (x - sg * .018, .85, zb - .004), mau)
+    # duong khau to ngang nguc ben phai
+    zc = -.071
+    torso.quad((.03, 1.40, zc - .002), (.17, 1.48, zc - .002), (.17, 1.488, zc - .002),
+               (.03, 1.408, zc - .002), (40, 10, 12))
+    for k in range(6):
+        x = .045 + k * .024
+        y = 1.404 + (x - .03) * .57
+        torso.quad((x - .006, y - .022, zc - .003), (x + .006, y + .018, zc - .003),
+                   (x + .010, y + .016, zc - .003), (x - .002, y - .024, zc - .003), (196, 180, 150))
+    # vet mau chay doc than xuong
+    for (bx, by, bw, bh) in ((-.12, 1.20, .03, .26), (.13, 1.25, .025, .34), (-.16, 1.45, .06, .10)):
+        torso.quad((bx - bw / 2, by, zc - .002), (bx + bw / 2, by, zc - .002),
+                   (bx + bw / 2 - .004, by + bh, zc - .002), (bx - bw / 2 + .004, by + bh, zc - .002), mau, em=.12)
+    # xuong song nho ra sau lung, tung dot
+    for k in range(9):
+        y = .90 + k * .075
+        torso.box((0, y, .158 + .012 * math.sin(k * .9)), (.05, .045, .04), bone if k % 2 else bone_d)
+    for sg in (-1, 1):                                         # xuong ba vai dam thung da
+        torso.box((sg * .11, 1.46, .162), (.10, .03, .03), bone_d)
+        torso.box((sg * .11, 1.46, .150), (.12, .05, .01), mau, em=.1)
 
-    def leg():
+    zl = .152                                                  # lung: 3 vet cao sau hoam + mau chay
+    for k in range(3):
+        x0 = -.16 + k * .035
+        torso.quad((x0, 1.40, zl), (x0 + .02, 1.40, zl), (x0 + .17, 1.02, zl), (x0 + .15, 1.02, zl), (54, 6, 8))
+        torso.quad((x0 + .004, 1.39, zl + .001), (x0 + .012, 1.39, zl + .001),
+                   (x0 + .158, 1.03, zl + .001), (x0 + .150, 1.03, zl + .001), (140, 16, 20), em=.15)
+    for (x, y0, dai) in ((-.10, 1.05, .22), (.02, 1.02, .30), (.06, 1.10, .16)):
+        torso.quad((x - .01, y0 - dai, zl + .002), (x + .01, y0 - dai, zl + .002),
+                   (x + .012, y0, zl + .002), (x - .012, y0, zl + .002), (104, 8, 12), em=.12)
+
+    def leg(sgn):
         m = Mesh()
+        for (x, dai) in ((-.02, .50), (.04, .30)):             # mau chay mat sau chan
+            m.quad((x - .012, -.06 - dai, .082), (x + .012, -.06 - dai, .082),
+                   (x + .012, -.06, .082), (x - .012, -.06, .082), (100, 8, 12), em=.12)
         m.box((0, -.44, 0), (.15, .88, .16), skin_d)
         m.box((0, -.82, .04), (.17, .12, .30), skin_d)
+        zf = -.082
+        for (x, y0, dai, w) in ((-.03, -.10, .55, .022), (.035, -.20, .38, .016)):   # mau chay doc chan
+            m.quad((x - w / 2, y0 - dai, zf), (x + w / 2, y0 - dai, zf),
+                   (x + w / 2, y0, zf), (x - w / 2, y0, zf), (100, 8, 12), em=.12)
+        if sgn > 0:                                            # ong quyen toac, lo xuong
+            m.box((0, -.56, zf - .004), (.07, .16, .012), (60, 8, 10))
+            m.box((.004, -.56, zf - .012), (.024, .20, .02), bone)
+        for k in range(4):                                     # ngon chan qua dai, mong den
+            x = -.06 + k * .04
+            m.box((x, -.86, -.13), (.026, .03, .07), skin_d)
+            m.box((x, -.865, -.175), (.016, .02, .03), (40, 34, 30))
         return m
 
     def arm(sgn):
@@ -2473,12 +2534,41 @@ def build_monster():
         m.box((0, -.42, 0), (.11, .84, .11), skin)
         m.box((sgn * .02, -1.00, .08), (.10, .52, .10), skin_d)
         m.box((sgn * .03, -1.28, .10), (.13, .10, .24), skin_d)
+        if sgn > 0:                                            # cang tay gay, xuong dam xuyen ra
+            m.box((sgn * .02, -.86, .025), (.07, .08, .012), (60, 8, 10))
+            m.box((sgn * .03, -.84, .00), (.026, .03, .09), bone)
+            m.box((sgn * .03, -.835, -.045), (.018, .02, .02), bone_d)
+        for k in range(4):                                     # ngon tay dai lenh khenh, vuot nhon
+            x = sgn * .03 - .045 + k * .03
+            m.box((x, -1.43, .16), (.018, .22, .022), skin_d)
+            m.box((x, -1.565, .16), (.012, .06, .016), (36, 30, 26))
+            m.box((x, -1.42, .148), (.008, .10, .004), (104, 8, 12), em=.12)
+        m.box((sgn * .03, -1.20, .03), (.10, .14, .012), (108, 10, 14), em=.1)   # tay dinh mau
+        return m
+
+    def ruot(dai, seed):
+        """Mot khuc ruot long thong ra tu bung, lac lu khi di."""
+        r = np.random.default_rng(seed)
+        m = Mesh()
+        n = 6
+        for k in range(n):
+            y = -k * dai / n
+            x = .018 * math.sin(k * 1.7 + seed)
+            z = -.012 * k + .01 * math.cos(k * 2.1)
+            c = (int(150 + r.integers(-18, 18)), int(58 + r.integers(-12, 12)), 66)
+            m.box((x, y - dai / n / 2, z), (.045, dai / n + .01, .042), c, em=.12)
+        m.box((x, y - dai / n - .01, z), (.02, .03, .02), (110, 8, 12), em=.15)   # giot o dau khuc ruot
         return m
 
     head = Mesh()
     head.box((0, .02, .02), (.12, .16, .12), skin_d)         # co nghieng
     head.box((0, .24, -.02), (.21, .22, .23), skin)          # so (phan tren ham)
     head.box((0, .355, -.02), (.19, .05, .21), gore)
+    head.box((.03, .29, .094), (.10, .08, .012), (60, 8, 10))   # sau gay: so bi dap lom
+    head.box((.03, .29, .098), (.05, .04, .008), (176, 160, 140))
+    for x in (-.02, .05):
+        head.quad((x - .008, .10, .097), (x + .008, .10, .097), (x + .008, .26, .097), (x - .008, .26, .097),
+                  (104, 8, 12), em=.12)
     zf = -.140
     for dx in (-.050, .050):                                  # hoc mat bi khau kin
         head.quad((dx - .034, .248, zf), (dx + .034, .248, zf),
@@ -2514,8 +2604,11 @@ def build_monster():
 
     return {'b': torso, 'h': head,
             'ham': build_ham_quai(skin_d, gore),
-            'legL': leg(), 'legR': leg(), 'armL': arm(-1), 'armR': arm(1),
-            'tents': []}
+            'legL': leg(-1), 'legR': leg(1), 'armL': arm(-1), 'armR': arm(1),
+            # ruot lac theo nhip (goc treo tinh tu co, xem Monster.sync)
+            'tents': [(ruot(.42, 1), (-.07, .86 - MON_NECK, -.11)),
+                      (ruot(.30, 2), (.06, .84 - MON_NECK, -.10)),
+                      (ruot(.22, 3), (-.005, .90 - MON_NECK, -.11))]}
 
 
 HAM_KHOP = (0.0, .13, .02)         # ban le ham duoi, toa do theo dau
@@ -5488,6 +5581,8 @@ class Chapter:
             nd.Rm = Rc @ rest
             nd.pos = P + Rc @ np.array(off, np.float32)
             nd._gone = False
+        for nd, _, _ in m.tents:                  # ruot: xac nam thi giau (khong theo duoc tu the)
+            nd._gone = True
         lo = self.N['lo_tim']
         lo.Rm, lo.pos = Rc, P + Rc @ np.array((0, 1.05, -.12), np.float32)
 
