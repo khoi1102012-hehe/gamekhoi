@@ -2477,7 +2477,7 @@ def build_monster():
 
     head = Mesh()
     head.box((0, .02, .02), (.12, .16, .12), skin_d)         # co nghieng
-    head.box((0, .20, -.02), (.21, .30, .23), skin)          # dau dai
+    head.box((0, .24, -.02), (.21, .22, .23), skin)          # so (phan tren ham)
     head.box((0, .355, -.02), (.19, .05, .21), gore)
     zf = -.140
     for dx in (-.050, .050):                                  # hoc mat bi khau kin
@@ -2488,20 +2488,88 @@ def build_monster():
             head.quad((dx - .040, y, zf - .003), (dx + .040, y, zf - .003),
                       (dx + .040, y + .005, zf - .003), (dx - .040, y + .005, zf - .003),
                       (172, 158, 140))
-    head.quad((-.074, .086, zf), (.074, .086, zf),
-              (.074, .186, zf), (-.074, .186, zf), (20, 7, 9))
-    for i in range(5):
-        x = -.056 + i * .028
-        head.quad((x - .009, .160, zf - .004), (x + .009, .160, zf - .004),
-                  (x + .009, .186, zf - .004), (x - .009, .186, zf - .004), (208, 198, 182))
-        head.quad((x - .009, .086, zf - .004), (x + .009, .086, zf - .004),
-                  (x + .009, .112, zf - .004), (x - .009, .112, zf - .004), (208, 198, 182))
-    head.quad((-.030, .000, zf + .002), (.030, .000, zf + .002),
-              (.030, .086, zf + .002), (-.030, .086, zf + .002), (78, 16, 18))
+        # mau chay ra tu cho khau, thanh hai vet dai xuong ma
+        for k, (ox, dai) in enumerate(((-.018, .085), (.016, .06))):
+            x = dx + ox
+            head.quad((x - .005, .246 - dai, zf - .004), (x + .005, .246 - dai, zf - .004),
+                      (x + .004, .246, zf - .004), (x - .004, .246, zf - .004), (112, 8, 12), em=.15)
+    # mieng bi rach toac sang hai ben ma
+    for sg in (-1, 1):
+        head.quad((sg * .070, .134, zf - .002), (sg * .108, .182, zf - .002),
+                  (sg * .108, .196, zf - .002), (sg * .066, .150, zf - .002), (92, 10, 14))
+        head.quad((sg * .074, .140, zf - .003), (sg * .104, .180, zf - .003),
+                  (sg * .104, .186, zf - .003), (sg * .072, .146, zf - .003), (36, 4, 6))
+    head.quad((-.095, .0, .03), (.095, .0, .03), (.095, .13, .03), (-.095, .13, .03),
+              (14, 2, 3))                                     # thanh hong den ngom
+    # trong mieng: vom hong den do (mat duoi cua so)
+    head.quad((-.095, .129, zf + .004), (.095, .129, zf + .004),
+              (.095, .129, .06), (-.095, .129, .06), (34, 5, 7))
+    # rang tren: nhon, dai ngan lom chom, mau vang ue
+    for i, L in enumerate((.026, .040, .022, .046, .030, .044, .024, .038)):
+        x = -.070 + i * .020
+        head.tri((x - .008, .132, zf - .005), (x + .008, .132, zf - .005),
+                 (x + .001, .132 - L, zf - .005), (214, 200, 168))
+        head.tri((x + .008, .132, zf - .005), (x - .008, .132, zf - .005),
+                 (x + .001, .132 - L, zf - .005), (190, 176, 144))
 
     return {'b': torso, 'h': head,
+            'ham': build_ham_quai(skin_d, gore),
             'legL': leg(), 'legR': leg(), 'armL': arm(-1), 'armR': arm(1),
             'tents': []}
+
+
+HAM_KHOP = (0.0, .13, .02)         # ban le ham duoi, toa do theo dau
+
+
+def build_ham_quai(skin_d, gore):
+    """Ham duoi tach rieng de ha ra (ha rong qua muc nguoi thuong)."""
+    kx, ky, kz = HAM_KHOP
+    m = Mesh()
+
+    def bx(c, sz, col, em=0.0):
+        m.box((c[0] - kx, c[1] - ky, c[2] - kz), sz, col, em=em)
+
+    def q(a, b_, c, d, col, em=0.0):
+        f = lambda v: (v[0] - kx, v[1] - ky, v[2] - kz)
+        m.quad(f(a), f(b_), f(c), f(d), col, em)
+
+    def tr(a, b_, c, col):
+        f = lambda v: (v[0] - kx, v[1] - ky, v[2] - kz)
+        m.tri(f(a), f(b_), f(c), col)
+    zf = -.140
+    bx((0, .085, -.035), (.20, .09, .20), skin_d)           # xuong ham
+    q((-.088, .131, .055), (.088, .131, .055), (.088, .131, zf + .006), (-.088, .131, zf + .006),
+      (58, 8, 10))                                            # long mieng
+    bx((0, .138, -.06), (.06, .014, .13), (128, 30, 40), em=.1)    # luoi
+    bx((.006, .126, -.150), (.05, .03, .03), (118, 26, 36), em=.1)  # dau luoi thong ra
+    for i, L in enumerate((.034, .022, .042, .026, .036, .020, .040)):
+        x = -.060 + i * .020
+        tr((x - .008, .128, zf - .006), (x + .008, .128, zf - .006),
+           (x - .001, .128 + L, zf - .006), (208, 194, 160))
+        tr((x + .008, .128, zf - .006), (x - .008, .128, zf - .006),
+           (x - .001, .128 + L, zf - .006), (184, 170, 138))
+    for (x, dai) in ((-.04, .07), (.012, .11), (.05, .05)):  # mau dong chay xuong cam
+        q((x - .007, .128 - dai, zf - .004), (x + .007, .128 - dai, zf - .004),
+          (x + .006, .128, zf - .004), (x - .006, .128, zf - .004), (104, 8, 12), .15)
+    return m
+
+
+MAU_GIOT, MAU_VUNG = 18, 14         # so giot mau dang roi / vung mau tren san cung luc
+
+
+def build_giot_mau():
+    m = Mesh()
+    m.box((0, 0, 0), (.020, .046, .020), (126, 8, 12), em=.35)
+    return m
+
+
+def build_vung_mau():
+    """Vung mau ban kinh 1 (thu nho bang Rm). Hai dia lech nhau cho meo mo."""
+    m = Mesh()
+    m.disc((0, 0, 0), 1.0, (74, 4, 8), segs=11, em=.16)
+    m.disc((.5, .001, .3), .55, (88, 6, 10), segs=8, em=.18)
+    m.disc((-.35, .0015, -.45), .4, (66, 3, 6), segs=7, em=.14)
+    return m
 
 
 def build_tim():
@@ -4010,6 +4078,18 @@ class Chapter:
         nav2 = Nav((HOUSE['x0'], HOUSE['x1'] + 2.5, HOUSE['z0'], HOUSE['z1']), self.nav_blk2)
         self.mon = Monster(self.N['mon_b'], self.N['mon_h'], limbs, tents,
                            None, (-16.0, -3.6), nav2=nav2)
+        self.N['mon_ham'] = self.mon.ham = Node(mm['ham'])
+        for i in range(MAU_GIOT):
+            nd = Node(build_giot_mau())
+            nd._gone = True
+            self.N[f'mau_g{i}'] = nd
+        for i in range(MAU_VUNG):
+            nd = Node(build_vung_mau())
+            nd._gone = True
+            self.N[f'mau_v{i}'] = nd
+        self.giot, self.vung = [], []         # giot dang roi / vung tren san
+        self.mau_cd = 0.0
+        self.mau_t0 = None
         self.lam_nav()
         self.mon_wake = 14.0
         for i in range(6):
@@ -4229,7 +4309,7 @@ class Chapter:
         want = math.atan2(-ux, -uz)
         d = (want - self.yaw + math.pi) % (2 * math.pi) - math.pi
         self.yaw += d * min(1.0, dt * 30)                 # giat dau ve phia no
-        self.pitch += (0.02 - self.pitch) * min(1.0, dt * 24)
+        self.pitch += (-0.16 - self.pitch) * min(1.0, dt * 24)   # cui nhin vao cai mom
         k = min(1.0, s / 0.22)
         k = k * k * (3 - 2 * k)                           # lao toi that nhanh
         f = self.forward()
@@ -4237,10 +4317,11 @@ class Chapter:
         # dung sat qua thi chi thay mot mang thit phang, phai lui ra mot chut
         # cho vua khit cai mat vao khung hinh
         hp = eye + f * (1.35 - 0.71 * k)
-        hp[1] = eye[1] - 0.20 + run
+        hp[1] = eye[1] - 0.28 + run
         hp[0] += run * .7
         m.h.pos[:] = hp
         m.h.yaw = self.yaw + math.pi                      # mat quay vao mat minh
+        m.h.pitch = .30                                   # hat cam len, ha mom ve phia minh
         m.h._gone = False
         m.h.visible = True
         bp = eye + f * (1.5 - 0.15 * k)
@@ -5238,6 +5319,142 @@ class Chapter:
 
     # ------------------------------------------------------- mau van
     # ------------------------------------------- xac thang mu, moi tim
+    # ------------------------------------------- ham quai + mau chay
+    def ham_mo(self, m):
+        """Ham duoi ha bao nhieu (radian) theo luc."""
+        t = self.total
+        st = self.scare_t
+        if st > 0:
+            if st < HU_LUI:
+                return .35
+            if st < HU_DUNG:                  # dung nhin: ham tu tu ha xuong, rong bat thuong
+                k = (st - HU_LUI) / (HU_DUNG - HU_LUI)
+                return .35 + .75 * k + .03 * math.sin(t * 31)
+            if st < HU_LAO:
+                return 1.10 + .05 * math.sin(t * 23)
+            return 1.00 + .08 * math.sin(t * 40)
+        if self.xac is not None:
+            return .80
+        if m.state == 'sleep':
+            return .06 + .03 * math.sin(t * .9)
+        if m.state == 'hunt':                 # cap cap lien hoi
+            return .40 + .30 * abs(math.sin(t * 6.5))
+        mo = .12 + .07 * math.sin(t * 1.1)
+        if math.sin(t * .41 + 1.3) > .96:     # thinh thoang giat ha ham ra
+            mo += .55
+        return mo
+
+    def quai_tick(self):
+        """Goi moi khung hinh: ham duoi theo dau, mau roi xuong san roi tan."""
+        m = self.mon
+        if m is None or getattr(m, 'ham', None) is None:
+            return
+        t = self.total
+        dt = 0.0 if self.mau_t0 is None else max(0.0, min(.1, t - self.mau_t0))
+        self.mau_t0 = t
+        h, ham = m.h, m.ham
+        Rh = getattr(h, 'Rm', None)
+        if Rh is None:
+            Rh = rot_y(h.yaw) @ rot_x(h.pitch)
+        ham.Rm = Rh @ rot_x(-self.ham_mo(m))
+        ham.pos = h.pos + Rh @ np.array(HAM_KHOP, np.float32)
+        ham._gone = bool(getattr(h, '_gone', False))
+        ham.visible = bool(h.visible) and not ham._gone
+        # ---- sinh giot mau moi
+        dang_hu = self.scare_t > 0
+        con_song = m.state not in ('dead',) and self.xac is None
+        if (con_song or dang_hu) and m.b.visible and not getattr(m.b, '_gone', False):
+            gan = math.hypot(float(m.pos[0] - self.pos[0]), float(m.pos[2] - self.pos[2]))
+            self.mau_cd -= dt
+            if gan < 16 and self.mau_cd <= 0:
+                if dang_hu:
+                    self.mau_cd = random.uniform(.04, .10)
+                elif m.state == 'hunt':
+                    self.mau_cd = random.uniform(.10, .22)
+                elif m.state == 'sleep':
+                    self.mau_cd = random.uniform(.7, 1.4)
+                else:
+                    self.mau_cd = random.uniform(.18, .40)
+                self.mau_giot_moi(m, dang_hu)
+        # ---- giot dang roi
+        g_con = []
+        for gd in self.giot:
+            gd['v'][1] -= 9.8 * dt
+            gd['p'] += gd['v'] * dt
+            if gd['p'][1] <= gd['nen']:
+                self.mau_vung_moi(gd['p'][0], gd['nen'], gd['p'][2], gd['r'])
+                continue
+            g_con.append(gd)
+        self.giot = g_con
+        dung = set()
+        for gd in self.giot:
+            nd = self.N[f"mau_g{gd['i']}"]
+            dung.add(gd['i'])
+            nd._gone, nd.visible = False, True
+            nd.pos = gd['p'].copy()
+            nd.Rm = np.diag([1.0, 1.0 + min(2.2, abs(float(gd['v'][1])) * .4), 1.0]).astype(np.float32)
+        for i in range(MAU_GIOT):
+            if i not in dung:
+                nd = self.N[f'mau_g{i}']
+                nd._gone, nd.visible = True, False
+        # ---- vung mau: loang ra, dong lai mot luc, roi teo dan bien mat
+        v_con = []
+        for vg in self.vung:
+            vg['t'] += dt
+            a = vg['t']
+            if a >= 4.6:
+                continue
+            k = min(1.0, a / .3) if a < 2.6 else max(0.0, 1.0 - (a - 2.6) / 2.0)
+            nd = self.N[f"mau_v{vg['i']}"]
+            nd._gone, nd.visible = False, True
+            r = vg['r'] * (k ** .7)
+            nd.pos = vg['p']
+            nd.Rm = (rot_y(vg['yaw']) @ np.diag([r, 1.0, r])).astype(np.float32)
+            v_con.append(vg)
+        self.vung = v_con
+        co = {vg['i'] for vg in self.vung}
+        for i in range(MAU_VUNG):
+            if i not in co:
+                nd = self.N[f'mau_v{i}']
+                nd._gone, nd.visible = True, False
+
+    def mau_giot_moi(self, m, dang_hu):
+        """Mot giot mau rot ra tu mieng, vet toac o bung hay dau ngon tay."""
+        free = [i for i in range(MAU_GIOT) if all(gd['i'] != i for gd in self.giot)]
+        if not free:
+            return
+        chon = random.random()
+        if dang_hu or chon < .4:                              # mieng
+            p = m.ham.pos + m.ham.Rm @ np.array((random.uniform(-.05, .05), -.06, -.16), np.float32)
+        elif chon < .8:                                       # bung toac
+            Rb = rot_y(m.yaw)
+            p = m.pos + Rb @ np.array((random.uniform(-.13, .13), random.uniform(.88, 1.0), -.14), np.float32)
+        else:                                                 # ngon tay
+            arm = m.limbs['armL' if random.random() < .5 else 'armR']
+            Ra = getattr(arm, 'Rm', None)
+            if Ra is None:
+                Ra = rot_y(arm.yaw) @ rot_x(arm.pitch)
+            p = arm.pos + Ra @ np.array((0, -1.32, .14), np.float32)
+        p = np.array(p, np.float32)
+        nen = self.ground_at(float(p[0]), float(p[2]), float(p[1]))[0]
+        if nen is None or nen > p[1]:
+            nen = float(m.pos[1])
+        v = np.array((random.uniform(-.25, .25), random.uniform(-.2, .3), random.uniform(-.25, .25)), np.float32)
+        self.giot.append(dict(i=free[0], p=p, v=v, nen=float(nen) + .006,
+                              r=random.uniform(.05, .11) * (1.5 if dang_hu else 1.0)))
+
+    def mau_vung_moi(self, x, y, z, r):
+        dung = {vg['i'] for vg in self.vung}
+        free = [i for i in range(MAU_VUNG) if i not in dung]
+        if free:
+            i = free[0]
+        else:                                                 # het cho: lay vung cu nhat
+            cu = max(self.vung, key=lambda vg: vg['t'])
+            self.vung.remove(cu)
+            i = cu['i']
+        self.vung.append(dict(i=i, p=np.array((x, y + .0004 * i, z), np.float32), r=r, t=0.0,
+                              yaw=random.uniform(0, 6.283)))
+
     def xac_R(self):
         X = self.xac
         e = lambda k: k * k * (3 - 2 * k)
@@ -5998,6 +6215,7 @@ class Chapter:
         eye = self.eye_pos()
         if self.area == 'house':
             self.sync_viewmodel(eye)
+            self.quai_tick()
         if self.area == 'chasm':
             lights = self.lights_cache
             amb, fog = (11, 10, 12), (0.064, (4, 4, 5))

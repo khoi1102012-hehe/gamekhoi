@@ -376,6 +376,12 @@ Claude: đọc file này trước mỗi lần sửa game, và cập nhật nó s
 - `hu_cho_dung()` dò tường bằng `blocked()` để nó lùi ra tối đa 2.9 m mà không chui vào tường; phòng chật thì xoay sang hướng rộng hơn. Dò cả mặt đất (`ground_at`): không lùi qua mép lỗ cầu thang; trên cầu thang thì nó đứng đúng bậc (xuống bậc dưới rồi bước lên). Đã thử: đứng, cầu thang, đang quỳ, góc nhà, tầng 2 sát lỗ cầu thang.
 - Viền đen mới (`UI.ve_vien_den`, kiểu HUD `vien_den`) thay viền đỏ `dread` trong cảnh này: hé lúc nó đứng nhìn, siết dần khi nó bước lại, gần kín lúc lao vào.
 
+### ✅ 41. Thằng mù gớm hơn: hàm cử động + máu chảy thật
+- Đầu mới (`build_monster`): mắt khâu chảy 2 vệt máu dài xuống má, miệng rách toạc sang hai bên má, răng trên nhọn lởm chởm (tam giác dài ngắn khác nhau), họng đen ngòm.
+- Hàm dưới tách riêng (`build_ham_quai`, node `mon_ham`, bản lề `HAM_KHOP`): có răng dưới, lưỡi thè ra, máu đọng chảy xuống cằm. `Chapter.ham_mo()` quyết độ há: ngủ gần như ngậm; đi lang thang thì phập phồng, thỉnh thoảng giật há ra; đang săn thì cắp cắp liên hồi; cảnh bị tóm thì há dần rộng bất thường rồi há toác lúc lao vào; xác thì há trễ.
+- Máu chảy (`quai_tick`, gọi trong `frame()`): giọt máu (`mau_g0..17`) rơi từ miệng, vết toạc ở bụng, đầu ngón tay, có trọng lực, kéo dài ra khi rơi nhanh; chạm sàn thành vũng (`mau_v0..13`, 3 đĩa lệch nhau cho méo) loang ra 0.3 giây, đọng 2.3 giây, teo dần 2 giây rồi biến mất. Đang săn thì nhỏ dày hơn, lúc bị tóm thì xối từ miệng → để lại vệt máu theo đường nó đi.
+- Lúc lao vào mặt: đầu hất cằm lên (`pitch .30`), camera cúi xuống (-0.16) cho thấy trọn cái mồm há.
+
 ### ⏳ Tiếp theo
 - Chương 5 phần tiếp: bước qua cánh cổng xám (chờ Khôi kể tiếp).
 
