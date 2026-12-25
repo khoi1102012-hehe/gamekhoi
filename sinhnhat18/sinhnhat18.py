@@ -12653,6 +12653,19 @@ DN_LAU_CHOI = 1.75                   # ban kinh mieng gie lau, tinh theo o luoi
 DN_LAU_XONG = 0.965                  # xoa duoc bao nhieu thi coi nhu sach
 
 
+def ve_mo_bop(screen, v, ui=None):
+    """Mat mo dan khi bi siet co: nhoe cang luc cang dac, toi dan ra mep."""
+    W, H = screen.get_size()
+    v = max(0.0, min(1.0, v))
+    f = 2 + int(26 * v)
+    nho = pygame.transform.smoothscale(screen, (max(4, W // f), max(3, H // f)))
+    mo = pygame.transform.smoothscale(nho, (W, H))
+    mo.set_alpha(int(255 * min(1.0, .25 + v)))
+    screen.blit(mo, (0, 0))
+    if ui is not None and hasattr(ui, 've_vien_den'):
+        ui.ve_vien_den(screen, .15 + .45 * v)
+
+
 def ve_choang(screen, v, t, ui=None):
     """Choang vang: hinh mo nhoe, nhin doi lech qua lai, toi dan ra mep."""
     W, H = screen.get_size()
@@ -19445,7 +19458,7 @@ C5_MAT_MONG = (214, 40, 22)      # mong mat
 C5_MAT_MONG_D = (110, 8, 10)
 C5_MAT_DEN = (255, 70, 40)       # anh sang do toa ra
 C5_TAY_DA = (58, 28, 32)         # cai tay nho thoi ra tu con mat
-C5_TAY_RA = .35                  # tay vuon toi co mat bao lau
+C5_TAY_RA = 2.8                  # tay vuon toi co chau chau, tu tu
 
 # ---------------------------------------------------------------- hoi tuong
 C5_H1 = (0.0, 300.0)             # phong ngu: me ve bua
@@ -19687,15 +19700,45 @@ def c5_build_ban_tay_quy():
     return m
 
 
-def c5_build_tay_vung():
-    """Hai tay nguoi choi nam chat canh tay con quai, giay giua. Toa do camera.
-    Kieu tay don gian giong tay cam do o cac chuong khac (khong ve tung ngon)."""
+def c5_build_tay_bop():
+    """Ban tay quy mo hinh chu C, vuon ngang toi co (truc +z huong vao nguoi
+    choi, y len): long ban tay dung, ngon cai vong mot ben, bon ngon xep
+    chong vong ben kia, quap vao trong."""
     m = Mesh()
-    for s_, b in ((-1, (-.050, -.082, -.55)), (1, (.052, -.056, -.63))):
-        a = (s_ * .26, -.24, -.30)                                       # cang tay tu goc duoi len
-        ng_prism(m, a, (b[0] + s_ * .045, b[1] - .025, b[2] + .03), .045, .040, NG_SLEEVE,
-                 em=NG_EM_VM * .9, sides=6)
-        m.box((b[0] + s_ * .012, b[1], b[2]), (.085, .085, .095), NG_SKIN, em=NG_EM_VM * 1.2)   # nam tay
+    da, da_d = (70, 32, 36), (46, 18, 22)
+    em = .45
+    m.box((0, 0, 0), (.13, .15, .06), da, em=em)                         # long ban tay dung
+    for x in (-.04, 0, .04):                                             # gan guoc mu ban tay
+        m.box((x, 0, -.032), (.012, .13, .008), da_d, em=em)
+    for i in range(4):                                                   # bon ngon ben phai
+        y = .055 - i * .037
+        p = (.06, y, .015)
+        for k in range(3):
+            q = (p[0] + (.03 if k == 0 else -.016 - k * .014), p[1] - .003, p[2] + .055 - k * .008)
+            ng_prism(m, p, q, .018, .015, da if k % 2 == 0 else da_d, em=em, sides=4)
+            m.box(q, (.022, .022, .022), da_d, em=em)                    # khop ngon u
+            p = q
+        m.box(p, (.02, .02, .03), (22, 10, 12), em=.1)                   # mong den
+    p = (-.06, -.025, .015)                                              # ngon cai ben trai
+    for k in range(3):
+        q = (p[0] - (.022 if k == 0 else -.02), p[1] + .008, p[2] + .05)
+        ng_prism(m, p, q, .02, .017, da, em=em, sides=4)
+        p = q
+    m.box(p, (.022, .022, .03), (22, 10, 12), em=.1)
+    return m
+
+
+def c5_build_nam_tay():
+    """Nam tay nguoi choi (khong ve ngon), goc o giua."""
+    m = Mesh()
+    m.box((0, 0, 0), (.085, .085, .095), NG_SKIN, em=NG_EM_VM * 1.2)
+    return m
+
+
+def c5_build_ong_tay():
+    """Ong tay ao nguoi choi dai 1 don vi doc +z, keo dai bang Rm."""
+    m = Mesh()
+    ng_prism(m, (0, 0, 0), (0, 0, 1.0), .045, .040, NG_SLEEVE, em=NG_EM_VM * .9, sides=6)
     return m
 
 
@@ -20626,6 +20669,8 @@ class Chapter5:
         self.crouch = False
         self.eye_h = C5_EYE_STAND
         self.nhac = 0.0           # bi nhac bong len luc bi bop co
+        self.mo = 0.0             # mat mo dan luc bi siet co
+        self.bop_t = None
         self.bob = 0.0
         self.step_t = 0.0
         self.step_cd = 0.0
@@ -20684,8 +20729,11 @@ class Chapter5:
         self.mat_light = Light((0, 0, 0), C5_MAT_DEN, 0.0, 16.0)
         self.tay = Node(c5_build_tay_dai())
         self.ban_tay = Node(c5_build_ban_tay_quy())
-        self.vung = Node(c5_build_tay_vung())
-        for nd in (self.tay, self.ban_tay, self.vung):
+        self.tay_bop = Node(c5_build_tay_bop())
+        self.nam = [Node(c5_build_nam_tay()) for _ in range(2)]
+        self.ong = [Node(c5_build_ong_tay()) for _ in range(2)]
+        self.vung = [self.tay_bop] + self.nam + self.ong
+        for nd in [self.tay, self.ban_tay] + self.vung:
             nd.zone = 'hu'
             nd.visible = False
             self.W.always.append(nd)
@@ -20872,29 +20920,42 @@ class Chapter5:
         self.mat.Rm = (rot_y(yw) @ rot_x(pt)
                        @ np.diag([s, s * sy, s]).astype(np.float32))
         self.mat.pos = self.mat_p.copy()
-        # cai tay nho thoi ra tu duoi con nguoi
+        # cai tay nho thoi ra tu con mat, vuon NGANG toi co, tu tu
         k_muc = 1.0 if self.tay_ra else 0.0
-        self.tay_k += (k_muc - self.tay_k) * min(1.0, dt / C5_TAY_RA * 2.2)
-        hien = self.tay_k > .02
-        self.tay.visible = self.ban_tay.visible = hien
+        toc = dt / C5_TAY_RA if self.tay_ra else dt / .6
+        self.tay_k += max(-toc, min(toc, k_muc - self.tay_k))
+        hien = self.tay_k > .01
+        self.tay.visible = hien
+        self.ban_tay.visible = False
+        self.tay_bop.visible = hien
         if hien:
-            n = np.array([dx, dy, dz], np.float32)
+            co_y = float(e[1]) - .24                       # ngang tam co nguoi choi
+            n = np.array([dx, 0.0, dz], np.float32)
             n /= max(1e-4, float(np.linalg.norm(n)))
-            goc = self.mat_p + n * (C5_MAT_R * .8) + np.array([0, -.55, 0],
-                                                              np.float32)
+            ben = np.array([n[2], 0.0, -n[0]], np.float32)  # vuon cheo tu phia duoi ben phai con mat
+            goc = self.mat_p + n * (C5_MAT_R * .55) + ben * 1.55
+            goc[1] = co_y + .05
             self.tay_goc = goc
-            Rc = rot_y(self.yaw) @ rot_x(self.pitch)
-            co = e + Rc @ np.array([.0, -.14, -.40], np.float32)    # co tay: ngay duoi cam
-            dau = goc + (co - goc) * self.tay_k
-            v = dau - goc
-            L = max(.05, float(np.linalg.norm(v)))
-            ty = math.atan2(float(v[0]), float(v[2]))
-            tp = -math.atan2(float(v[1]), math.hypot(float(v[0]), float(v[2])))
-            R = rot_y(ty) @ rot_x(tp)
-            self.tay.pos = goc
-            self.tay.Rm = R @ np.diag([1.0, 1.0, L]).astype(np.float32)
-            self.ban_tay.pos = dau
-            self.ban_tay.yaw, self.ban_tay.pitch = ty, tp
+            Ry = rot_y(self.yaw)
+            co = e + Ry @ np.array([.0, -.24, -.13], np.float32)
+            u = self.tay_k
+            k = u * u * (3 - 2 * u)
+            dau = goc + (co - goc) * k
+            dau[1] += .03 * math.sin(self.total * 2.3) * (1 - k)    # lu du ru ru
+            self.dat_canh_tay(goc, dau)
+
+    def dat_canh_tay(self, goc, dau):
+        v = dau - goc
+        L = max(.05, float(np.linalg.norm(v)))
+        ty = math.atan2(float(v[0]), float(v[2]))
+        tp = -math.atan2(float(v[1]), math.hypot(float(v[0]), float(v[2])))
+        R = rot_y(ty) @ rot_x(tp)
+        self.tay.pos = goc
+        self.tay.Rm = R @ np.diag([1.0, 1.0, L]).astype(np.float32)
+        self.tay_bop.pos = dau.astype(np.float32)
+        self.tay_bop.Rm = None
+        self.tay_bop.yaw, self.tay_bop.pitch = ty, tp
+        self.tay_dau, self.tay_u = dau, v / L
 
     # ------------------------------------------------------------ cac canh
     def bat_dau_hien(self):
@@ -21031,7 +21092,8 @@ class Chapter5:
         cx, cz = C5_NGUC
         self.vong.visible = False
         self.mat.visible = self.tay.visible = self.ban_tay.visible = False
-        self.vung.visible = False
+        for nd in self.vung:
+            nd.visible = False
         self.zone = 'nguc'
         self.phase = 'NGUC'
         self.ct = 0.0
@@ -21079,27 +21141,20 @@ class Chapter5:
         self.ct = 0.0
         self.giu = True
         self.crouch = False
-        self.dat_seq([
-            (0.0, lambda: self.sfx.play('growl', 1.0)),
+        self.bop_t = None
+        self.dat_seq([                                     # khong co tieng gi het
             (0.05, lambda: setattr(self, 'tay_ra', True)),
-            (C5_TAY_RA, self.bi_bop),
-            (1.0, lambda: self.sfx.play('heart', .8)),
-            (1.9, lambda: self.say("", "Được…", 1.5)),
-            (2.2, lambda: self.sfx.play('heart', .8)),
-            (3.5, lambda: self.sfx.play('heart', .7)),
-            (3.9, lambda: self.say("", "Được… được…", 1.5)),
-            (4.9, lambda: self.sfx.play('heart', .7)),
-            (5.9, lambda: self.say("", "Được rồi!", 1.5)),
-            (6.4, lambda: self.sfx.play('heart', .6)),
-            (7.6, self.tha_ra),
-            (9.2, self.sau_bop),
+            (.05 + C5_TAY_RA, self.bi_bop),
+            (.05 + C5_TAY_RA + 1.6, lambda: self.say("", "Được…", 1.6)),
+            (.05 + C5_TAY_RA + 3.6, lambda: self.say("", "Được… được…", 1.6)),
+            (.05 + C5_TAY_RA + 5.6, lambda: self.say("", "Được rồi!", 1.6)),
+            (.05 + C5_TAY_RA + 7.2, self.tha_ra),
+            (.05 + C5_TAY_RA + 9.0, self.sau_bop),
         ])
 
     def bi_bop(self):
-        self.sfx.play('dap', .9)
-        self.sfx.play('crack', .35)
-        self.shake = .045
-        self.red = .45
+        self.bop_t = 0.0
+        self.shake = .035
 
     def tha_ra(self):
         self.tay_ra = False
@@ -21116,28 +21171,32 @@ class Chapter5:
         self.chay_seq(dt)
         if self.tay_ra:
             self.mat_xa_muc = C5_MAT_XA_BOP
-            # nhac bong len cao khoi mat dat, cang luc cang cao, chan lo lung
-            muc = 1.45 * min(1.0, self.ct / 2.4)
-            self.nhac += (muc - self.nhac) * min(1.0, dt * 2.5)
-            self.toi = min(.55, self.toi + dt * .14)
-            if self.tay_k > .9:
-                self.shake = max(self.shake, .012 + .010 * abs(math.sin(self.total * 3.1)))
-                self.red = max(self.red, .18 + .10 * math.sin(self.total * 6.0))
-            self.nhin_ve(self.mat_p, dt, 3.0)
+            if self.bop_t is None:                               # tay dang vuon toi: nhin theo ban tay
+                d = self.tay_dau if hasattr(self, 'tay_dau') else self.mat_p
+                w = min(1.0, self.tay_k * 1.4)
+                muc = self.mat_p + (np.asarray(d) + np.array([0, -.05, 0], np.float32) - self.mat_p) * w
+                self.nhin_ve(muc, dt, 2.0 + 3.0 * self.tay_k)
+            else:                                                # da siet: nhac bong len, ngua mat
+                self.bop_t += dt
+                muc = 1.45 * min(1.0, self.bop_t / 2.6)
+                self.nhac += (muc - self.nhac) * min(1.0, dt * 2.0)
+                self.mo = min(1.0, self.bop_t / 5.0)             # mat mo dan, sieu mo
+                self.shake = max(self.shake, .008 + .008 * abs(math.sin(self.total * 3.1)))
+                self.toi = min(.35, self.toi + dt * .05)
+                muc = self.tay_dau - self.tay_u * .75             # nhin xuong canh tay no, tay minh dang go
+                self.nhin_ve(muc, dt, 3.0)
         else:
-            if self.nhac > 0:                                   # roi xuong, dap dat
+            if self.nhac > 0:                                   # roi xuong dat
                 self.roi_v = getattr(self, 'roi_v', 0.0) + dt * 12.0
                 self.nhac -= self.roi_v * dt
                 if self.nhac <= 0:
                     self.nhac = 0.0
-                    self.sfx.play('dap', 1.0)
-                    self.sfx.play('step', .9)
-                    self.shake = .06
-                    self.red = max(self.red, .35)
+                    self.shake = .05
                     self.eye_h_giat = .35
             g_ = getattr(self, 'eye_h_giat', 0.0)              # khuyu goi xuong roi dung len
             if g_ > 0:
                 self.eye_h_giat = max(0.0, g_ - dt * .5)
+            self.mo = max(0.0, getattr(self, 'mo', 0.0) - dt * .45)
             self.toi = max(0.0, self.toi - dt * .45)
 
     def het_chuong(self):
@@ -21875,29 +21934,28 @@ class Chapter5:
                              ambient=amb, fog=fog, grain=1.8)
 
     def dat_bop(self, eye, yaw, pitch):
-        """Luc bi siet co: van la ban tay quy luc vuon toi, nam ngay duoi cam
-        siet tung nhip; hai tay minh nam lay canh tay no giay giua."""
-        bop = self.phase == 'BOP' and self.tay.visible and self.tay_k > .8
-        self.vung.visible = bop
+        """Da siet co: hai tay minh tum lay co tay / canh tay no, giat ra."""
+        bop = self.phase == 'BOP' and self.tay.visible and self.tay_k > .97
+        for nd in self.nam + self.ong:
+            nd.visible = bop
         if not bop:
             return
         t = self.total
         Rc = (rot_y(yaw) @ rot_x(pitch)).astype(np.float32)
-        siet = .006 * math.sin(t * 23.0)                     # siet tung nhip
-        co = eye + Rc @ np.array([0, -.25 + siet, -.46], np.float32)
-        v = co - self.tay_goc
-        L = max(.05, float(np.linalg.norm(v)))
-        ty = math.atan2(float(v[0]), float(v[2]))
-        tp = -math.atan2(float(v[1]), math.hypot(float(v[0]), float(v[2])))
-        self.tay.pos = self.tay_goc
-        self.tay.Rm = rot_y(ty) @ rot_x(tp) @ np.diag([1.0, 1.0, L]).astype(np.float32)
-        self.ban_tay.pos = co.astype(np.float32)
-        self.ban_tay.Rm = None
-        self.ban_tay.yaw, self.ban_tay.pitch = ty, tp
-        vx = .012 * math.sin(t * 9.0) + .008 * math.sin(t * 21.0)        # vung vay
-        vy = .010 * math.sin(t * 13.0 + 1.0)
-        self.vung.pos = (eye + Rc @ np.array([vx, vy, .0], np.float32)).astype(np.float32)
-        self.vung.Rm = (Rc @ rot_z(.08 * math.sin(t * 7.0))).astype(np.float32)
+        dau, u = self.tay_dau, self.tay_u
+        siet = .006 * math.sin(t * 23.0)
+        for i, (nam, ong, s_) in enumerate(zip(self.nam, self.ong, (-1, 1))):
+            giat = .025 * max(0.0, math.sin(t * 6.0 + i * 1.9))           # giat ra tung cu
+            P = dau - u * (.10 + .14 * i - giat) + np.array([0, .03 + siet, 0], np.float32)
+            nam.pos = P.astype(np.float32)
+            nam.Rm = Rc
+            A = eye + Rc @ np.array([s_ * .24, -.32, -.12], np.float32)   # tu goc duoi man hinh
+            v = P - A
+            L = max(.05, float(np.linalg.norm(v)))
+            ty = math.atan2(float(v[0]), float(v[2]))
+            tp = -math.atan2(float(v[1]), math.hypot(float(v[0]), float(v[2])))
+            ong.pos = A.astype(np.float32)
+            ong.Rm = rot_y(ty) @ rot_x(tp) @ np.diag([1.0, 1.0, L * .92]).astype(np.float32)
 
     # ------------------------------------------------------------ giao dien
     def ve_phu(self, screen, col, a):
@@ -21938,8 +21996,8 @@ class Chapter5:
             self.ve_phu(screen, (0, 0, 0), self.toi * (1.0 if self.toi >= 1.0
                                                       else .94))
         self.ve_phu(screen, (120, 10, 10), self.red * .6)
-        if self.phase == 'BOP' and self.tay_k > .5:          # nghet tho: toi sap lai tu bon phia
-            ui.ve_vien_den(screen, min(.62, .22 + .08 * self.ct + .05 * math.sin(self.total * 5.0)))
+        if getattr(self, 'mo', 0.0) > .01:                   # bi siet co: mat mo dan, sieu mo
+            ve_mo_bop(screen, self.mo, ui)
         self.ve_phu(screen, (110, 40, 170), self.tim * .75)
         self.ve_phu(screen, (255, 255, 255), self.white)
         if self.phase == 'CHON':
