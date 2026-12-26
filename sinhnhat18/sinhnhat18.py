@@ -19942,67 +19942,106 @@ def c5_cau(m, r, mau, em=0.0, nu=18, nv=11):
                 m.quad(a, b, c, d, col, em)
 
 
-def c5_build_mat():
-    """Con mat cua Chua Quy: nhan cau vang duc gan mau, mong do, con nguoi
-    xe doc nhu mat ran, dang sau lung thong may soi day than kinh."""
-    m = Mesh()
-    R = C5_MAT_R
-    rng = random.Random(55)
+def c5_vien_mat(sx):
+    """Vien mot con mat tam giac (mat phai sx=1, mat trai sx=-1): goc trong
+    thap sat song mui, goc ngoai vet nhon len, canh tren thang xech xuong nhu
+    dang cau may, canh duoi cong."""
+    I = (.30, .14)                  # goc trong
+    O = (1.66, .44)                 # goc ngoai, vet len
+    B = (.92, -1.10)                # diem keo canh duoi xuong sau: thanh tam giac
+    pts = []
+    for i in range(7):              # canh tren: O -> I, hoi vong xuong
+        t = i / 7
+        x = O[0] + (I[0] - O[0]) * t
+        y = O[1] + (I[1] - O[1]) * t - .03 * math.sin(math.pi * t)
+        pts.append((x, y))
+    for i in range(12):             # canh duoi: I -> O, cong qua B
+        t = i / 12
+        x = (1 - t) ** 2 * I[0] + 2 * (1 - t) * t * B[0] + t * t * O[0]
+        y = (1 - t) ** 2 * I[1] + 2 * (1 - t) * t * B[1] + t * t * O[1]
+        pts.append((x, y))
+    return [(sx * x, y) for x, y in pts]
 
-    def mau(k, i):
-        if k > .80:
-            return C5_MAT_THIT
-        return c5_tron(C5_MAT_TRANG, C5_MAT_GAN, max(0.0, (k - .30) / .48) ** 1.4)
-    c5_cau(m, R, mau, em=.62)
-    for i in range(16):                            # gan mau mong bo tu ria vao
-        th = rng.uniform(1.05, 1.25)               # bat dau gan ria nhan cau
-        ph = 2 * math.pi * i / 16 + rng.uniform(-.15, .15)
-        for s in range(6):
-            th2 = th - rng.uniform(.08, .13)
-            ph2 = ph + rng.uniform(-.14, .14)
-            if th2 < .52:
-                break
-            rr = R * 1.004
-            p0 = (rr * math.sin(th) * math.cos(ph), rr * math.sin(th) * math.sin(ph),
-                  rr * math.cos(th))
-            p1 = (rr * math.sin(th2) * math.cos(ph2),
-                  rr * math.sin(th2) * math.sin(ph2), rr * math.cos(th2))
-            w = .028 * (1 - s / 7)
-            q = (-math.sin(ph) * w, math.cos(ph) * w, 0)
-            m.quad((p0[0] - q[0], p0[1] - q[1], p0[2]), (p0[0] + q[0], p0[1] + q[1], p0[2]),
-                   (p1[0] + q[0], p1[1] + q[1], p1[2]), (p1[0] - q[0], p1[1] - q[1], p1[2]),
-                   (168, 18, 20), .75)
-            th, ph = th2, ph2
-    z = R + .006
-    m.disc_vert((0, 0, z), .74, C5_MAT_MONG_D, segs=28, em=.9)
-    m.disc_vert((0, 0, z + .006), .64, C5_MAT_MONG, segs=28, em=1.0)
-    for i in range(20):                            # van tia trong mong mat
-        a = 2 * math.pi * i / 20 + rng.uniform(-.05, .05)
-        a2 = a + .07
-        r0, r1 = .16, rng.uniform(.48, .62)
-        m.tri((math.cos(a) * r0, math.sin(a) * r0, z + .012),
-              (math.cos(a) * r1, math.sin(a) * r1, z + .012),
-              (math.cos(a2) * r1, math.sin(a2) * r1, z + .012),
-              (255, 120, 60) if i % 2 else (160, 20, 14), 1.0)
-    n = 22                                         # con nguoi xe doc
-    for i in range(n):
-        a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
-        m.tri((0, 0, z + .02),
-              (math.cos(a0) * .10, math.sin(a0) * .50, z + .02),
-              (math.cos(a1) * .10, math.sin(a1) * .50, z + .02), (6, 0, 0), 0.0)
-    m.disc_vert((.24, .27, z + .03), .07, (255, 244, 230), segs=10, em=1.0)
-    m.disc_vert((-.18, -.30, z + .03), .03, (255, 236, 220), segs=8, em=1.0)
-    for i in range(7):                             # day than kinh lung lang sau gay
-        a = 2 * math.pi * i / 7 + rng.uniform(-.2, .2)
-        ox, oy = math.cos(a) * .55, math.sin(a) * .55
-        p = (ox, oy, -R * .82)
-        for s in range(4):
-            q = (p[0] * 1.18 + rng.uniform(-.25, .25),
-                 p[1] * 1.12 - .12 + rng.uniform(-.2, .2),
-                 p[2] - rng.uniform(.55, .85))
-            ng_prism(m, p, q, .13 - s * .028, .11 - s * .026,
-                     (78, 20, 24), em=.32, sides=5)
-            p = q
+
+def c5_build_mat():
+    """Hai con mat cua Chua Quy, hinh tam giac xech nhu mat quy dang gian: lom
+    sau trong hoc thit do sam, long mat vang cam phat sang, mong do, con nguoi
+    xe doc nhu mat ran. Dang sau lung thong day than kinh. Goc o giua hai mat,
+    mat ngo ve +Z (phia nguoi choi)."""
+    m = Mesh()
+    rng = random.Random(55)
+    for sx in (-1, 1):
+        vien = c5_vien_mat(sx)
+        cx = sum(p[0] for p in vien) / len(vien)
+        cy = sum(p[1] for p in vien) / len(vien) + .02
+        n = len(vien)
+
+        def co(k, dz=0.0, phong=1.0):
+            return [(cx + (x - cx) * phong, cy + (y - cy) * phong) for x, y in vien]
+        # hoc mat: vanh thit sam, khoet sau vao trong
+        ngoai = co(0, phong=1.20)
+        for i in range(n):
+            j = (i + 1) % n
+            (x0, y0), (x1, y1) = ngoai[i], ngoai[j]
+            (u0, v0), (u1, v1) = vien[i], vien[j]
+            m.quad((x0, y0, -.10), (x1, y1, -.10), (u1, v1, .06), (u0, v0, .06),
+                   (54, 8, 10), .35)
+            m.quad((x0, y0, -.10), (x1, y1, -.10), (x1, y1, -.70), (x0, y0, -.70),
+                   (30, 4, 6), .20)
+        # long mat lom vao giua (quat tam giac), sang vang o giua, do o ria
+        zc = .30
+        for i in range(n):
+            j = (i + 1) % n
+            (x0, y0), (x1, y1) = vien[i], vien[j]
+            m.tri((cx, cy, zc), (x0, y0, .06), (x1, y1, .06), (255, 150, 60), .95)
+            k = .55
+            m.tri((cx + (x0 - cx) * k, cy + (y0 - cy) * k, .06 + (zc - .06) * (1 - k) + .004),
+                  (cx + (x1 - cx) * k, cy + (y1 - cy) * k, .06 + (zc - .06) * (1 - k) + .004),
+                  (cx, cy, zc + .004), (255, 214, 110), 1.0)
+        for i in range(9):                         # gan mau bo tu ria vao
+            t = rng.random()
+            q = vien[rng.randrange(n)]
+            x, y = q
+            for s_ in range(3):
+                x2 = x + (cx - x) * rng.uniform(.18, .28) + rng.uniform(-.06, .06)
+                y2 = y + (cy - y) * rng.uniform(.18, .28) + rng.uniform(-.06, .06)
+                w = .022 * (1 - s_ / 4)
+                z1 = .07 + s_ * .05
+                m.quad((x - w, y, z1), (x + w, y, z1), (x2 + w, y2, z1 + .05),
+                       (x2 - w, y2, z1 + .05), (176, 24, 18), .9)
+                x, y = x2, y2
+        # mong mat do nho, hoi lech len trong + con nguoi xe doc manh
+        z = zc + .02
+        ix, iy = cx - sx * .06, cy + .06
+        m.disc_vert((ix, iy, z), .24, (110, 6, 8), segs=18, em=.9)
+        m.disc_vert((ix, iy, z + .006), .20, (230, 44, 18), segs=18, em=1.0)
+        for i in range(12):                        # tia trong mong
+            a = 2 * math.pi * i / 12
+            m.tri((ix + math.cos(a) * .05, iy + math.sin(a) * .05, z + .012),
+                  (ix + math.cos(a) * .18, iy + math.sin(a) * .18, z + .012),
+                  (ix + math.cos(a + .17) * .18, iy + math.sin(a + .17) * .18, z + .012),
+                  (255, 140, 60) if i % 2 else (150, 16, 10), 1.0)
+        for i in range(14):                        # con nguoi xe doc
+            a0, a1 = 2 * math.pi * i / 14, 2 * math.pi * (i + 1) / 14
+            m.tri((ix, iy, z + .02), (ix + math.cos(a0) * .032, iy + math.sin(a0) * .21, z + .02),
+                  (ix + math.cos(a1) * .032, iy + math.sin(a1) * .21, z + .02), (6, 0, 0), 0.0)
+        m.disc_vert((ix + sx * .07, iy + .09, z + .03), .03, (255, 244, 230), segs=8, em=1.0)
+        # go may cau: khoi thit sam chay doc canh tren, nho ra truoc
+        tren = vien[:8]
+        for i in range(len(tren) - 1):
+            (x0, y0), (x1, y1) = tren[i], tren[i + 1]
+            ng_prism(m, (x0, y0 + .10, .10), (x1, y1 + .10, .10), .13, .13,
+                     (46, 8, 10), em=.30, sides=5)
+        # day than kinh lung lang sau moi mat
+        for i in range(4):
+            a = 2 * math.pi * i / 4 + rng.uniform(-.3, .3)
+            p = (cx + math.cos(a) * .45, cy + math.sin(a) * .35, -.60)
+            for s_ in range(4):
+                q = (p[0] + sx * rng.uniform(.0, .35) + rng.uniform(-.2, .2),
+                     p[1] - .12 + rng.uniform(-.2, .2), p[2] - rng.uniform(.55, .85))
+                ng_prism(m, p, q, .11 - s_ * .024, .09 - s_ * .022, (70, 16, 20),
+                         em=.30, sides=5)
+                p = q
     return m
 
 

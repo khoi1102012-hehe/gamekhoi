@@ -442,3 +442,14 @@ Khôi hỏi: người đẹp hơn (ví dụ làm bằng Blender) thì có lag kh
 - Đóng gói: workflow cài thêm `moderngl`, PyInstaller thêm `--collect-all moderngl --collect-all glcontext`.
 - Bước sau, khi Khôi muốn: người và cảnh nhiều chi tiết hơn, hoặc đọc mẫu 3D `.obj`/`.glb`. Bộ vẽ chỉ có màu theo mặt, không có ảnh dán bề mặt (texture).
 
+## 45. Chúa Quỷ có hai mắt hình tam giác
+Khôi chưa ưng con mắt cũ (một nhãn cầu tròn), muốn 2 mắt dạng tam giác.
+- `c5_vien_mat(sx)`: viền một mắt. Góc trong thấp, sát sống mũi. Góc ngoài vểnh lên. Cạnh trên thẳng, xếch xuống phía trong như đang cau mày. Cạnh dưới cong sâu xuống, nên cả mắt thành hình tam giác.
+- `c5_build_mat()` vẽ lại thành hai mắt, gốc ở giữa hai mắt, nhìn về +Z như cũ:
+  - hốc thịt sẫm khoét sâu vào;
+  - lòng mắt vàng cam phát sáng (giữa vàng, rìa cam), gân máu bò từ rìa vào;
+  - mống đỏ nhỏ hơi lệch vào trong, con ngươi xẻ dọc như mắt rắn;
+  - gờ mày cau chạy dọc cạnh trên;
+  - dây thần kinh lủng lẳng phía sau mỗi mắt.
+- Các cử động không đổi: mở mắt, chớp mắt (co theo trục y), nhìn theo người chơi, tay thò ra từ phía dưới bên phải.
+
