@@ -459,3 +459,8 @@ Khôi chưa ưng con mắt cũ (một nhãn cầu tròn), muốn 2 mắt dạng 
   - Các câu làm Chúa Quỷ vừa nói vừa cười nằm trong `C5_CAU_CUOI`: "Ngươi làm ta thấy cực kỳ vui…", "Đó. Ngươi thấy rồi chứ?", "Biết hết được chưa?", "Vậy thì được thôi.", "Nó mở rồi đó."
   - Cười kéo dài `max(talk, số chữ × .075) + 1.6` giây. Không thêm tiếng cười.
 
+## 46. Số phiên bản trên trang web
+- Trang `sinhnhat18.html`, dưới nút tải, có dòng "Bản <b id="phien-ban">x.xx</b>".
+- **Luật của Khôi:** mỗi lần đăng lên `main`, tăng thêm 0.01 (0.85 → 0.86 → 0.87…). Sửa số đó ngay trong lần đẩy lên `main`.
+- Hiện tại: **0.86** (bản có mắt tam giác kiểu 4, mắt cười, vẽ bằng card đồ họa).
+
