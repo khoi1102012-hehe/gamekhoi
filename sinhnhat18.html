@@ -517,7 +517,7 @@
 
   // ---- dien thoai khong choi duoc .exe ----
   if (dienThoai) {
-    document.querySelector('.hero .sub').textContent = 'Game chơi trên máy tính Windows';
+    document.querySelector('.hero .sub').innerHTML = 'Bản <b>' + document.getElementById('phien-ban').textContent + '</b> · Game chơi trên máy tính Windows';
     document.querySelectorAll('.btn').forEach(function (b) { b.innerHTML = '⬇&nbsp; TẢI VỀ MÁY TÍNH'; });
   }
 })();
