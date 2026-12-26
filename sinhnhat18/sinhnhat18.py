@@ -19857,6 +19857,15 @@ C5_PHASE_DI = ('VAO', 'HIEN', 'NOI', 'NGUC')
 C5_CHON = ("Được", "Có con cak")
 
 # ---------------------------------------------------------------- loi thoai
+# Nhung cau Chua Quy vua noi vua cuoi (mat cong len, rung theo nhip cuoi)
+C5_CAU_CUOI = {
+    "Ngươi làm ta thấy cực kỳ vui. Cực kỳ thú vị.",
+    "Đó. Ngươi thấy rồi chứ?",
+    "Biết hết được chưa?",
+    "Vậy thì được thôi.",
+    "Nó mở rồi đó.",
+}
+
 C5_LOI_GAP = [
     ("Chúa Quỷ", "Ngươi làm ta thấy cực kỳ vui. Cực kỳ thú vị."),
     ("Chúa Quỷ", "Giả sử ta là đội trưởng, vậy thì ngươi có muốn làm đội phó không?"),
@@ -19942,105 +19951,86 @@ def c5_cau(m, r, mau, em=0.0, nu=18, nv=11):
                 m.quad(a, b, c, d, col, em)
 
 
-def c5_vien_mat(sx):
-    """Vien mot con mat tam giac (mat phai sx=1, mat trai sx=-1): goc trong
-    thap sat song mui, goc ngoai vet nhon len, canh tren thang xech xuong nhu
-    dang cau may, canh duoi cong."""
-    I = (.30, .14)                  # goc trong
-    O = (1.66, .44)                 # goc ngoai, vet len
-    B = (.92, -1.10)                # diem keo canh duoi xuong sau: thanh tam giac
+def c5_vien_mat(sx, k=0.0):
+    """Vien mot hoc mat tam giac (mat phai sx=1, trai sx=-1), dinh nhon chia
+    xuong. k = 0: binh thuong; k = 1: dang cuoi - canh tren cong vong len, dinh
+    duoi rut len sat, thanh mat cuoi nham hiem hinh vong cung. Luon 18 diem
+    (cung so diem o moi k de tron dan duoc)."""
+    T1, T2, D = (.35, .30), (1.70, .30), (1.02, -.80)
+    mx = (T1[0] + T2[0]) / 2
     pts = []
-    for i in range(7):              # canh tren: O -> I, hoi vong xuong
+    for i in range(8):                     # canh tren: T1 -> T2
         t = i / 7
-        x = O[0] + (I[0] - O[0]) * t
-        y = O[1] + (I[1] - O[1]) * t - .03 * math.sin(math.pi * t)
+        x = T1[0] + (T2[0] - T1[0]) * t
+        y = T1[1] + k * (.30 * math.sin(math.pi * t) - .06)
         pts.append((x, y))
-    for i in range(12):             # canh duoi: I -> O, cong qua B
-        t = i / 12
-        x = (1 - t) ** 2 * I[0] + 2 * (1 - t) * t * B[0] + t * t * O[0]
-        y = (1 - t) ** 2 * I[1] + 2 * (1 - t) * t * B[1] + t * t * O[1]
+    for i in range(1, 6):                  # T2 -> dinh duoi
+        t = i / 5
+        x = T2[0] + (D[0] - T2[0]) * t
+        y = T2[1] + (D[1] - T2[1]) * t
         pts.append((x, y))
+    for i in range(1, 5):                  # dinh duoi -> T1
+        t = i / 5
+        x = D[0] + (T1[0] - D[0]) * t
+        y = D[1] + (T1[1] - D[1]) * t
+        pts.append((x, y))
+    if k > 0:                              # canh duoi dang cuoi: om sat canh tren
+        out = pts[:8]
+        for x, y in pts[8:]:
+            u = (x - T1[0]) / (T2[0] - T1[0])
+            ytren = T1[1] + k * (.30 * math.sin(math.pi * u) - .06)
+            ycuoi = ytren - .10 - .20 * math.sin(math.pi * u)
+            out.append((x, y + (ycuoi - y) * k))
+        pts = out
     return [(sx * x, y) for x, y in pts]
 
 
-def c5_build_mat():
-    """Hai con mat cua Chua Quy, hinh tam giac xech nhu mat quy dang gian: lom
-    sau trong hoc thit do sam, long mat vang cam phat sang, mong do, con nguoi
-    xe doc nhu mat ran. Dang sau lung thong day than kinh. Goc o giua hai mat,
-    mat ngo ve +Z (phia nguoi choi)."""
+def c5_build_mat(k=0.0):
+    """Hai hoc mat den hinh tam giac cua Chua Quy, giua moi hoc mot dom do
+    ruc. k: 0 binh thuong, 1 dang cuoi (hoc mat cong len, dom do nheo lai).
+    Moi k cho ra cung so tam giac, cung thu tu -> tron dan giua hai dang.
+    Goc o giua hai mat, mat ngo ve +Z (phia nguoi choi)."""
     m = Mesh()
     rng = random.Random(55)
     for sx in (-1, 1):
-        vien = c5_vien_mat(sx)
-        cx = sum(p[0] for p in vien) / len(vien)
-        cy = sum(p[1] for p in vien) / len(vien) + .02
+        vien = c5_vien_mat(sx, k)
         n = len(vien)
-
-        def co(k, dz=0.0, phong=1.0):
-            return [(cx + (x - cx) * phong, cy + (y - cy) * phong) for x, y in vien]
-        # hoc mat: vanh thit sam, khoet sau vao trong
-        ngoai = co(0, phong=1.20)
+        T1x = sx * .35
+        T2x = sx * 1.70
+        cx = (T1x + T2x) / 2 * .98 + sx * .0
+        y0 = c5_vien_mat(sx, 0.0)
+        cy = sum(p[1] for p in y0) / n + .02
+        if k > 0:                          # dom do nam trong khe mat cuoi
+            cy = cy + (.30 + .24 - .14 - cy) * k
+        ngoai = [(cx + (x - cx) * 1.16, cy + (y - cy) * 1.16 + .02) for x, y in vien]
         for i in range(n):
             j = (i + 1) % n
-            (x0, y0), (x1, y1) = ngoai[i], ngoai[j]
+            (x0, y0_), (x1, y1) = ngoai[i], ngoai[j]
             (u0, v0), (u1, v1) = vien[i], vien[j]
-            m.quad((x0, y0, -.10), (x1, y1, -.10), (u1, v1, .06), (u0, v0, .06),
-                   (54, 8, 10), .35)
-            m.quad((x0, y0, -.10), (x1, y1, -.10), (x1, y1, -.70), (x0, y0, -.70),
-                   (30, 4, 6), .20)
-        # long mat lom vao giua (quat tam giac), sang vang o giua, do o ria
-        zc = .30
-        for i in range(n):
+            m.quad((x0, y0_, .02), (x1, y1, .02), (u1, v1, .06), (u0, v0, .06),
+                   (150, 16, 18), .80)                       # vanh do am i phat sang
+            m.quad((x0, y0_, .02), (x1, y1, .02), (x1, y1, -.60), (x0, y0_, -.60),
+                   (26, 4, 6), .15)
+        for i in range(n):                 # long hoc den, lom sau vao giua
             j = (i + 1) % n
-            (x0, y0), (x1, y1) = vien[i], vien[j]
-            m.tri((cx, cy, zc), (x0, y0, .06), (x1, y1, .06), (255, 150, 60), .95)
-            k = .55
-            m.tri((cx + (x0 - cx) * k, cy + (y0 - cy) * k, .06 + (zc - .06) * (1 - k) + .004),
-                  (cx + (x1 - cx) * k, cy + (y1 - cy) * k, .06 + (zc - .06) * (1 - k) + .004),
-                  (cx, cy, zc + .004), (255, 214, 110), 1.0)
-        for i in range(9):                         # gan mau bo tu ria vao
-            t = rng.random()
-            q = vien[rng.randrange(n)]
-            x, y = q
+            (x0, y0_), (x1, y1) = vien[i], vien[j]
+            m.tri((cx, cy, -.22), (x0, y0_, .06), (x1, y1, .06), (5, 2, 3), 0.0)
+        # quang do mo quanh dom sang + dom sang (nheo thanh vet khi cuoi)
+        sy = 1.0 - .70 * k
+        for r, col, em, dz in ((.20, (90, 6, 6), .7, -.04), (.11, (255, 40, 18), 1.0, -.03),
+                               (.045, (255, 232, 200), 1.0, -.02)):
+            for i in range(14):
+                a0, a1 = 2 * math.pi * i / 14, 2 * math.pi * (i + 1) / 14
+                m.tri((cx, cy, dz), (cx + math.cos(a0) * r * (1 + .5 * k), cy + math.sin(a0) * r * sy, dz),
+                      (cx + math.cos(a1) * r * (1 + .5 * k), cy + math.sin(a1) * r * sy, dz), col, em)
+        for i in range(3):                 # day than kinh sam lung lang phia sau
+            a = 2 * math.pi * i / 3 + rng.uniform(-.3, .3)
+            p = (cx + math.cos(a) * .35, cy + math.sin(a) * .25, -.55)
             for s_ in range(3):
-                x2 = x + (cx - x) * rng.uniform(.18, .28) + rng.uniform(-.06, .06)
-                y2 = y + (cy - y) * rng.uniform(.18, .28) + rng.uniform(-.06, .06)
-                w = .022 * (1 - s_ / 4)
-                z1 = .07 + s_ * .05
-                m.quad((x - w, y, z1), (x + w, y, z1), (x2 + w, y2, z1 + .05),
-                       (x2 - w, y2, z1 + .05), (176, 24, 18), .9)
-                x, y = x2, y2
-        # mong mat do nho, hoi lech len trong + con nguoi xe doc manh
-        z = zc + .02
-        ix, iy = cx - sx * .06, cy + .06
-        m.disc_vert((ix, iy, z), .24, (110, 6, 8), segs=18, em=.9)
-        m.disc_vert((ix, iy, z + .006), .20, (230, 44, 18), segs=18, em=1.0)
-        for i in range(12):                        # tia trong mong
-            a = 2 * math.pi * i / 12
-            m.tri((ix + math.cos(a) * .05, iy + math.sin(a) * .05, z + .012),
-                  (ix + math.cos(a) * .18, iy + math.sin(a) * .18, z + .012),
-                  (ix + math.cos(a + .17) * .18, iy + math.sin(a + .17) * .18, z + .012),
-                  (255, 140, 60) if i % 2 else (150, 16, 10), 1.0)
-        for i in range(14):                        # con nguoi xe doc
-            a0, a1 = 2 * math.pi * i / 14, 2 * math.pi * (i + 1) / 14
-            m.tri((ix, iy, z + .02), (ix + math.cos(a0) * .032, iy + math.sin(a0) * .21, z + .02),
-                  (ix + math.cos(a1) * .032, iy + math.sin(a1) * .21, z + .02), (6, 0, 0), 0.0)
-        m.disc_vert((ix + sx * .07, iy + .09, z + .03), .03, (255, 244, 230), segs=8, em=1.0)
-        # go may cau: khoi thit sam chay doc canh tren, nho ra truoc
-        tren = vien[:8]
-        for i in range(len(tren) - 1):
-            (x0, y0), (x1, y1) = tren[i], tren[i + 1]
-            ng_prism(m, (x0, y0 + .10, .10), (x1, y1 + .10, .10), .13, .13,
-                     (46, 8, 10), em=.30, sides=5)
-        # day than kinh lung lang sau moi mat
-        for i in range(4):
-            a = 2 * math.pi * i / 4 + rng.uniform(-.3, .3)
-            p = (cx + math.cos(a) * .45, cy + math.sin(a) * .35, -.60)
-            for s_ in range(4):
-                q = (p[0] + sx * rng.uniform(.0, .35) + rng.uniform(-.2, .2),
+                q = (p[0] + sx * rng.uniform(.0, .3) + rng.uniform(-.2, .2),
                      p[1] - .12 + rng.uniform(-.2, .2), p[2] - rng.uniform(.55, .85))
-                ng_prism(m, p, q, .11 - s_ * .024, .09 - s_ * .022, (70, 16, 20),
-                         em=.30, sides=5)
+                ng_prism(m, p, q, .10 - s_ * .025, .08 - s_ * .022, (46, 10, 14),
+                         em=.22, sides=5)
                 p = q
     return m
 
@@ -21034,6 +21024,10 @@ class Chapter5:
             self.bui.append(nd)
         # --- con mat
         self.mat = Node(c5_build_mat())
+        self.mat_V0 = self.mat.V.copy()                      # mat binh thuong
+        self.mat_V1 = Node(c5_build_mat(1.0)).V.copy()       # mat dang cuoi
+        self.cuoi = 0.0           # 0 binh thuong, 1 dang cuoi
+        self.cuoi_t = 0.0         # con cuoi bao lau nua
         self.mat.zone = 'hu'
         self.mat.visible = False
         self.W.always.append(self.mat)
@@ -21159,6 +21153,8 @@ class Chapter5:
             self.talk = ng_lau_nhai(txt) if who else 0.0
             if who == "Chúa Quỷ":          # moi cau han noi la mot tieng u u
                 self.sfx.play('quy_noi', .45)
+                if txt in C5_CAU_CUOI:     # cau che gieu: vua noi vua cuoi
+                    self.cuoi_t = max(self.talk, len(txt) * .075) + 1.6
 
     def advance_dialog(self):
         if go_dang_chay():          # chu con dang chay: bam lan dau la hien het cau
@@ -21234,10 +21230,18 @@ class Chapter5:
         yw = math.atan2(dx, dz)
         pt = -math.atan2(dy, math.hypot(dx, dz))
         s = 1.0 + (.035 * math.sin(self.total * 13.0) if self.talk > 0 else 0.0)
+        # cuoi: hoc mat cong len thanh vong cung, rung theo tung nhip cuoi
+        self.cuoi_t = max(0.0, self.cuoi_t - dt)
+        muc = 1.0 if self.cuoi_t > 0 else 0.0
+        self.cuoi += (muc - self.cuoi) * min(1.0, dt * 7.0)
+        if abs(self.cuoi - getattr(self, '_cuoi_ve', -1.0)) > .004:
+            self._cuoi_ve = self.cuoi
+            self.mat.V = self.mat_V0 + (self.mat_V1 - self.mat_V0) * self.cuoi
+        rung = self.cuoi * abs(math.sin(self.total * 11.0)) * .10
         sy = max(.02, self.mat_mo * chop)
-        self.mat.Rm = (rot_y(yw) @ rot_x(pt)
+        self.mat.Rm = (rot_y(yw) @ rot_x(pt) @ rot_z(math.sin(self.total * 5.5) * .05 * self.cuoi)
                        @ np.diag([s, s * sy, s]).astype(np.float32))
-        self.mat.pos = self.mat_p.copy()
+        self.mat.pos = self.mat_p + np.array([0.0, rung, 0.0], np.float32)
         # cai tay nho thoi ra tu con mat, vuon NGANG toi co, tu tu
         k_muc = 1.0 if self.tay_ra else 0.0
         toc = dt / C5_TAY_RA if self.tay_ra else dt / .6

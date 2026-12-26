@@ -452,4 +452,10 @@ Khôi chưa ưng con mắt cũ (một nhãn cầu tròn), muốn 2 mắt dạng 
   - gờ mày cau chạy dọc cạnh trên;
   - dây thần kinh lủng lẳng phía sau mỗi mắt.
 - Các cử động không đổi: mở mắt, chớp mắt (co theo trục y), nhìn theo người chơi, tay thò ra từ phía dưới bên phải.
+- **Đổi sang kiểu 4** (Khôi chọn trong 4 mẫu): hai **hốc đen hình tam giác**, đỉnh chĩa xuống, viền đỏ âm ỉ phát sáng. Lòng hốc đen lõm sâu, giữa mỗi hốc có một đốm đỏ rực (quầng đỏ, lõi trắng nóng). Phía sau vẫn có dây thần kinh sẫm.
+- **Mắt khi cười:**
+  - `c5_build_mat(k)`: `k=0` là bình thường; `k=1` là đang cười (cạnh trên cong vồng lên, cạnh dưới rút lên ôm sát, thành mắt cười híp hình vòng cung; đốm đỏ nheo thành vệt). Hai dạng cùng số tam giác, cùng thứ tự.
+  - `Chapter5` giữ `mat_V0` / `mat_V1` và trộn đỉnh theo `self.cuoi` (chạy mượt). Khi cười, hai mắt nảy lên xuống theo từng nhịp và nghiêng qua lại.
+  - Các câu làm Chúa Quỷ vừa nói vừa cười nằm trong `C5_CAU_CUOI`: "Ngươi làm ta thấy cực kỳ vui…", "Đó. Ngươi thấy rồi chứ?", "Biết hết được chưa?", "Vậy thì được thôi.", "Nó mở rồi đó."
+  - Cười kéo dài `max(talk, số chữ × .075) + 1.6` giây. Không thêm tiếng cười.
 
