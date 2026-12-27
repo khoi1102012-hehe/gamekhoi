@@ -571,3 +571,16 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
 - Sau này khi bản Godot đã xịn hơn và thay hẳn, trang web phải có một phần kiểu
   "Bạn có muốn chơi thử bản 1.8 không?" để tải bản Python cũ:
   kỷ niệm đẹp và khó khăn của Khôi sau rất nhiều tháng làm game.
+
+## §55. Godot: đủ cả game, từ mở đầu tới hết cửa 5
+
+- Đã chuyển hết: cảnh mở đầu sinh nhật, menu, lưu game, cửa 1 → cửa 5. Hết cửa nào tự vào cửa sau, mang theo đồ (giống bản Python).
+- Mỗi cửa một file: `chinh.gd` (cửa 1), `cua2.gd`, `cua3.gd` (+ `ki_uc.gd`, `dn_mu.gd`), `cua4.gd` (+ `ghep4.gd`: quái đầu dê), `cua5.gd`.
+- `cong_cu/xuat_nha.py <tên>`: xuất dữ liệu từng cửa từ chính code Python (`mo_dau`, `c2`, `c3`, `c4`, `c5`, `hang`, `icon`, `ku`). Sửa bên Python xong thì chạy lại.
+- Cửa 5: hư không, con mắt Chúa Quỷ (lúc cười thì mắt cong lại như bản Python), ba cảnh quá khứ, chọn "Được" / "Có con cak":
+  - "Có con cak": bị giam ở ngục, 10 giây sau ngồi gục, chơi lại cửa 5 luôn (không hiện bảng chết);
+  - "Được": bị bóp cổ (mờ mắt dần), rồi bay lên cột trời, cổng xám mở ra, CÒN TIẾP… Hết game thì xoá bản lưu, về menu.
+- Cửa 1: lưu giữa chừng trong căn nhà (bấm tạm dừng là lưu: vị trí, đồ, cửa, tủ, két, cổng, xác quái).
+- Sửa chung: lớp làm mờ màn hình (choáng, kí ức, bóp cổ) trước đây kích thước 0 nên không hiện; điện thoại ở cửa 3, 4 hiện lại nút cảm ứng.
+- Thử tự động: `SN18_C5=/duong/dan` (thêm `SN18_C5_NGUC=1` để thử nhánh ngục, `SN18_C5_VAO=noi|chon|duoc|nguc|cui|bay|hoi` để nhảy vào giữa). Cửa 1: `SN18_LUU_O=buoc:file.json` lưu ở một bước, `SN18_NAP=file.json` nạp lại.
+- Giữ nguyên như Python (chưa sửa): đoạn cúi đầu xin lỗi và đoạn cổng mở chạy nhanh gấp đôi vì đồng hồ cộng hai lần; sau khi bị bóp cổ mắt vẫn hơi mờ tới cuối.

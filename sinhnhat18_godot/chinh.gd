@@ -67,6 +67,11 @@ func bat_dau() -> void:
 	add_child(vuc)
 	vuc.nap("vuc", sh)
 	load_chasm()
+	if OS.get_environment("SN18_NAP") != "":
+		Luu.snap = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("SN18_NAP")))
+	var sn = Luu.snap
+	if sn is Dictionary and sn.get("stage", "") == "house" and sn.has("pos"):
+		restore(sn)
 
 
 func thu_tu_dong() -> void:
@@ -174,6 +179,144 @@ func load_house() -> void:
 	rung_cam = 0.0
 	var fc: Array = D["fog"][1]
 	env.background_color = Color(fc[0] / 255.0, fc[1] / 255.0, fc[2] / 255.0) * 0.55
+
+
+# ------------------------------------------------------------------ luu / nap giua cua (giong ban Python)
+static func _ds3(v: Vector3) -> Array:
+	return [v.x, v.y, v.z]
+
+
+func snapshot():
+	if area != "house":
+		return {"stage": "chasm"}
+	var cu_ds := []
+	for c in cua:
+		cu_ds.append([c["open"], c["khoa"]])
+	var ct_ds := []
+	for c in cont:
+		ct_ds.append(c["open"])
+	var gl := []
+	for g in noisy:
+		gl.append(g.get("done", false))
+	var xs = null
+	if xac != null:
+		var vet := []
+		for v in mon.vet:
+			vet.append(_ds3(v))
+		xs = {"p": _ds3(xac["p"]), "yaw": xac["yaw"], "nen": xac["nen"],
+				"lat": 1.0 if xac["lat"] > 0 else 0.0, "xong": xac["xong"], "vet": vet}
+	return {"stage": "house", "pos": _ds3(pos), "yaw": yaw, "pitch": pitch,
+			"inv": inv.duplicate(), "hand": hand.duplicate(),
+			"have": slots.map(func(sl): return sl["have"]),
+			"taken": da_nhat.keys(), "safe_open": safe_open, "gate_open": gate_open,
+			"cua": cu_ds, "cont": ct_ds, "glass": gl, "torch_on": torch_on, "torch_batt": torch_batt,
+			"mon_hp": mon.hp if mon != null else 6,
+			"mon_dead": mon != null and mon.state == "dead", "xac": xs}
+
+
+func restore(sn: Dictionary) -> void:
+	load_house()
+	phase = "HOUSE"
+	t = 2.0
+	fade = 0.0
+	locked = false
+	cong_i = H["CONG_THOAI"].size()
+	pos = v3(sn["pos"])
+	respawn_pt = pos
+	yaw = sn["yaw"]
+	pitch = sn["pitch"]
+	for k in sn.get("inv", {}):
+		inv[k] = sn["inv"][k]
+	for k in sn.get("hand", {}):
+		hand[k] = int(sn["hand"][k])
+	var hv: Array = sn.get("have", [])
+	for i in mini(slots.size(), hv.size()):
+		slots[i]["have"] = hv[i]
+	da_nhat = {}
+	for iid in sn.get("taken", []):
+		da_nhat[iid] = true
+	var ds_cua: Array = sn.get("cua", [])
+	for i in mini(cua.size(), ds_cua.size()):
+		var cu: Dictionary = cua[i]
+		cu["khoa"] = ds_cua[i][1]
+		if ds_cua[i][0]:
+			cu["open"] = true
+			cu["k"] = .999                   # house_tick dat not goc cua mo
+			var j := blockers.find(cu["blk"])
+			if j >= 0:
+				blockers.remove_at(j)
+	for it in items.duplicate():
+		if da_nhat.has(it["id"]):
+			items.erase(it)
+			if N.has("it_" + it["id"]):
+				N["it_" + it["id"]].gone = true
+	if inv.get("torch", false):
+		da_nhat["den_nem"] = true
+	if not (da_nhat.has("den_nem") and da_nhat.has("giay_nem")):
+		bat_dau_nem()
+		events.clear()
+		nem_tick(99.0)                         # coi nhu da roi xuong tu lau
+	for nm in ["it_den_nem", "it_giay_nem"]:
+		if da_nhat.has(nm.substr(3)):
+			N[nm].gone = true
+	if cua2 != null and not cua2["khoa"]:
+		N["o_khoa_so"].gone = true
+		lam_nav()
+	safe_open = sn.get("safe_open", false)
+	if safe_open:
+		safe_t = .999
+		for it in in_safe:
+			if not da_nhat.has(it["id"]):
+				N["it_" + it["id"]].gone = false
+				items.append(it)
+	gate_open = sn.get("gate_open", false)
+	mat_k = 0.0
+	cong_mat_tick()
+	if gate_open:
+		N["gate_gl"].dat_em(2.2)
+		mo_loi_cong()
+	var ds_ct: Array = sn.get("cont", [])
+	for i in mini(cont.size(), ds_ct.size()):
+		if not ds_ct[i]:
+			continue
+		var ct: Dictionary = cont[i]
+		ct["open"] = true
+		ct["k"] = .999
+		if ct.get("content") != null:
+			N[ct["content"]].gone = false
+		for iid in ct.get("chua", []):
+			if do_trong.has(iid):
+				var it = do_trong[iid]
+				do_trong.erase(iid)
+				if not da_nhat.has(iid):
+					N["it_" + iid].gone = false
+					items.append(it)
+	var gl: Array = sn.get("glass", [])
+	for i in mini(noisy.size(), gl.size()):
+		if gl[i]:
+			noisy[i]["done"] = true
+			if N.has(noisy[i].get("node", "")):
+				N[noisy[i]["node"]].gone = true
+	loc_tuong()
+	torch_on = sn.get("torch_on", false)
+	torch_batt = float(sn.get("torch_batt", torch_batt))
+	if mon != null:
+		mon.hp = int(sn.get("mon_hp", 6))
+		if sn.get("mon_dead", false):
+			mon.state = "dead"
+			var xs = sn.get("xac")
+			if xs is Dictionary:
+				mon.vet = []
+				for v in xs.get("vet", []):
+					mon.vet.append(v3(v))
+				xac = {"p": v3(xs["p"]), "yaw": xs["yaw"], "nga": 9.0, "lat": xs["lat"], "dung": 2.0,
+						"vung": 1.0 if xs["xong"] else 0.0, "p0": {}, "b0": 0.0, "h0": 0.0, "lat_on": false,
+						"moi": -1.0, "xong": xs["xong"], "keu": true, "nen": xs.get("nen", 0.0)}
+				N["lo_tim"].gone = not xs["xong"]
+				xac_pose()
+			else:
+				mon.hide()
+	mon_wake = 6.0
 
 
 func lam_nav() -> void:
@@ -2121,6 +2264,14 @@ func _thu() -> void:
 	var sang := func():
 		_b += 1
 		_bt = 0.0
+	var lo := OS.get_environment("SN18_LUU_O").split(":")
+	if lo.size() == 2 and _b == int(lo[0]) and _bt > .5:
+		var f := FileAccess.open(lo[1], FileAccess.WRITE)
+		f.store_string(JSON.stringify(snapshot()))
+		f.close()
+		print("[thu] da luu o buoc ", _b)
+		get_tree().quit()
+		return
 	match _b:
 		0:
 			if _bt > 1.0:
