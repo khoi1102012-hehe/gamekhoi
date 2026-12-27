@@ -45,10 +45,14 @@ class PygameCeRecipe(CompiledComponentsPythonRecipe):
             )
             open("Setup", "w").write(setup_file)
             # pygame-ce moi dung meson (pyproject.toml): khi cai, pip se goi meson
-            # va meson khong biet dang dich cheo cho Android. Bo file do di de
-            # pip quay ve setup.py, dung cai Setup o tren.
-            if os.path.exists("pyproject.toml"):
-                os.rename("pyproject.toml", "pyproject.toml.meson")
+            # va meson khong biet dang dich cheo cho Android. Doi sang setuptools
+            # de pip quay ve setup.py, dung cai Setup o tren.
+            t = open("pyproject.toml").read()
+            i = t.index("[build-system]")
+            j = t.index("\n[", i + 1)
+            t = (t[:i] + '[build-system]\nrequires = ["setuptools", "cython"]\n'
+                 'build-backend = "setuptools.build_meta:__legacy__"\n' + t[j:])
+            open("pyproject.toml", "w").write(t)
 
     def get_recipe_env(self, arch):
         env = super().get_recipe_env(arch)
