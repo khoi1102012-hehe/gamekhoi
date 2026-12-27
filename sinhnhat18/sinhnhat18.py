@@ -1047,8 +1047,8 @@ def nk_than(ao, quan, nu=False, co_y=.60, vai_y=.53, rong=1.0, that_lung=True,
         m.tri((-.034, yv, zf - .004), (.034, yv, zf - .004), (0, yv - .060, zf - .014),
               co_ao, .15)
     if vay is not None:
-        nk_vong(m, [(0, .07, 0, .162 * w, .112), (0, -.08, -.004, .200, .150),
-                    (0, -.30, -.01, .245, .190)], vay)
+        nk_vong(m, [(0, .07, 0, .162 * w, .112), (0, -.08, -.004, .205, .162),
+                    (0, -.30, -.01, .250, .215)], vay)
     if dai is not None:
         nk_vong(m, [(0, .22 * k, 0, eo * w + .004, .104), (0, .05, 0, .175, .122),
                     (0, -.40, -.01, .245, .19), (0, -(chan_dai - .02), -.01, .31, .25)], dai)
@@ -1945,6 +1945,24 @@ def vm_muzzle(side=1):
         m.quad((x - r, y - r, z), (x + r, y - r, z),
                (x + r, y + r, z), (x - r, y + r, z), c, em=2.2)
     m.box((x, y, z - .035), (.022, .022, .07), (255, 206, 110), em=2.0)
+    return m
+
+
+def vm_tay_tran(side=1):
+    """Ban tay khong, xoe ra, long ban tay ngo ve phia mat (+Z). Goc o co tay,
+    ngon tro len +Y. Dung luc vua tinh day gio hai tay len nhin."""
+    m = Mesh()
+    SKIN_P, SKIN_PD = (176, 140, 112), (150, 114, 90)
+    m.box((0, -.20, .02), (.086, .34, .086), SLEEVE, em=EM_VM * .8)     # ong tay ao
+    m.box((0, -.015, 0), (.074, .05, .05), SKIN_PD, em=EM_VM)           # co tay
+    m.box((0, .060, 0), (.096, .11, .034), SKIN_P, em=EM_VM)            # ban tay
+    for i, (L, gap) in enumerate(((.066, -.036), (.080, -.012), (.084, .012), (.072, .035))):
+        x = gap * side
+        m.box((x, .115 + L * .5, -.002), (.020, L, .022), SKIN_P, em=EM_VM)
+        m.box((x, .115 + L * .33, .010), (.021, .004, .004), SKIN_PD, em=EM_VM)   # nep dot ngon
+    for j in range(2):                                                  # ngon cai xoe ra canh
+        m.box((-side * (.060 + j * .022), .045 + j * .030, .004), (.024, .040, .024),
+              SKIN_P, em=EM_VM)
     return m
 
 
@@ -4442,6 +4460,15 @@ class Chapter:
         d = build_chasm(bridge)
         self.area = 'chasm'
         self.N = d['nodes']
+        self.tay_tran = {}                   # hai ban tay khong: luc tinh day nhin tay
+        for tag, sd in (('L', -1), ('R', 1)):
+            nd = Node(vm_tay_tran(sd))
+            nd._vm = True
+            nd.visible = False
+            self.N['vm_tay_tran_' + tag] = nd
+            self.tay_tran[tag] = (nd, sd)
+        self.nhin_tay = 0.0                  # 0 tay buong, 1 gio len truoc mat
+        self.lat_tay = 0.0                   # 0 thay long ban tay, 1 lat ra mu ban tay
         self.base_platforms = d['platforms']
         self.blockers = []
         self.spawn = np.array(d['spawn'], np.float32)
@@ -5017,22 +5044,50 @@ class Chapter:
             self.goto("WAKE")
 
     def ph_wake(self, dt, inp):
-        """Ngoi day roi dung han len."""
+        """Ngoi day roi dung han len. Bo ngo: "giac mo quai quy gi the nay",
+        gio hai tay len truoc mat, lat qua lat lai nhin, roi buong xuong."""
         self.locked = True
-        k = min(1.0, self.t / 2.6)
+        t = self.t
+        k = min(1.0, t / 2.6)
         k = k * k * (3 - 2 * k)
         self.stand_k = 0.42 + 0.58 * k
-        self.pitch = -0.08 - 0.09 * k
         self.yaw *= (1 - min(1.0, dt * 1.2))
-        if self.t > .7 and ('w', 0) not in self._fired:
+
+        def em(u):
+            u = max(0.0, min(1.0, u))
+            return u * u * (3 - 2 * u)
+        if t > 3.0 and ('w', 0) not in self._fired:
             self._fired.add(('w', 0))
-            pass  # (da xoa cau tu noi)
-        if self.t > 3.0 and ('w', 1) not in self._fired:
-            self._fired.add(('w', 1))
-            pass  # (da xoa cau tu noi)
-        if self.t > 4.9:
+            self.say("Cái giấc mơ quái quỷ gì thế này?", 3.2)
+        # gio tay len 3.9-4.9, giu, buong xuong 8.1-9.0
+        self.nhin_tay = em((t - 3.9) / 1.0) * (1.0 - em((t - 8.1) / .9))
+        # lat ra mu ban tay 5.6-6.3, lat lai 7.0-7.6
+        self.lat_tay = em((t - 5.6) / .7) * (1.0 - em((t - 7.0) / .6))
+        self.pitch = -0.08 - 0.09 * k - .26 * self.nhin_tay
+        if t > 9.3:
+            self.nhin_tay = 0.0
             self.locked = False
             self.goto("JUMP")
+
+    def dat_tay_tran(self, eye):
+        """Hai ban tay khong truoc mat (chi luc vua tinh day)."""
+        if self.area != 'chasm':
+            return
+        k = self.nhin_tay if self.phase == 'WAKE' else 0.0
+        for nd, sd in self.tay_tran.values():
+            nd.visible = k > .01
+            if not nd.visible:
+                continue
+            R = rot_y(self.yaw) @ rot_x(self.pitch)
+            run = math.sin(self.total * 23.0 + sd) * .004            # tay run run
+            o = np.array([sd * (.15 - .03 * k), -.52 + .38 * k + run, -.40 + .02 * sd * run],
+                         np.float32)
+            lat = math.pi * .92 * self.lat_tay * sd                   # lat co tay
+            cup = .12 * math.sin(self.total * 1.7 + sd)               # co duoi ngon nhe
+            L = (rot_x(-.55 + .25 * k + cup * .3) @ rot_z(-sd * (.30 - .10 * k))
+                 @ rot_y(lat - sd * .25))
+            nd.Rm = (R @ L * .86).astype(np.float32)
+            nd.pos = eye + R @ o
 
     def ph_jump(self, dt, inp):
         self.objective = "Đi qua cầu, bước vào cánh cổng"
@@ -6684,6 +6739,7 @@ class Chapter:
         if self.area == 'house':
             self.sync_viewmodel(eye)
             self.quai_tick()
+        self.dat_tay_tran(eye)
         if self.area == 'chasm':
             lights = self.lights_cache
             amb, fog = (11, 10, 12), (0.064, (4, 4, 5))
@@ -11110,6 +11166,7 @@ def ku_build_nguoi(kieu, seed=0):
     chan = KU_DA if (vay is not None or dai is not None) else quan
     m['dui'] = nk_dui(chan, KU_DUI)
     m['cang'] = nk_cang(chan, giay, .44)
+    m['co_vay'] = vay is not None
     NK_THO[0] = False
     return m
 
@@ -11120,6 +11177,7 @@ class KuNguoi:
     def __init__(self, kieu, seed=0, cao=1.0, pos=(0, 0, 0), yaw=0.0):
         m = ku_build_nguoi(kieu, seed)
         self.kieu = kieu
+        self.co_vay = m['co_vay']   # mac vay ngan: buoc ngan lai, dui khong dam xuyen vay
         self.n = {'than': Node(m['than']), 'dau': Node(m['dau']),
                   'tayL': Node(m['tay']), 'tayR': Node(m['tay']),
                   'duiL': Node(m['dui']), 'duiR': Node(m['dui']),
@@ -11204,7 +11262,8 @@ class KuNguoi:
                 Ra = Rt @ rot_y(ty) @ rot_x(tx + vung) @ rot_z(s * tz)
                 dat(nd, vai, Ra)
                 self._tay[k] = (nd.pos.copy(), Rr @ Ra)
-            du = self.dui[k] + (sw if k == 'R' else -sw) + ngoi * math.pi / 2 + quy * .15
+            sd = sw * (.42 if self.co_vay else 1.0)
+            du = self.dui[k] + (sd if k == 'R' else -sd) + ngoi * math.pi / 2 + quy * .15
             ca = self.cang[k] - max(0.0, math.sin(w + (0 if k == 'R' else math.pi))) * .7 * a \
                 - ngoi * math.pi / 2 - quy * 1.72
             hj = np.array([s * .11 * c, KU_HIP * c + bob, 0.0], np.float32)
@@ -19796,6 +19855,7 @@ C5_MAT_MONG = (214, 40, 22)      # mong mat
 C5_MAT_MONG_D = (110, 8, 10)
 C5_MAT_DEN = (255, 70, 40)       # anh sang do toa ra
 C5_TAY_DA = (58, 28, 32)         # cai tay nho thoi ra tu con mat
+C5_KHO_THO_TRE = 1.3             # siet co xong bao lau moi bat dau tieng kho tho
 C5_TAY_RA = 2.8                  # tay vuon toi co chau chau, tu tu
 
 # ---------------------------------------------------------------- hoi tuong
@@ -21307,10 +21367,11 @@ class Chapter5:
         self.ct = 0.0
         self.giu = True
         self.cho_hu = (self.pos.copy(), self.yaw, self.pitch)
+        if NHAC_NEN is not None:            # hoi tuong im lang hoan toan, khong nhac
+            NHAC_NEN.im_lang(90.0)
         self.crouch = False
         self.eye_h = C5_EYE_STAND
         self.dat_seq([
-            (0.0, lambda: self.sfx.play('nhac_bong', .8)),
             (0.0, lambda: setattr(self, 'red', .45)),
             (1.35, lambda: self.vao_hoi(1)),
         ])
@@ -21467,6 +21528,7 @@ class Chapter5:
         self.dat_seq([                                     # khong co tieng gi ngoai tieng kho tho
             (0.05, lambda: setattr(self, 'tay_ra', True)),
             (.05 + C5_TAY_RA, self.bi_bop),
+            (.05 + C5_TAY_RA + C5_KHO_THO_TRE, lambda: self.sfx.play('kho_tho', .9)),
             (.05 + C5_TAY_RA + 1.6, lambda: self.say("", "Được…", 1.6)),
             (.05 + C5_TAY_RA + 3.6, lambda: self.say("", "Được… được…", 1.6)),
             (.05 + C5_TAY_RA + 5.6, lambda: self.say("", "Được rồi!", 1.6)),
@@ -21476,8 +21538,7 @@ class Chapter5:
 
     def bi_bop(self):
         self.bop_t = 0.0
-        self.shake = .035
-        self.sfx.play('kho_tho', .9)                  # tieng duy nhat: thoi thop, nghen hoi
+        self.shake = .035                 # tieng kho tho vang sau, luc bi nhac bong len
 
     def tha_ra(self):
         self.tay_ra = False
@@ -21674,10 +21735,7 @@ class Chapter5:
                 nd.C[:] = c0
                 nd.E[:] = .55
             self.dat_seq([
-                (1.30, lambda: self.sfx.play('vung', .8)),
-                (1.42, lambda: self.sfx.play('xeo', .9)),
                 (1.42, lambda: setattr(self, 'red', .30)),
-                (T + 0.40, lambda: self.sfx.play('bua', .7)),
                 (T + C5_BUA_SANG, self.bua_sang_len),
             ])
         elif n == 2:
@@ -21691,8 +21749,7 @@ class Chapter5:
             self.xe_light.intensity = 0.0
             self.bo_bay = None
             self.dat_may((cx - 9.6, 2.45, cz - 8.2), (cx + .40, 1.10, cz + 1.0))
-            self.dat_seq([(C5_XE_T0, lambda: self.sfx.play('xe', .95)),
-                          (C5_TONG_T, self.tong_xe)])
+            self.dat_seq([(C5_TONG_T, self.tong_xe)])
         else:
             cx, cz = C5_H3
             for nd in (self.h_me2, self.h_me2_dau, self.h_la, self.h_la_dau):
@@ -21721,12 +21778,9 @@ class Chapter5:
         """Ghi ten xong: vong bua bung sang."""
         self.bua_sang_t = self.ct
         self.flash = .35
-        self.sfx.play('bua', .9)
-        self.sfx.play('holy', .45)
 
     def tong_xe(self):
         """Mui xe huc trung bo."""
-        self.sfx.play('tong', 1.0)
         self.shake = .030
         self.red = .55
         self.bo_bay = self.ct
@@ -21890,8 +21944,6 @@ class Chapter5:
             if dr[1] > .02:
                 dr[3] -= 9.8 * dt
                 dr[1] = max(.02, dr[1] + dr[3] * dt)
-                if dr[1] <= .02:
-                    self.sfx.play('leng', .7)
             self.h_dao.pos = np.array(dr[:3], np.float32)
             self.h_dao.pitch = 0.0 if dr[1] <= .02 else self.h_dao.pitch - dt * 6
         # --- giot mau tu long ban tay trai
@@ -22327,6 +22379,12 @@ class Chapter5:
             ve_mo_bop(screen, self.mo, ui)
         self.ve_phu(screen, (110, 40, 170), self.tim * .75)
         self.ve_phu(screen, (255, 255, 255), self.white)
+        if self.phase.startswith('HOI'):                    # dong chu nho goc man hinh
+            a = min(1.0, self.ct / 1.2) * max(0.0, 1.0 - self.toi)
+            if a > .01:
+                im = ui.f_small.render("Quá khứ", True, (200, 190, 176))
+                im.set_alpha(int(200 * a))
+                screen.blit(im, (int(W * .035), int(H * .045)))
         if self.phase == 'CHON':
             self.ve_chon(screen, ui, text_out)
         else:

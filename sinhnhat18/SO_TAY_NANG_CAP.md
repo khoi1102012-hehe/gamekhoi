@@ -464,3 +464,11 @@ Khôi chưa ưng con mắt cũ (một nhãn cầu tròn), muốn 2 mắt dạng 
 - **Luật của Khôi:** mỗi lần đăng lên `main`, tăng thêm 0.01 (0.85 → 0.86 → 0.87…). Sửa số đó ngay trong lần đẩy lên `main`.
 - Hiện tại: **0.86** (bản có mắt tam giác kiểu 4, mắt cười, vẽ bằng card đồ họa).
 
+## 47. Sửa lỗi Khôi chơi bản 0.86
+- **Cửa 5, hồi tưởng mẹ bán người chơi:**
+  - góc trên trái hiện dòng chữ nhỏ "Quá khứ" (mờ dần khi vào cảnh);
+  - **im lặng hoàn toàn**: bỏ hết tiếng trong hồi tưởng (nhac_bong lúc vào, vung, xeo, bua, holy, leng con dao rơi, xe, tong). Vào hồi tưởng thì nhạc nền im 90 giây.
+- **Bóp cổ:** tiếng khó thở bắt đầu muộn hơn, `C5_KHO_THO_TRE` = 1.3 giây sau khi bị siết.
+- **Cửa 1, vừa tỉnh dậy dưới vực** (`ph_wake`): đứng dậy, nói "Cái giấc mơ quái quỷ gì thế này?", giơ hai tay trần lên trước mặt (`vm_tay_tran`, `dat_tay_tran`), lật qua mu bàn tay rồi lật lại, tay hơi run, sau đó buông xuống rồi mới cho đi. Đây là ngoại lệ, Khôi tự yêu cầu, của luật "không độc thoại từ lúc đi ngủ".
+- **Cửa 3, ký ức đi dạo:** người mặc váy ngắn (`KuNguoi.co_vay`) bước ngắn lại (đùi đánh 42%). Váy xoè rộng hơn phía trước và sau, nên đùi không còn đâm xuyên qua váy.
+
