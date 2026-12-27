@@ -59,6 +59,8 @@
     font-weight:800;font-size:18px;letter-spacing:.04em;padding:17px 38px;border-radius:4px;border:1px solid #ff5a4e33;
     animation:tim 2.4s ease-in-out infinite;transition:background .2s}
   .btn:hover{background:var(--red2)}
+  .btn-phu{background:transparent;border:1px solid var(--red);margin-top:12px}
+  .btn-phu:hover{background:rgba(180,20,20,.25)}
   @keyframes tim{0%,100%{box-shadow:0 0 0 0 rgba(179,32,27,.0)}
     8%{box-shadow:0 0 30px 4px rgba(224,54,44,.55)}16%{box-shadow:0 0 6px 0 rgba(224,54,44,.15)}
     24%{box-shadow:0 0 34px 6px rgba(224,54,44,.6)}40%{box-shadow:0 0 0 0 rgba(179,32,27,0)}}
@@ -203,6 +205,7 @@
     <p class="tag" id="tag"></p>
     <a class="btn" id="dl" href="https://github.com/khoi1102012-hehe/gamekhoi/releases/latest/download/SinhNhat18.exe">⬇&nbsp; TẢI CHO WINDOWS</a>
     <p class="sub">Bản <b id="phien-ban">1.88</b> · Miễn phí · một file .exe · bấm đúp là chơi</p>
+    <a class="btn btn-phu" id="dl-apk" href="https://github.com/khoi1102012-hehe/gamekhoi/releases/download/sinhnhat18-android/SinhNhat18.apk">⬇&nbsp; TẢI CHO ANDROID</a>
     <a class="mo-link" href="#mo-game">Windows chặn không cho mở? Xem cách mở ↓</a>
   </div>
   <div class="goi-y">▼&nbsp; KÉO XUỐNG NẾU DÁM</div>
@@ -515,10 +518,19 @@
   }
   nhieu();
 
-  // ---- dien thoai khong choi duoc .exe ----
-  if (dienThoai) {
-    document.querySelector('.hero .sub').innerHTML = 'Bản <b>' + document.getElementById('phien-ban').textContent + '</b> · Game chơi trên máy tính Windows';
+  // ---- dien thoai: Android tai file .apk, iPhone chua choi duoc ----
+  var android = /Android/i.test(navigator.userAgent);
+  var apk = document.getElementById('dl-apk').href;
+  if (android) {
+    document.querySelector('.hero .sub').innerHTML = 'Bản <b>' + document.getElementById('phien-ban').textContent +
+      '</b> · Miễn phí · tải về rồi bấm cài (điện thoại hỏi thì bấm <b>Cho phép cài ứng dụng này</b>)';
+    document.querySelectorAll('.btn').forEach(function (b) { b.href = apk; b.innerHTML = '⬇&nbsp; TẢI CHO ANDROID'; });
+    document.getElementById('dl-apk').style.display = 'none';
+  } else if (dienThoai) {
+    document.querySelector('.hero .sub').innerHTML = 'Bản <b>' + document.getElementById('phien-ban').textContent +
+      '</b> · Chơi được trên máy tính Windows và điện thoại Android (iPhone chưa chơi được)';
     document.querySelectorAll('.btn').forEach(function (b) { b.innerHTML = '⬇&nbsp; TẢI VỀ MÁY TÍNH'; });
+    document.getElementById('dl-apk').style.display = 'none';
   }
 })();
 </script>

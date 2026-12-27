@@ -1,5 +1,7 @@
 # Dong goi "Sinh nhat thu 18" thanh file .apk cho dien thoai Android.
 # - Day len nhanh nao cung build, tai ve o tab Actions (SinhNhat18-android).
+# - Day len nhanh main: dang file SinhNhat18.apk len Release "sinhnhat18-android"
+#   (trang web tro thang vao do).
 name: Build Sinh nhat thu 18 (Android)
 
 on:
@@ -10,6 +12,9 @@ on:
       - "sinhnhat18/android/**"
       - ".github/workflows/build-sinhnhat18-android.yml"
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   android:
@@ -32,10 +37,23 @@ jobs:
           sudo apt-get install -y autoconf automake libtool pkg-config zlib1g-dev libncurses5-dev libffi-dev libssl-dev unzip zip cmake ninja-build
           pip install --upgrade buildozer cython setuptools
 
+      # Giu nguyen khoa ky app giua cac lan build: khac khoa thi dien thoai
+      # khong cho cai ban moi de len ban cu.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore
+
       - uses: actions/cache@v4
         with:
           path: ~/.buildozer
           key: buildozer-${{ hashFiles('sinhnhat18/android/buildozer.spec') }}
+
+      # Giu lai Python/numpy/pygame da dich cho Android: lan sau khong phai dich lai
+      - uses: actions/cache@v4
+        with:
+          path: sinhnhat18/android/.buildozer
+          key: p4a-${{ hashFiles('sinhnhat18/android/buildozer.spec', 'sinhnhat18/android/recipes/**') }}
 
       - name: Chep game vao thu muc dong goi
         run: |
@@ -67,6 +85,23 @@ jobs:
           name: SinhNhat18-android
           path: sinhnhat18/android/bin/*.apk
 
+      - name: Doi ten file
+        if: github.ref == 'refs/heads/main'
+        run: cp sinhnhat18/android/bin/*.apk SinhNhat18.apk
+
+      - name: Dang len Releases (chi nhanh main)
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sinhnhat18-android
+          name: "Sinh nhật thứ 18 — bản Android"
+          body: |
+            Tải **SinhNhat18.apk** trên điện thoại Android rồi bấm vào để cài.
+            Điện thoại hỏi "cài ứng dụng không rõ nguồn" thì bấm **Cho phép**.
+            (iPhone chưa chơi được.)
+          files: SinhNhat18.apk
+          make_latest: false
+
   # Chay thu app tren dien thoai ao (x86_64): mo game, cham vai cho, chup man
   # hinh in ra log (dang base64) de xem game co mo duoc khong.
   thu:
@@ -92,6 +127,7 @@ jobs:
           disable-animations: true
           profile: pixel_6
           script: |
+            adb shell settings put secure immersive_mode_confirmations confirmed
             adb install -r $(ls *.apk | head -1)
             adb shell am start -n site.khoidoan.sinhnhat18/org.kivy.android.PythonActivity
             sleep 40 ; adb shell wm size ; adb exec-out screencap -p > s1.png ; echo "ANH1 $(base64 -w0 s1.png)"
