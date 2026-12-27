@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phá đảo Sinh nhật thứ 18</title>
+<meta name="description" content="Video phá đảo full 5 cửa game kinh dị Sinh nhật thứ 18, 0 lần chết.">
+<meta property="og:title" content="Phá đảo Sinh nhật thứ 18 – full 5 cửa, 0 lần chết">
+<meta property="og:description" content="Game kinh dị 3D Việt Nam, tải miễn phí cho Windows.">
+<meta property="og:image" content="https://khoidoan.site/videogame/bia.jpg">
+<meta property="og:url" content="https://khoidoan.site/videogame/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:16px/1.6 "Be Vietnam Pro",system-ui,sans-serif;background:#000;color:#e6dedb}
+main{max-width:1200px;margin:0 auto;padding:0 0 48px}
+video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.duoi{padding:22px 16px 0}
+h1{font-size:clamp(26px,5vw,42px);line-height:1.15;font-weight:800;color:#efe7e3}
+p{color:#a89c97;margin:8px 0 20px}
+#cua{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:28px}
+button{font:600 16px/1 inherit;font-family:inherit;min-height:46px;padding:0 16px;color:#e6dedb;background:#1b1210;border:1px solid #4a302a;border-radius:4px;cursor:pointer}
+button:hover,button.dang{background:#b3201b;border-color:#e0362c;color:#fff}
+.tai{display:inline-block;background:#b3201b;color:#fff;font-weight:800;font-size:18px;text-decoration:none;padding:15px 30px;border-radius:4px}
+.tai:hover{background:#e0362c}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#loi{color:#ff8a80}
+</style>
+</head>
+<body>
+<main>
+<video id="v" controls playsinline preload="metadata" poster="bia.jpg"></video>
+<div class="duoi">
+<h1>Phá đảo Sinh nhật thứ 18</h1>
+<p>Full 5 cửa, 0 lần chết, 18 phút 36 giây. Đeo tai nghe sẽ hay hơn.</p>
+<p id="loi" hidden>Không tải được video. Bạn thử tải lại trang nhé.</p>
+<div id="cua"></div>
+<a class="tai" href="/sinhnhat18.html">Tải game miễn phí</a>
+</div>
+</main>
+<script src="hls.min.js"></script>
+<script>
+{
+const v=document.getElementById('v'),loi=document.getElementById('loi'),src='phim/phim.m3u8';
+if(window.Hls&&Hls.isSupported()){
+  const h=new Hls({maxBufferLength:40});h.loadSource(src);h.attachMedia(v);
+  h.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal)loi.hidden=false});
+}else{v.src=src;v.addEventListener('error',()=>loi.hidden=false)}
+const C=[[4,'Mở đầu'],[102,'Cửa 1'],[296,'Cửa 2'],[457,'Cửa 3'],[778,'Cửa 4'],[955,'Cửa 5']],o=document.getElementById('cua');
+const B=C.map(([t,n])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{v.currentTime=t;v.play()};o.append(b);return b});
+v.addEventListener('timeupdate',()=>{let k=-1;C.forEach(([t],i)=>{if(v.currentTime>=t)k=i});B.forEach((b,i)=>b.classList.toggle('dang',i===k))});
+}
+</script>
+</body>
+</html>
