@@ -78,6 +78,32 @@ func play(ten: String, vol: float = 1.0) -> void:
 			return
 
 
+# tieng lap mai (nhac cang, nhac ki uc ...): vong(ten, vol) - vol = 0 thi im
+var vong_kenh := {}
+
+
+func vong(ten: String, vol: float) -> void:
+	if not bang.has(ten) or bang[ten].is_empty():
+		return
+	var p: AudioStreamPlayer = vong_kenh.get(ten)
+	if p == null:
+		if vol <= 0.001:
+			return
+		p = AudioStreamPlayer.new()
+		var s = bang[ten][0].duplicate()
+		if "loop" in s:
+			s.loop = true
+		p.stream = s
+		add_child(p)
+		vong_kenh[ten] = p
+		p.play()
+	p.volume_db = linear_to_db(maxf(0.0001, vol * to))
+	if vol <= 0.001 and p.playing:
+		p.stop()
+		vong_kenh.erase(ten)
+		p.queue_free()
+
+
 func dung_het() -> void:
 	for p in kenh:
 		p.stop()

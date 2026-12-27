@@ -6,6 +6,8 @@ var D: Dictionary
 var N := {}                   # ten -> NutP
 var vats: Array = []          # moi vat lieu (de dat den moi khung)
 var shader: Shader
+var dung_visible := false     # cua 3 tro di: vat nao cung theo co visible (nhu Python)
+var zone_hien := ""
 
 
 func nap(ten: String, sh: Shader) -> void:
@@ -60,11 +62,34 @@ func nap(ten: String, sh: Shader) -> void:
 			p.Rm = ma_tran(nd["Rm"])
 		p.vm = nd["vm"]
 		p.gone = nd["gone"]
-		p.visible = nd["hien"] if p.vm else true
+		p.visible = nd["hien"] if (p.vm or dung_visible) else true
+		p.zone = nd.get("zone", "")
 		p.bc = (lo + hi) / 2
 		p.br = (hi - lo).length() / 2 + 0.01
 		N[nd["ten"]] = p
 		p.ap()
+
+
+# nhan ban mot vat (manh vo, bui, giot mau...): dung chung mesh, vi tri rieng
+func nhan_ban(ten: String) -> NutP:
+	var g: NutP = N[ten]
+	var mi := MeshInstance3D.new()
+	mi.mesh = g.mi.mesh
+	add_child(mi)
+	var p := NutP.new()
+	p.mi = mi
+	p.khu = self
+	p.ten = ten + "#"
+	p.zone = g.zone
+	p.bc = g.bc
+	p.br = g.br
+	return p
+
+
+func bo_ban(p: NutP) -> void:
+	if p.mi != null:
+		p.mi.queue_free()
+		p.mi = null
 
 
 static func ma_tran(R: Array) -> Basis:

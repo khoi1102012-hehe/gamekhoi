@@ -111,7 +111,7 @@ func _process(dt: float) -> void:
 		game.go["move"] = Vector2(v.x, -v.y).limit_length(1.0)
 		game.go["sprint"] = v.length() > 1.15 and v.y < 0
 		game.giu_ban = bam.has("ban") or ngon.values().any(func(n): return n["vai"] == "zoom")
-	if game.sub == null and not ("dlg" in game and game.dlg != null):
+	if not _ve_sub:
 		go_key = null
 	queue_redraw()
 
@@ -256,7 +256,11 @@ func _ngat_dong(tx: String, sz: int, w: float) -> Array:
 var _xong_t := 0.0
 
 
+var _ve_sub := false
+
+
 func _draw() -> void:
+	_ve_sub = false
 	if size.y < 50:
 		return
 	var W := size.x
@@ -324,6 +328,7 @@ func _draw() -> void:
 	if g.note != "":
 		_chu(doi_phim(g.note), Vector2(W / 2, Hh * .655), sz_nho, Color8(236, 206, 140))
 	if g.sub != null:
+		_ve_sub = true
 		_ve_thoai(W, Hh, g.sub[0], g.sub[1], sz_sub)
 	if g.dead_t > 0:
 		_chu("BẠN ĐÃ CHẾT", Vector2(W / 2 + randf_range(-2, 2), Hh * .44 + randf_range(-1, 1)), sz_msg,
@@ -412,6 +417,7 @@ func _ve_theo_muc(W: float, Hh: float, items: Array) -> void:
 			"note":
 				_chu(doi_phim(v), Vector2(W / 2, Hh * .655), sz_nho, Color8(236, 206, 140))
 			"sub":
+				_ve_sub = true
 				_ve_thoai(W, Hh, v[0], v[1], sz_sub, v.size() > 2 and v[2], v.size() < 4 or v[3])
 			"hotbar":
 				_ve_thanh_do(W, Hh)

@@ -196,6 +196,251 @@ def xuat_c2():
     print('cua 2', len(out), 'node', n, 'tam giac')
 
 
+# ---------------------------------------------------------------- xuat tu dong
+# Di khap thuoc tinh cua mot doi tuong (Chapter3, DnWorld, DnMu ...) tim moi Node va
+# Light, dat ten theo duong di (vd "lord.toc", "tia_nd.2", "W.seals.0.node"). Du lieu
+# khac (hop va cham, seals, items ...) ghi ra JSON, Node thay bang {"_n": ten},
+# Light thay bang {"_l": ten}.
+BO_QUA = ('Renderer', 'DnSfx', 'NgSfx', 'Nav', 'AmThat', 'Random', 'C4Sfx', 'Q5Sfx', 'Surface', 'Font')
+
+
+class Gom:
+    def __init__(self):
+        self.ten_n = {}     # id(node) -> ten
+        self.nodes = {}     # ten -> node
+        self.ten_l = {}
+        self.dens = {}
+
+    def them_n(self, nd, ten):
+        if id(nd) in self.ten_n:
+            return self.ten_n[id(nd)]
+        t, k = ten, 2
+        while t in self.nodes:
+            t = '%s~%d' % (ten, k)
+            k += 1
+        self.ten_n[id(nd)] = t
+        self.nodes[t] = nd
+        return t
+
+    def them_l(self, L, ten):
+        if id(L) in self.ten_l:
+            return self.ten_l[id(L)]
+        t, k = ten, 2
+        while t in self.dens:
+            t = '%s~%d' % (ten, k)
+            k += 1
+        self.ten_l[id(L)] = t
+        self.dens[t] = L
+        return t
+
+    def di(self, v, ten, sau=0):
+        """Dang ky moi Node/Light ben trong v (theo ten duong di)."""
+        if sau > 6:
+            return
+        if isinstance(v, g.Node):
+            self.them_n(v, ten)
+        elif isinstance(v, g.Light):
+            self.them_l(v, ten)
+        elif isinstance(v, (list, tuple)):
+            for i, x in enumerate(v):
+                self.di(x, '%s.%d' % (ten, i), sau + 1)
+        elif isinstance(v, dict):
+            for k, x in v.items():
+                self.di(x, '%s.%s' % (ten, k), sau + 1)
+        elif hasattr(v, '__dict__') and type(v).__module__ == 'g' and type(v).__name__ not in BO_QUA:
+            for k, x in vars(v).items():
+                self.di(x, ('%s.%s' % (ten, k)) if ten else k, sau + 1)
+
+    def js(self, v, sau=0):
+        """Doi v ra JSON; Node/Light thay bang ten."""
+        if sau > 8:
+            return None
+        if isinstance(v, g.Node):
+            return {'_n': self.ten_n.get(id(v))}
+        if isinstance(v, g.Light):
+            return {'_l': self.ten_l.get(id(v))}
+        if isinstance(v, np.ndarray):
+            return so(v)
+        if isinstance(v, (list, tuple)):
+            return [self.js(x, sau + 1) for x in v]
+        if isinstance(v, dict):
+            return {str(k): self.js(x, sau + 1) for k, x in v.items()}
+        if isinstance(v, (bool, int, float, str, np.floating, np.integer, np.bool_)) or v is None:
+            return so(v)
+        if isinstance(v, set):
+            return sorted(so(x) for x in v)
+        if hasattr(v, '__dict__') and type(v).__module__ == 'g' and type(v).__name__ not in BO_QUA:
+            return {k: self.js(x, sau + 1) for k, x in vars(v).items() if not callable(x)}
+        return None
+
+    def xuat(self, ten_file, du_lieu=None):
+        out, n = xuat_node(self.nodes, ten_file + '.bin')
+        for d in out:
+            nd = self.nodes[d['ten']]
+            d['zone'] = getattr(nd, 'zone', '')
+            d['hien'] = bool(nd.visible)
+        d = dict(nodes=out, lights={k: den(L) for k, L in self.dens.items()})
+        if du_lieu:
+            d.update(du_lieu)
+        ghi_json(ten_file + '.json', d)
+        print(ten_file, len(out), 'node', n, 'tam giac', len(self.dens), 'den')
+
+
+def gom_canh(c, bo=()):
+    """Gom node cua mot cua co c.W (DnWorld ...): ten N truoc, roi thuoc tinh, roi con lai."""
+    gm = Gom()
+    W = getattr(c, 'W', None)
+    if W is not None:
+        for k, nd in getattr(W, 'N', {}).items():
+            gm.di(nd, k)
+    for k, x in vars(c).items():
+        if k in bo or k == 'W':
+            continue
+        gm.di(x, k)
+    if W is not None:
+        for k, x in vars(W).items():
+            if k not in ('nodes', 'always', 'N'):
+                gm.di(x, 'W.' + k)
+        for i, nd in enumerate(W.nodes):
+            gm.them_n(nd, 's%d' % i)
+        for i, nd in enumerate(W.always):
+            gm.them_n(nd, 'a%d' % i)
+        xa = {id(nd) for nd in W.always}
+    else:
+        xa = set()
+    return gm, xa
+
+
+def xuat_c3():
+    """Cua 3: den (Chapter3 + DnWorld + DnMu)."""
+    import pygame
+    pygame.mixer.quit()
+    pygame.mixer.init(22050, -16, 1, 512)
+    c = g.Chapter3(g.RW, g.RH, inv=dict(torch=True, batt=1, gun=True, ammo=8, box=1))
+    for nd in c.vms:
+        nd._vm = True
+    # tay cam do: ca hai ben (cam tay trai thi mesh lat nguoc)
+    c.vm_ben = {}
+    for k, fn in (('vmTorch', g.vm_torch), ('vmLens', g.vm_torch_lens), ('vmGun', g.vm_gun),
+                  ('vmFlash', g.vm_muzzle), ('vmBang', g.vm_bang_dan), ('vmSg', g.dn_vm_shotgun),
+                  ('vmSgChop', g.dn_vm_sg_chop)):
+        for sd in (1, -1):
+            nd = g.Node(fn(sd))
+            nd._vm = True
+            nd.visible = False
+            c.vm_ben['%s%s' % (k, 'R' if sd == 1 else 'L')] = nd
+    # mau cho manh vo, giot mau (nhan ban luc chay)
+    c.mau_manh = [g.Node(m) for m in c.manh_mesh]
+    c.mau_cua = [g.Node(m) for m in c.manh_cua]
+    c.mau_giot = g.Node(c.giot_mesh)
+    for nd in c.mau_manh + c.mau_cua + [c.mau_giot]:
+        nd.visible = False
+        nd.zone = 'den'
+    gm, xa = gom_canh(c, bo=('R', 'sfx', 'nav', 'vms', 'manh_mesh', 'manh_cua', 'giot_mesh'))
+    W = c.W
+    du = dict(W={k: gm.js(x) for k, x in vars(W).items() if k not in ('nodes', 'always', 'N', 'rng')},
+              lord={k: gm.js(x) for k, x in vars(c.lord).items() if k not in ('nav',)},
+              xa=[gm.ten_n[id(nd)] for nd in W.always],
+              vms=[gm.ten_n[id(nd)] for nd in c.vms])
+    gm.xuat('c3', du)
+    xuat_bang_am('c3', c.sfx)
+
+
+class _AmCam:
+    """sfx gia cho KiUc luc xuat (khong phat gi)."""
+    def play(self, *a, **k):
+        pass
+
+    def ki_uc(self, *a, **k):
+        pass
+
+
+def _ng_js(p):
+    return dict(kieu=p.kieu, c=so(p.c), pos=so(p.pos), yaw=so(p.yaw), co_vay=bool(p.co_vay),
+                buoc=so(p.buoc), ngoi=so(p.ngoi), quy=so(p.quy), than_x=so(p.than_x),
+                than_z=so(p.than_z), dau_x=so(p.dau_x), dau_y=so(p.dau_y), dau_z=so(p.dau_z),
+                nga=so(p.nga), y=so(p.y), vung_tay=bool(p.vung_tay),
+                tay={k: so(v) for k, v in p.tay.items()})
+
+
+def xuat_ku():
+    """Ki uc cua con quai (KiUc): moi canh mot khu ku<i>.bin/json."""
+    import random as _r
+    PHAN = ('than', 'dau', 'tayL', 'tayR', 'duiL', 'duiR', 'cangL', 'cangR')
+    for i in range(len(g.KU_CANH)):
+        _r.seed(1234)
+        ku = g.KiUc.__new__(g.KiUc)
+        g.KiUc.__init__(ku, _AmCam())
+        if i:
+            ku.sang_canh_moi(i)
+        gm = Gom()
+        ds = []
+        for k, p in enumerate(ku.nguoi):
+            for ph in PHAN:
+                gm.them_n(p.n[ph], 'ng.%d.%s' % (k, ph))
+            ds.append(_ng_js(p))
+        ten_ng = {id(p): k for k, p in enumerate(ku.nguoi)}
+        for k in ('qua', 'sach', 'cua', 'chia', 'tim', 'gan'):
+            if hasattr(ku, k):
+                gm.di(getattr(ku, k), k)
+        for j, nd in enumerate(ku.nodes):
+            gm.them_n(nd, 'w.%d' % j)
+        vai = {}
+        for k in ('nam', 'nu', 'cha', 'gac'):
+            if hasattr(ku, k) and id(getattr(ku, k)) in ten_ng:
+                vai[k] = ten_ng[id(getattr(ku, k))]
+        for k in ('khach', 'ac'):
+            if hasattr(ku, k):
+                vai[k] = [ten_ng[id(p)] for p in getattr(ku, k)]
+        du = dict(nguoi=ds, vai=vai, amb=so(ku.amb), fog=so(ku.fog),
+                  sang=[den(L) for L in ku.sang], eye=so(ku.eye), yaw=so(ku.yaw), pitch=so(ku.pitch))
+        if g.KU_CANH[i][0] == 'nghi_le':
+            # canh danh nhau: gay, tay moc, giot mau, ten ac them vao sau
+            gay = g.Node(g.ku_build_gay_vm())
+            gay._vm = True
+            gay.visible = False
+            gm.them_n(gay, 'gay_vm')
+            tm = g.Node(g.ku_build_tay_moc())
+            tm.visible = False
+            gm.them_n(tm, 'tay_moc')
+            gm_ = g.Mesh()
+            gm_.box((0, 0, 0), (.05, .05, .05), (150, 8, 12), em=.6)
+            gt = g.Node(gm_)
+            gt.visible = False
+            gm.them_n(gt, 'giot')
+            them = []
+            for seed in list(range(76, 84)) + list(range(86, 89)):
+                p = g.KuNguoi('ac', seed, 1.0, (0, -50, 0), 0.0)
+                p.visible = False
+                p.sync()
+                for ph in PHAN:
+                    gm.them_n(p.n[ph], 'du.%d.%s' % (seed, ph))
+                them.append(dict(seed=seed, **_ng_js(p)))
+            du['du'] = them
+        gm.xuat('ku%d' % i, du)
+
+
+def xuat_hang():
+    """Moi hang so viet hoa cua ban Python (DN_*, KU_*, C4_* ...) ra hang.json."""
+    gm = Gom()
+    out = {}
+    for k, v in vars(g).items():
+        if not k.isupper() or k.startswith('_') or callable(v):
+            continue
+        if isinstance(v, (g.Node, g.Light)) or type(v).__name__ in ('module',):
+            continue
+        try:
+            x = gm.js(v)
+            json.dumps(x)
+        except Exception:
+            continue
+        if x is None and v is not None:
+            continue
+        out[k] = x
+    ghi_json('hang.json', out)
+    print('hang', len(out))
+
+
 def xuat_icon():
     import pygame
     pygame.init()

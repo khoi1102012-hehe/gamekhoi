@@ -76,6 +76,35 @@ var giu_ban := false
 var _last_w := -1.0
 
 
+# lop lam mo man hinh: dat mo_v > 0 (va mo_kieu "choang" / "bop") moi khung
+var mo_rect: ColorRect
+var mo_v := 0.0
+var mo_kieu := "choang"
+
+
+func ap_mo() -> void:
+	var v := clampf(mo_v, 0, 1)
+	mo_rect.visible = v > 0.01
+	if not mo_rect.visible:
+		return
+	var m: ShaderMaterial = mo_rect.material
+	var Hh := get_viewport().get_visible_rect().size.y
+	var sc := Hh / 720.0
+	if mo_kieu == "bop":
+		m.set_shader_parameter("buoc", (2.0 + 26.0 * v) * .35 * sc)
+		m.set_shader_parameter("a", minf(1.0, .25 + v))
+		m.set_shader_parameter("bong", 0.0)
+		m.set_shader_parameter("toi", 0.0)
+	else:
+		var W := get_viewport().get_visible_rect().size.x
+		m.set_shader_parameter("buoc", (6.0 + 10.0 * v) * .45 * sc)
+		m.set_shader_parameter("a", minf(1.0, .35 + .75 * v))
+		var lech := W * .03 * v * (.6 + .4 * sin(total * 1.7))
+		m.set_shader_parameter("lech", Vector2(lech, lech * .3 * sin(total * 1.1)))
+		m.set_shader_parameter("bong", 110.0 / 255.0 * v)
+		m.set_shader_parameter("toi", v * (.08 + .14 * maxf(0.0, sin(total * 2.3))))
+
+
 func _ready() -> void:
 	dien_thoai = OS.has_feature("mobile") or OS.get_environment("SN18_DT") != ""
 	H = JSON.parse_string(FileAccess.get_file_as_string("res://du_lieu/chung.json"))
@@ -97,6 +126,14 @@ func _ready() -> void:
 	hud.game = self
 	var lop := CanvasLayer.new()
 	add_child(lop)
+	mo_rect = ColorRect.new()
+	mo_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vm := ShaderMaterial.new()
+	vm.shader = load("res://mo_man.gdshader")
+	mo_rect.material = vm
+	mo_rect.visible = false
+	lop.add_child(mo_rect)
+	mo_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	lop.add_child(hud)
 	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bat_dau()
@@ -304,6 +341,7 @@ func _process(dt: float) -> void:
 	for e in events:
 		am.play(e[0], e[1])
 	frame()
+	ap_mo()
 
 
 func _unhandled_input(e: InputEvent) -> void:

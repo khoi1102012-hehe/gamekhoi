@@ -15,7 +15,9 @@ uniform vec3 fogc = vec3(15.0, 17.0, 25.0);
 uniform float grain = 2.2;
 uniform float hat = 0.0;
 uniform float em_dat = -1.0;
-uniform bool em_chi_sang = false;  // true: chi doi cho von da tu sang (lamp.E = where(E>0, ...))  // >= 0: ca vat tu sang bang muc nay (thay cho do tu sang rieng)
+uniform bool em_chi_sang = false;
+uniform float cat_y = 1e9;       // cao hon muc nay thi giau di (con quai tan tu dau xuong chan)
+uniform vec3 nhan_mau = vec3(1.0); // nhan mau ca vat (xac thoi dan, do mau...)  // true: chi doi cho von da tu sang (lamp.E = where(E>0, ...))  // >= 0: ca vat tu sang bang muc nay (thay cho do tu sang rieng)
 
 varying vec3 wp;
 
@@ -28,6 +30,9 @@ vec3 ra_tuyen_tinh(vec3 c) {
 }
 
 void fragment() {
+	if (wp.y > cat_y) {
+		discard;
+	}
 	vec3 n = normalize(cross(dFdx(wp), dFdy(wp)));
 	vec3 shade = amb;
 	for (int i = 0; i < nl; i++) {
@@ -44,7 +49,7 @@ void fragment() {
 		}
 		shade += lc[i].rgb * (ndl * att);
 	}
-	vec3 C = COLOR.rgb * 255.0;
+	vec3 C = COLOR.rgb * 255.0 * nhan_mau;
 	float em = em_dat >= 0.0 ? ((em_chi_sang && UV.x <= 0.0) ? 0.0 : em_dat) : UV.x;
 	vec3 col = max(C * shade, C * em);
 	float dc = distance(wp, mat);
