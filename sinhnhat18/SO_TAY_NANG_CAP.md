@@ -522,3 +522,4 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
   - Thanh đồ: ô có đồ có viền sáng lên xuống nhẹ. Chạm vào ô thì cầm lên tay phải, ô đó viền **đỏ**.
   - Chạm lại vào ô đèn đang cầm: bật / tắt (gần hết pin mà còn pin dự phòng thì thay pin). Chạm lại vào ô súng đang cầm: nạp đạn.
   - Ô **xanh** có hai mũi tên xoay vòng (`ve_mui_xoay`) nằm cuối thanh đồ: đổi đồ giữa hai tay (phím C).
+  - Thanh đồ tự **tụt xuống** sau `THANH_DO_AN` = 4 giây không chạm. Thay vào đó là mũi tên đôi nhấp nháy ở giữa đáy màn hình. **Vuốt lên** hoặc **chạm** vào mũi tên thì thanh hiện lại. Nhặt được đồ mới hay đổi tay thì thanh cũng tự hiện lên.

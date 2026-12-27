@@ -23334,6 +23334,34 @@ class UI:
             tot += gap * 3 + bw                     # them o xanh doi tay
         x0 = W // 2 - tot // 2
         yy = int(H * .905)
+        if DIEN_THOAI:                              # dien thoai: 4 s khong dung thi tut xuong
+            bay = pygame.time.get_ticks() / 1000.0
+            td = getattr(self, 'td', None)
+            if td is None:
+                td = self.td = dict(t=bay, k=0.0, last=bay, dau=None)
+            dau = (tuple(st['have'] for st in slots), hand['L'], hand['R'])
+            if dau != td['dau']:                    # vua nhat / doi do: hien len lai
+                td['dau'] = dau
+                td['t'] = bay
+            dtt = min(.1, bay - td['last'])
+            td['last'] = bay
+            muc = 0.0 if bay - td['t'] < THANH_DO_AN else 1.0
+            td['k'] += max(-dtt * 4.0, min(dtt * 4.0, muc - td['k']))
+            yy += int(td['k'] * (H - yy + 6))
+            if td['k'] > .5:                        # da tut: mui ten nhap nhay de vuot / cham
+                a = int(110 + 120 * (.5 + .5 * math.sin(bay * 4.0)))
+                lop = pygame.Surface((int(H * .12), int(H * .07)), pygame.SRCALPHA)
+                lw, lh = lop.get_size()
+                for j in range(2):
+                    y0 = int(lh * (.62 - j * .38))
+                    pygame.draw.lines(lop, (240, 236, 226, a), False,
+                                      [(lw * .2, y0 + lh * .22), (lw * .5, y0), (lw * .8, y0 + lh * .22)], 4)
+                s.blit(lop, (W // 2 - lw // 2, H - lh - int(H * .012)))
+            if td['k'] > .3:
+                self.o_thanh_do = None
+                self.thanh_do_tt = None
+                if td['k'] >= 1.0:
+                    return
         self.o_thanh_do = (x0, yy, bw, gap, n)     # cho nut cam ung biet o nao
         self.thanh_do_tt = dict(ids=[st['id'] for st in slots], R=hand['R'],
                                 doi=pygame.Rect(x0 + n * (bw + gap) + gap * 2, yy, bw, bw)
@@ -23747,6 +23775,7 @@ CU_NUT = [
 CU_NUT_ZOOM = [('thoat', .90, .12, .060, "Thoát", None)]   # luc cam o khoa / ket
 CU_GAT = (.15, .70, .115)          # can gat: tam mac dinh + ban kinh
 CU_NHIN = 1.25                     # vuot 1 diem = bao nhieu "diem chuot"
+THANH_DO_AN = 4.0                  # thanh do tu tut xuong sau bay nhieu giay khong dung
 
 
 class CamUng:
@@ -23799,6 +23828,11 @@ class CamUng:
                 elif ten == 'thoat':
                     self.thoat = True
                 return True
+            td = getattr(ui, 'td', None)
+            if td is not None and td['k'] > .3 and not zoom and not go_chu \
+                    and y > H * .84 and abs(x - W / 2) < W * .22:
+                self.ngon[fid] = dict(vai='mo', y0=y)        # cho mui ten: vuot len / cham = mo
+                return True
             o = getattr(ui, 'o_thanh_do', None)            # cham vao o trong thanh do
             if o and not zoom:
                 x0, yy, bw, gap, n = o
@@ -23823,6 +23857,8 @@ class CamUng:
                     pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=phim,
                                                          mod=0, unicode="", scancode=0))
                     self.ngon[fid] = dict(vai='o')
+                    if td is not None:
+                        td['t'] = pygame.time.get_ticks() / 1000.0   # dang dung: chua tut
                     return True
             if zoom or go_chu:                              # cham thang vao o khoa / ket
                 self.ngon[fid] = dict(vai='cham')
@@ -23858,6 +23894,9 @@ class CamUng:
                 n['x'], n['y'] = x, y
             elif n['vai'] == 'cham':
                 self.cham = (x, y)
+            elif n['vai'] == 'mo' and n['y0'] - y > H * .04:   # vuot len: mo thanh do
+                self.mo_thanh(ui)
+                n['vai'] = 'o'
             return True
         # FINGERUP
         del self.ngon[fid]
@@ -23870,9 +23909,16 @@ class CamUng:
             self.dung_giu = any(v['vai'] == 'dung' for v in self.ngon.values())
         elif n['vai'] == 'cham':
             self.giu_cham = False
+        elif n['vai'] == 'mo':                             # cham vao mui ten: mo
+            self.mo_thanh(ui)
         elif n['vai'] == 'nhin' and n['di'] < 14 and pygame.time.get_ticks() - n['t'] < 280:
             self.go_nhe = True           # go nhe mot cai = bam chuot (lat trang, qua thoai), khong ban
         return True
+
+    def mo_thanh(self, ui):
+        td = getattr(ui, 'td', None)
+        if td is not None:
+            td['t'] = pygame.time.get_ticks() / 1000.0
 
     def di(self):
         """(mx, mz, chay): can gat -> 8 huong; day sat mep tren = chay."""
