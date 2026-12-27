@@ -530,3 +530,14 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
 - Thêm `_Gles` + `_KhungGles`: gọi thẳng `libEGL.so` / `libGLESv2.so` của điện thoại bằng `ctypes`. Game tạo một context riêng (pbuffer 1x1), tô vào khung ẩn có bộ đệm độ sâu, rồi đọc ảnh về. Vẽ xong thì trả context lại cho SDL. Ánh sáng vẫn tính bằng numpy như cũ.
 - Chỉ bật trên Android (hoặc khi đặt `SN18_GLES=1` để thử). Nếu lỗi thì tự quay về cách vẽ cũ.
 - Thử ở máy dựng (EGL_PLATFORM=surfaceless, card giả llvmpipe): 22 → 145 FPS ở 352x198, ảnh gần như y hệt cách cũ.
+
+## §52. Bản thử Godot (cửa 1) — thư mục `sinhnhat18_godot/`
+
+- Lý do: bản Python trên điện thoại chỉ được 1–10 FPS, vá mãi không đủ. Khôi đồng ý làm thử cửa 1 bằng Godot 4.4 (công cụ làm game miễn phí).
+- `cong_cu/xuat_nha.py` chạy hàm `build_house()` + `build_viewmodel()` của bản Python rồi xuất ra `du_lieu/nha.bin` (tam giác) + `nha.json` (tường, sàn, cửa, tủ, đồ, đèn). Nhờ vậy căn nhà y hệt bản cũ. Sửa nhà bên Python xong thì chạy lại công cụ này.
+- `the_gioi.gdshader`: công thức ánh sáng y như `Renderer.render` của Python (ánh sáng mặt phẳng, đèn điểm, đèn pin hình nón, sương, viền tối, hạt) nhưng tính trên card đồ hoạ, từng điểm ảnh.
+- `chinh.gd`: dựng nhà, đi lại / va chạm / nhảy / trần nhà chép từ `move()`, `ground_at()`, `blocked()`, `tran_at()`; tương tác (cửa, tủ, nhặt pin) chép từ `interact()`; đèn pin, tay cầm đèn.
+- `hud.gd`: chữ, thanh đồ (viền đỏ, nhấp nháy, ô xanh đổi tay, tự tụt sau 4 giây + mũi tên), cần gạt, vuốt nhìn, nút Bắn / Dùng / Nhảy / Ngồi / II.
+- Chưa có: con quái, ổ khoá số, két sắt, cổng, cảnh mở đầu, âm thanh, lưu game.
+- Dựng `.apk`: `.github/workflows/build-sinhnhat18-godot.yml` (tải Godot + mẫu xuất, ký bằng khoá riêng có cache). Nhánh main đăng lên Release `sinhnhat18-godot`. Điện thoại ảo phải dùng `-gpu angle_indirect` (card giả mặc định không chạy được Godot).
+- Thử ở máy dựng: `SN18_DT=1 SN18_THU=/duong/dan xvfb-run godot --rendering-driver opengl3 res://chinh.tscn` (tự đi, mở cửa, mở tủ, nhặt pin, chụp ảnh).
