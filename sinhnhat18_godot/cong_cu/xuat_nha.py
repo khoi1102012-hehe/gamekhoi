@@ -389,6 +389,31 @@ def xuat_c4():
     xuat_bang_am('c4', c.sfx)
 
 
+def xuat_c5():
+    """Cua 5: hu khong + con mat + hoi tuong + nguc + bay len cong (Chapter5 + C5World)."""
+    import pygame
+    pygame.mixer.quit()
+    pygame.mixer.init(22050, -16, 1, 512)
+    c = g.Chapter5(g.RW, g.RH, inv=dict(torch=True, batt=1))
+    c.mat_cuoi = g.Node(g.c5_build_mat(1.0))
+    c.mat_cuoi.visible = False
+    c.mat_cuoi.zone = 'hu'
+    gm, xa = gom_canh(c, bo=('R', 'sfx', 'mat_V0', 'mat_V1', 'bua_C0', 'vong_E', 'ng'))
+    W = c.W
+    M, Fv, Rv, yw, tam = g.c5_khung_me()
+    du = dict(W={k: gm.js(x) for k, x in vars(W).items() if k not in ('nodes', 'always', 'N', 'rng')},
+              lamp_zone=[getattr(t[0], 'zone', '') for t in W.lamps],
+              bua=[gm.ten_n[id(nd)] for nd in c.bua],
+              bua_duong=[[so(d[0]), so(d[1]), so(d[2]), bool(d[3]),
+                          gm.ten_n[id(d[4])] if d[4] is not None else None] for d in c.bua_duong],
+              bua_tam=so(c.bua_tam), bua_dai=so(c.bua_dai),
+              khung_me=dict(M=so(M), Fv=so(Fv), Rv=so(Rv), yaw=so(yw), tam=so(tam)),
+              bua_c0=so(np.mean(np.concatenate([nd.C for nd in c.bua]), axis=0)),
+              vong_em=float(c.vong_E.max()))
+    gm.xuat('c5', du)
+    xuat_bang_am('c5', c.sfx)
+
+
 class _AmCam:
     """sfx gia cho KiUc luc xuat (khong phat gi)."""
     def play(self, *a, **k):

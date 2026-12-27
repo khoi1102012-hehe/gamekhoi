@@ -133,7 +133,7 @@ func _ready() -> void:
 	mo_rect.material = vm
 	mo_rect.visible = false
 	lop.add_child(mo_rect)
-	mo_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mo_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	lop.add_child(hud)
 	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bat_dau()

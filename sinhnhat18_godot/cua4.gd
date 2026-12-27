@@ -1111,6 +1111,7 @@ func update(dt: float) -> void:
 	fade = maxf(0.0, fade - dt * 1.2)
 	white = maxf(0.0, white - dt * .55)
 	var khoa := dlg != null or phase in ["NUOT", "PHEP"]
+	locked = dlg != null or phase == "NUOT"      # dien thoai: hien nut khi duoc di / bam
 	if not khoa:
 		look(inp["look"])
 	nhip_nhai()

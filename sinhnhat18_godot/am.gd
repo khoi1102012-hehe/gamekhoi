@@ -104,6 +104,17 @@ func vong(ten: String, vol: float) -> void:
 		p.queue_free()
 
 
+# tat dan mot tieng dang vang (sfx.s[ten].fadeout ben Python)
+func tat(ten: String, giay: float = .5) -> void:
+	if not bang.has(ten):
+		return
+	for p in kenh:
+		if p.playing and p.stream in bang[ten]:
+			var tw := create_tween()
+			tw.tween_property(p, "volume_db", -60.0, giay)
+			tw.tween_callback(p.stop)
+
+
 func dung_het() -> void:
 	for p in kenh:
 		p.stop()

@@ -423,6 +423,8 @@ func _ve_theo_muc(W: float, Hh: float, items: Array) -> void:
 				_ve_thanh_do(W, Hh)
 			"white":
 				draw_rect(Rect2(0, 0, W, Hh), Color8(255, 244, 214, int(255 * minf(1.0, v))))
+			"phu":
+				draw_rect(Rect2(0, 0, W, Hh), Color8(v[0], v[1], v[2], int(255 * clampf(v[3], 0.0, 1.0))))
 			"msg":
 				_chu(v, Vector2(W / 2 + randf_range(-2, 2), Hh * .44 + randf_range(-1, 1)), sz_msg,
 						Color8(172, 20, 24), true, f_dam)

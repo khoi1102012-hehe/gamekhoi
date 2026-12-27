@@ -1913,7 +1913,7 @@ func update(dt: float) -> void:
 		door_y = maxf(-8.6, door_y - dt * 1.8)
 		N["cua_ra"].pos.y = door_y
 		L["exit_light"]["it"] = minf(2.6, L["exit_light"]["it"] + dt * .9)
-	var locked: bool = dlg != null or phase in ["INTRO", "END"] or (phase == "CAU" and t < 1.0)
+	locked = dlg != null or phase in ["INTRO", "END"] or (phase == "CAU" and t < 1.0)
 	if not locked:
 		look(inp["look"])
 	nhip_nhai()
