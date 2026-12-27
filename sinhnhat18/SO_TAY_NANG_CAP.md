@@ -479,3 +479,11 @@ Khôi chưa ưng con mắt cũ (một nhãn cầu tròn), muốn 2 mắt dạng 
   - bước mau hơn ×1.35 và theo nhịp riêng (trước bị ép cùng nhịp chàng trai, nên chân như trượt trên đất);
   - tay dang ra thêm .13 để bàn tay không chìm vào váy;
   - đùi bắt đầu thấp hơn và thon hơn (`nk_dui(..., tren=-.07, r=.068)`), đầu đùi không còn lòi ra ở hai bên hông.
+
+## 49. Dễ hơn: ô ghi chữ ở đền + hướng dẫn ở két sắt
+Khôi thấy nhiều người không biết phải bấm chuột vào ô ghi chữ ở đền, cũng không biết dùng két sắt.
+- **Đền (cửa 3):** đọc xong nhật ký là gõ được ngay (`go_focus` luôn bật), không cần bấm chuột vào ô. Trên ô có dòng chữ nhỏ, mờ `DN_GO_GOI_Y` = "Hãy ghi chữ ở trang cuối".
+- **Két sắt (cửa 1):** dưới mặt két có dòng chữ nhỏ, mờ (`KET_GOI_Y`), đổi theo bước:
+  1. Chưa cắm chìa: "Cắm chìa khoá vào mới mở được két sắt (bấm vào ổ khoá)".
+  2. Cắm chìa xong, dòng trên mất và thay bằng: "Xoay núm bằng A / D hoặc bấm vào hai bên núm — đúng số thì bấm nút ở giữa".
+  - Nút giữa núm xoay có chữ mờ "Bấm" (chỉ hiện sau khi đã cắm chìa).

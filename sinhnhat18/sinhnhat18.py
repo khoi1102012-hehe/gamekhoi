@@ -10519,6 +10519,7 @@ DN_CUA_VO_LAU = 6.0                     # cua phong thuong bi dap bao lau thi vo
 DN_NHAT_KI = (-3.2, -41.3)              # cuon nhat ki nam o duong sau cai ghe
 DN_GO_SPD = 0.36                        # luc hien hinh thai kinh di, no tien that cham
 DN_GO_XA = 6.6
+DN_GO_GOI_Y = "Hãy ghi chữ ở trang cuối"
 DN_GO_O = (.5, .815, .40, .085)         # o go chu, dung cho thoai hay hien (ti le man hinh)
 DN_GO_MA = 'f491f8386b4a8e468714300417cd15d3f1a7decbfb62ec4dc074d275832ba5b0'
 DN_NK_TRANG = [
@@ -14857,7 +14858,7 @@ class Chapter3:
             self.go_chu = True
             self.zoom = 'go'
             self.go_txt = ""
-            self.go_focus = False
+            self.go_focus = True          # go duoc ngay, khong can bam chuot vao o
             L.state = 'san'
         L.sync()
 
@@ -14879,10 +14880,7 @@ class Chapter3:
         self.ngoanh(self.dau_quai(), dt, 2.0)
         self.go_sai = max(0.0, self.go_sai - dt)
         self.go_nhay = max(0.0, self.go_nhay - dt)
-        mx, my = inp.get('mpos', (0.5, 0.5))
-        cx, cy, w, h = DN_GO_O
-        if inp['click']:
-            self.go_focus = abs(mx - cx) < w / 2 and abs(my - cy) < h / 2
+        self.go_focus = True              # o luon san sang go
         txt = inp.get('text', "")
         if txt or inp.get('bksp') or inp.get('enter'):
             if not self.go_focus:
@@ -16310,6 +16308,9 @@ class Chapter3:
         if self.go_focus:
             text_out(screen, ui.f_small, "Enter", (130, 124, 118),
                      R.right + int(36 * H / 720), R.centery - ui.f_small.get_height() // 2)
+        goi = ui.f_small.render(DN_GO_GOI_Y, True, (214, 204, 190))   # dong nho mo tren o
+        goi.set_alpha(140)
+        screen.blit(goi, (R.centerx - goi.get_width() // 2, R.y - goi.get_height() - int(8 * H / 720)))
 
     def ve_mau_2d(self, screen):
         """Mau vang len man hinh luc dau no no tung."""
@@ -22532,6 +22533,9 @@ MON_WAKE = 30.0
 # o tam (W/2, 0.47H). UI ve theo day, chuot bam cung tinh theo day.
 ZK = dict(bw=.40, bh=.32, ww=.085, wh=.17, gap=.022, r_cang=.12)
 ZT = dict(sz=.66, dx=-.0528, R=.17, kx=.198, kr=.05)
+# dong chu nho mo duoi mat ket: chua cam chia / cam roi
+KET_GOI_Y = ("Cắm chìa khoá vào mới mở được két sắt  (bấm vào ổ khoá)",
+             "Xoay núm bằng A / D hoặc bấm vào hai bên núm — đúng số thì bấm nút ở giữa")
 
 
 def zk_banh(i, n):
@@ -23208,6 +23212,10 @@ class UI:
                 pygame.draw.circle(s, (150, 152, 160), (dx, dy), R)
                 pygame.draw.circle(s, (100, 102, 110), (dx, dy), int(R * .45))     # nut chot
                 pygame.draw.circle(s, (138, 140, 150), (dx, dy - 2), int(R * .40))
+                if not chua_cam:                          # chu mo tren nut giua
+                    im = self.f_small.render("Bấm", True, (60, 60, 68))
+                    im.set_alpha(170)
+                    s.blit(im, (dx - im.get_width() // 2, dy - 2 - im.get_height() // 2))
                 for so in range(10):
                     a = z['goc'] + so * 2 * math.pi / 10 - math.pi / 2
                     tx, ty = dx + math.cos(a) * R * .74, dy + math.sin(a) * R * .74
@@ -23252,6 +23260,11 @@ class UI:
                                                    int(U * .035), int(U * .20)), border_radius=6)
             if z['bao'] and z['rung'] > 0:
                 text_out(s, self.f_sub, z['bao'], (230, 200, 150), W // 2, int(H * .10))
+            if mo <= 0:                                   # dong huong dan nho, mo
+                goi = KET_GOI_Y[0] if chua_cam else KET_GOI_Y[1]
+                im = self.f_small.render(goi, True, (206, 198, 186))
+                im.set_alpha(int(150 * vao))
+                s.blit(im, (W // 2 - im.get_width() // 2, cy + sz // 2 + int(U * .05)))
 
     def ve_thanh_do(self, s, slots, hand):
         """Thanh do gon kieu Minecraft: chi co o so + icon. O dang cam tay
