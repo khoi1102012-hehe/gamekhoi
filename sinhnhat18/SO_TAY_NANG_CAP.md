@@ -479,3 +479,25 @@ Khôi chưa ưng con mắt cũ (một nhãn cầu tròn), muốn 2 mắt dạng 
   - bước mau hơn ×1.35 và theo nhịp riêng (trước bị ép cùng nhịp chàng trai, nên chân như trượt trên đất);
   - tay dang ra thêm .13 để bàn tay không chìm vào váy;
   - đùi bắt đầu thấp hơn và thon hơn (`nk_dui(..., tren=-.07, r=.068)`), đầu đùi không còn lòi ra ở hai bên hông.
+
+## 48. Cửa 5: sắp xếp lại lời thoại và đoạn cuối
+Khôi thấy hội thoại hơi ảo và đoạn cuối có lỗi. Đã sửa theo đề xuất, Khôi bảo "cứ làm full".
+
+Khôi đính chính trước khi sửa:
+- "Ủa… đây không phải là mơ sao?" là cố ý, để người chơi biết mình còn có thể trở lại.
+- Ở cửa 5 **chưa được bay**. Phần sau mới được ban cánh rồi bay lên.
+- Thằng mù (cửa 1) và mụ bạch tuộc (cửa 3) là cặp đôi trong ký ức.
+
+Các thay đổi:
+- **Gặp:** bỏ câu "đội trưởng, đội phó". Câu "đây không phải mơ sao?" vẫn đi ngay sau câu hỏi về nhân gian, Chúa Quỷ trả lời "Mơ ư? Từ đêm sinh nhật đó…". Sau đó mới đến "Dell." và "Đừng vội. Ngươi không tò mò…".
+- **Cúi đầu:** thay "Con xin lỗi… xin lỗi." bằng "Không… không thể nào…" và "Mẹ…" (`C5_CUI_NOI`).
+- **Kể nhiệm vụ giết Pha Sa trước** rồi mới bắt chọn (`C5_LOI_BIET`). Chọn "Được" xong chỉ còn "Vậy thì được thôi.", "Nếu sau này…" và câu chửi, rồi bị bóp cổ.
+- **Sau bóp cổ:** phase mới `NGANG`, ngẩng lên nhìn lại hai con mắt trong 1.8 giây (trước đây camera cứ nhìn xuống đất, mắt bị cắt ở mép trên). Rồi đến `C5_LOI_CONG`:
+  - hỏi về các thử thách;
+  - Chúa Quỷ: "Thằng mù trong căn nhà. Mụ bạch tuộc trong ngôi đền. Chúng chính là đôi tình nhân trong ký ức…";
+  - "Vậy giờ tao về bằng cách nào?";
+  - "Chờ một chút đã. Cánh cổng đó chưa mở."
+- **Bỏ đoạn bay qua 8 tầng.** Giờ đất rung, người chơi ngửa mặt lên rồi đổi cảnh. Cánh cổng **lơ lửng một mình giữa trời tối** (giấu các tầng và sàn đá `san_cong`), nhìn từ phía trước và thấp hơn (`C5_NHIN_CAO`, `C5_NHIN_XA`, sương mỏng `C5_FOG_NHIN`). Cổng từ từ mở, "Nó mở rồi đó.", rồi hết.
+- **Sửa hai lỗi cũ "đồng hồ chạy gấp đôi"** (update tăng `ct` rồi `chay_seq` lại tăng thêm lần nữa):
+  - cúi đầu trước chỉ kéo dài 3.7 giây thay vì 7.4, nên hai câu chồng lên nhau;
+  - cổng cũng mở nhanh gấp đôi.
