@@ -346,6 +346,49 @@ def xuat_c3():
     xuat_bang_am('c3', c.sfx)
 
 
+def xuat_c4():
+    """Cua 4: duong do + dong co + Vat Te (Chapter4 + C4World + C4Ghep)."""
+    import pygame
+    pygame.mixer.quit()
+    pygame.mixer.init(22050, -16, 1, 512)
+    c = g.Chapter4(g.RW, g.RH, inv=dict(torch=True, batt=1))
+    for nd in c.vms:
+        nd._vm = True
+    # tay cam sung: hai ben, hai loai
+    c.vm_ben = {}
+    for k, fn in (('luc', g.c4_vm_luc_bac), ('sgp', g.c4_vm_sg_phep), ('flash', g.vm_muzzle),
+                  ('chop', g.dn_vm_sg_chop)):
+        for sd in (1, -1):
+            nd = g.Node(fn(sd))
+            nd._vm = True
+            nd.visible = False
+            c.vm_ben['%s%s' % (k, 'R' if sd == 1 else 'L')] = nd
+    c.vm_dua = {}
+    for k in ('luc', 'sg'):
+        nd = g.Node(g.c4_vm_dua(k))
+        nd._vm = True
+        nd.visible = False
+        c.vm_dua[k] = nd
+    # sung sau khi no (vo, chay xem)
+    c.sung_vo = {'luc': g.Node(g.c4_mesh_sung_luc(True)), 'sg': g.Node(g.c4_mesh_shotgun(True))}
+    for nd in c.sung_vo.values():
+        nd.visible = False
+        nd.zone = 'duong'
+    gm, xa = gom_canh(c, bo=('R', 'sfx', 'vms', 'vmGun', 'vmFlash', 'vmDua'))
+    for k in ('vmHand', 'vmBang'):
+        gm.them_n(getattr(c, k), k)
+    W = c.W
+    em = {}
+    for k in ('man_sau', 'man_cong', 'sang_moi', 'vong_phep'):
+        E = W.N[k].E
+        em[k] = float(E.max()) if len(E) else 0.0
+    du = dict(W={k: gm.js(x) for k, x in vars(W).items() if k not in ('nodes', 'always', 'N', 'rng')},
+              pet=[gm.ten_n[id(nd)] for nd in c.pet.nodes],
+              em=em)
+    gm.xuat('c4', du)
+    xuat_bang_am('c4', c.sfx)
+
+
 class _AmCam:
     """sfx gia cho KiUc luc xuat (khong phat gi)."""
     def play(self, *a, **k):
