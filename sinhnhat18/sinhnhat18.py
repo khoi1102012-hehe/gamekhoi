@@ -24139,6 +24139,9 @@ def run(scene, screen, ui, audio, clock, chapter=False):
                      int(W * .94), int(H * .035))
         if cu is not None:
             cu.ve(screen, ui, bool(getattr(scene, 'zoom', None)), dang_go)
+            if now - getattr(cu, 'log_t', 0.0) > 5.0:     # ghi FPS vao log Android de do suc may
+                cu.log_t = now
+                print("[fps] %.1f  net %s" % (clock.get_fps(), DO_NET[net_now][0]))
         pygame.display.flip()
     return 'xong'
 

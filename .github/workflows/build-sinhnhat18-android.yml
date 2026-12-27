@@ -90,11 +90,13 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
+          profile: pixel_6
           script: |
             adb install -r $(ls *.apk | head -1)
             adb shell am start -n site.khoidoan.sinhnhat18/org.kivy.android.PythonActivity
-            sleep 45 ; adb exec-out screencap -p > s1.png ; echo "ANH1 $(base64 -w0 s1.png)"
-            adb shell wm size
-            adb shell input tap 1200 560 ; sleep 25 ; adb exec-out screencap -p > s2.png ; echo "ANH2 $(base64 -w0 s2.png)"
-            adb shell input tap 1200 470 ; sleep 60 ; adb exec-out screencap -p > s3.png ; echo "ANH3 $(base64 -w0 s3.png)"
-            adb logcat -d | grep -i "python\|sdl\|fatal\|traceback" | tail -150
+            sleep 40 ; adb shell wm size ; adb exec-out screencap -p > s1.png ; echo "ANH1 $(base64 -w0 s1.png)"
+            adb shell input tap 1200 534 ; sleep 15 ; adb exec-out screencap -p > s2.png ; echo "ANH2 $(base64 -w0 s2.png)"
+            adb shell input tap 1200 534 ; sleep 50 ; adb exec-out screencap -p > s3.png ; echo "ANH3 $(base64 -w0 s3.png)"
+            adb shell input swipe 528 756 528 600 4000 ; adb exec-out screencap -p > s4.png ; echo "ANH4 $(base64 -w0 s4.png)"
+            sleep 20 ; adb exec-out screencap -p > s5.png ; echo "ANH5 $(base64 -w0 s5.png)"
+            adb logcat -d | grep -i "python\|fatal\|traceback" | grep -v "avc:" | tail -120
