@@ -461,8 +461,9 @@ Khôi chưa ưng con mắt cũ (một nhãn cầu tròn), muốn 2 mắt dạng 
 
 ## 46. Số phiên bản trên trang web
 - Trang `sinhnhat18.html`, dưới nút tải, có dòng "Bản <b id="phien-ban">x.xx</b>".
-- **Luật của Khôi:** mỗi lần đăng lên `main`, tăng thêm 0.01 (0.85 → 0.86 → 0.87…). Sửa số đó ngay trong lần đẩy lên `main`.
-- Hiện tại: **0.86** (bản có mắt tam giác kiểu 4, mắt cười, vẽ bằng card đồ họa).
+- **Luật của Khôi:** mỗi lần đăng lên `main`, tăng thêm 0.01. Sửa số đó ngay trong lần đẩy lên `main`.
+- Khôi đính chính: số đúng là **1.8x**, không phải 0.8x (lúc đầu gõ nhầm 1 thành 0). Bản 0.86 trước đó thật ra là 1.86.
+- Hiện tại: **1.87** (sửa lỗi cửa 5/1/3, mặt không trắng, dáng đi váy).
 
 ## 47. Sửa lỗi Khôi chơi bản 0.86
 - **Cửa 5, hồi tưởng mẹ bán người chơi:**
