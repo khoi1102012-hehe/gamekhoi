@@ -1,0 +1,348 @@
+class_name Canh
+extends Node3D
+# Phan dung chung cho moi canh (mo dau, cua 1..5): camera, den, am thanh, chu tren man hinh,
+# gom phim / cam ung, tam dung. Moi canh ke thua lop nay va viet bat_dau(), update(), frame().
+
+var H: Dictionary                 # hang so (chung.json)
+var sh: Shader
+var khu: Khu                      # khu dang o
+var N: Dictionary                 # ten -> NutP cua khu dang o
+var cam: Camera3D
+var env: Environment
+var am: Am
+var hud: Control
+var area := "chasm"
+var phase := "NAM"
+var t := 0.0
+var total := 0.0
+var sub = null                    # [nguoi_noi, chu, het_luc]
+var sub_t0 := 0.0
+var objective := ""
+var prompt := ""
+var note := ""
+var note_t := 0.0
+var fade := 1.0
+var eyelid := 0.0
+var red := 0.0
+var events: Array = []
+var fired := {}
+var locked := true
+var dead_t := 0.0
+var scare_t := 0.0
+var xong := ""                    # "chet" / "het_cua"
+var da_nhac := {}
+var pos := Vector3.ZERO
+var yaw := 0.0
+var pitch := -0.25
+var vel_y := 0.0
+var on_ground := false
+var coyote := 0.0
+var jump_buf := 0.0
+var crouch := false
+var bob := 0.0
+var step_t := 0.0
+var inv := {"torch": false, "batt": 0, "gun": false, "ammo": 0, "box": 0, "le": 0}
+var torch_on := false
+var torch_batt := 0.0
+var doc_k := 0.0
+var recoil := 0.0
+var muzzle := 0.0
+var nap := 0.0
+var nap_i := 0
+var slots := [
+	{"id": "tay", "label": "Trống", "have": true},
+	{"id": "den", "label": "Đèn pin", "have": false},
+	{"id": "sung", "label": "Súng", "have": false},
+	{"id": "giay", "label": "Mảnh giấy", "have": false},
+	{"id": "ma_cua", "label": "Mật mã cửa", "have": false},
+	{"id": "ma_ket", "label": "Mật mã két", "have": false},
+	{"id": "khoa_ket", "label": "Chìa khoá két", "have": false},
+	{"id": "tim", "label": "Trái tim", "have": false},
+]
+var hand := {"L": 0, "R": 0}
+var zoom = null
+var canh_bao_t := 0.0
+var platforms: Array = []
+var blockers: Array = []
+var near_mon := 99.0
+var dien_thoai := false
+var so_cua := 1                # cua may (de hien HET CUA ...)
+var an_hud := false
+var nut_hien: Array = []         # nut cam ung can hien (rong = tat ca)            # menu: khong ve chu / nut cua canh
+var go := {"move": Vector2.ZERO, "look": Vector2.ZERO, "sprint": false, "crouch": false}
+var inp := {}
+var chuot_zoom := Vector2(9, 9)
+var giu_ban := false
+var _last_w := -1.0
+
+
+func _ready() -> void:
+	dien_thoai = OS.has_feature("mobile") or OS.get_environment("SN18_DT") != ""
+	H = JSON.parse_string(FileAccess.get_file_as_string("res://du_lieu/chung.json"))
+	sh = load("res://the_gioi.gdshader")
+	cam = Camera3D.new()
+	cam.keep_aspect = Camera3D.KEEP_WIDTH
+	cam.fov = H["FOV"]
+	cam.near = 0.06
+	cam.far = 120.0
+	add_child(cam)
+	var we := WorldEnvironment.new()
+	env = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	we.environment = env
+	add_child(we)
+	am = Am.new()
+	add_child(am)
+	hud = preload("res://hud.gd").new()
+	hud.game = self
+	var lop := CanvasLayer.new()
+	add_child(lop)
+	lop.add_child(hud)
+	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bat_dau()
+	if not dien_thoai and not an_hud:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+# ------------------------------------------------------------------ canh con viet lai
+func bat_dau() -> void:
+	pass
+
+
+func update(_dt: float) -> void:
+	pass
+
+
+func frame() -> void:
+	pass
+
+
+func thu_tu_dong() -> void:
+	pass
+
+
+func holding(_h) -> String:
+	return ""
+
+
+func gun_hand():
+	return null
+
+
+func giay_hand():
+	return null
+
+
+func torch_hand():
+	return null
+
+
+func du_tru() -> int:
+	return 0
+
+
+func chon_o(_i: int) -> void:
+	pass
+
+
+# het cua: sang cua sau (mang do theo). Cua sau chua lam thi hien man "het cua".
+func het_cua(stage_tiep: String, mang: Dictionary) -> void:
+	var s := {"stage": stage_tiep, "inv": mang}
+	if Luu.co_canh(stage_tiep):
+		Luu.vao(stage_tiep, s)
+	else:
+		Luu.luu(s)
+		xong = "het_cua"
+
+
+func tam_dung() -> void:
+	Luu.tam_dung(self)
+
+
+# ------------------------------------------------------------------ tien ich
+static func v3(a) -> Vector3:
+	return Vector3(a[0], a[1], a[2])
+
+
+func den_tu(d, it_moi = null) -> Dictionary:
+	if d == null:
+		return {}
+	var L := {"pos": v3(d["pos"]), "col": v3(d["col"]), "it": float(d["it"]), "r": float(d["r"])}
+	if d.has("dir"):
+		L["dir"] = v3(d["dir"])
+		L["cos_in"] = d["cos_in"]
+		L["cos_out"] = d["cos_out"]
+	if it_moi != null:
+		L["it"] = it_moi
+	return L
+
+
+func say(text: String, dur: float = -1.0, who: String = "") -> void:
+	if dur < 0:
+		dur = maxf(2.4, minf(6.5, 1.2 + text.length() * .062))
+	sub = [who, text, total + dur]
+	sub_t0 = total
+
+
+func toast(text: String, dur: float = 2.6) -> void:
+	note = text
+	note_t = total + dur
+
+
+func nhac_phim(key: String, text: String, dur: float = 4.5) -> void:
+	if da_nhac.has(key):
+		return
+	da_nhac[key] = true
+	toast(text, dur)
+
+
+func ev(ten: String, vol: float = 1.0) -> void:
+	events.append([ten, vol])
+
+
+func goto_(ph: String) -> void:
+	phase = ph
+	t = 0.0
+
+
+func _dat_den(ds: Array, e: Vector3, amb: Array, fog: Array, grain: float = 2.2) -> void:
+	var lp := []
+	var lc := []
+	var ld := []
+	var li := []
+	for i in 8:
+		if i < ds.size():
+			var l: Dictionary = ds[i]
+			var p: Vector3 = l["pos"]
+			var c: Vector3 = l["col"]
+			lp.append(Vector4(p.x, p.y, p.z, l["r"]))
+			lc.append(Vector4(c.x, c.y, c.z, l["it"]))
+			if l.has("dir"):
+				var dv: Vector3 = l["dir"]
+				ld.append(Vector4(dv.x, dv.y, dv.z, l["cos_out"]))
+				li.append(l["cos_in"])
+			else:
+				ld.append(Vector4(0, 0, 0, -2.0))
+				li.append(1.0)
+		else:
+			lp.append(Vector4(0, 0, 0, 1))
+			lc.append(Vector4.ZERO)
+			ld.append(Vector4(0, 0, 0, -2.0))
+			li.append(1.0)
+	for vat in khu.vats:
+		vat.set_shader_parameter("amb", Vector3(amb[0], amb[1], amb[2]) / 255.0)
+		vat.set_shader_parameter("nl", mini(ds.size(), 8))
+		vat.set_shader_parameter("lp", lp)
+		vat.set_shader_parameter("lc", lc)
+		vat.set_shader_parameter("ld", ld)
+		vat.set_shader_parameter("lin", li)
+		vat.set_shader_parameter("mat", e)
+		vat.set_shader_parameter("fogd", fog[0])
+		vat.set_shader_parameter("fogc", Vector3(fog[1][0], fog[1][1], fog[1][2]))
+		vat.set_shader_parameter("hat", float(int(total * 60) % 997))
+		vat.set_shader_parameter("grain", grain)
+
+
+func bam_phim(ten: String, gia = true) -> void:
+	_phim[ten] = gia
+
+
+func _chuot_zoom(p: Vector2) -> void:
+	# toa do chuot theo don vi chieu cao man hinh, goc o (W/2, 0.47H) - nhu ban Python
+	var s := get_viewport().get_visible_rect().size
+	chuot_zoom = Vector2((p.x - s.x / 2) / s.y, (p.y - s.y * .47) / s.y)
+
+
+func lam_lai() -> void:
+	Luu.lam_lai()
+
+
+# ------------------------------------------------------------------ vong lap
+var _log_t := 0.0
+var _phim := {}
+
+
+func _process(dt: float) -> void:
+	_log_t += dt
+	if _log_t > 5.0:
+		_log_t = 0.0
+		print("[fps] ", Engine.get_frames_per_second(), "  ", phase)
+	thu_tu_dong()
+	if xong != "":
+		frame()
+		return
+	# gom phim cho khung nay
+	var mv: Vector2 = go["move"]
+	var chay: bool = go["sprint"]
+	var ngoi: bool = go["crouch"]
+	if not dien_thoai:
+		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): mv.x -= 1
+		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): mv.x += 1
+		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): mv.y += 1
+		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): mv.y -= 1
+		ngoi = Input.is_key_pressed(KEY_SHIFT)
+		if not (Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)):
+			_phim.erase("sprint")
+		chay = _phim.has("sprint")
+		giu_ban = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+		_phim["rmb"] = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	var vao := {"move": mv, "sprint": chay, "crouch": ngoi, "look": go["look"],
+			"chuot": chuot_zoom, "hold_click": giu_ban}
+	for k in ["interact", "jump", "shoot", "torch", "battery", "reload", "swap", "hand_l", "slot",
+			"scroll", "rmb"]:
+		if _phim.has(k) and _phim[k]:
+			vao[k] = _phim[k]
+	for k in inp:                          # chon_o() co the da dat san
+		if k in ["torch", "battery", "reload", "slot"] and inp[k]:
+			vao[k] = inp[k]
+	inp = vao
+	go["look"] = Vector2.ZERO
+	for k in ["interact", "jump", "shoot", "torch", "battery", "reload", "swap", "hand_l", "slot", "scroll"]:
+		_phim.erase(k)
+	update(dt)
+	inp = {}
+	for e in events:
+		am.play(e[0], e[1])
+	frame()
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if dien_thoai:
+		return
+	if e is InputEventMouseMotion:
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			go["look"] += e.relative * float(Luu.opt["nhay"])
+		_chuot_zoom(e.position)
+	elif e is InputEventKey and e.pressed and not e.echo:
+		match e.keycode:
+			KEY_E, KEY_ENTER: bam_phim("interact")
+			KEY_SPACE: bam_phim("jump")
+			KEY_F: bam_phim("torch")
+			KEY_R:
+				bam_phim("reload")
+				bam_phim("battery")
+			KEY_G: bam_phim("battery")
+			KEY_C: bam_phim("swap")
+			KEY_Q: bam_phim("hand_l")
+			KEY_W:
+				var bay := Time.get_ticks_msec() / 1000.0
+				if bay - _last_w < 0.33:
+					bam_phim("sprint")
+				_last_w = bay
+			KEY_ESCAPE: tam_dung()
+			_:
+				if e.keycode >= KEY_1 and e.keycode <= KEY_8:
+					bam_phim("slot", e.keycode - KEY_1 + 1)
+	elif e is InputEventMouseButton and e.pressed:
+		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and zoom == null:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			return
+		if e.button_index == MOUSE_BUTTON_LEFT:
+			_chuot_zoom(e.position)
+			bam_phim("shoot")
+		elif e.button_index == MOUSE_BUTTON_WHEEL_UP:
+			bam_phim("scroll", 1)
+		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			bam_phim("scroll", -1)
+
+

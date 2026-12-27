@@ -31,12 +31,13 @@ func ap() -> void:
 		mi.transform = Transform3D(Basis(Vector3.UP, yaw), pos)
 
 
-func dat_em(v: float) -> void:
+func dat_em(v: float, chi_sang := false) -> void:
 	# doi do tu sang cua ca vat (nhu N['gate_gl'].E[:] = v ben Python)
 	if _vat == null:
 		_vat = khu.vat_rieng()
 		mi.mesh.surface_set_material(0, _vat)
 	_vat.set_shader_parameter("em_dat", v)
+	_vat.set_shader_parameter("em_chi_sang", chi_sang)
 
 
 func R() -> Basis:

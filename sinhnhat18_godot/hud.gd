@@ -120,7 +120,10 @@ func _input(ev: InputEvent) -> void:
 	if game.xong != "":
 		if (ev is InputEventScreenTouch or ev is InputEventMouseButton or ev is InputEventKey) \
 				and ev.pressed and game.total > _xong_t + 0.8:
-			game.lam_lai()
+			if game.xong == "chet":
+				game.lam_lai()
+			else:
+				Luu.ve_menu()
 		return
 	if not game.dien_thoai:
 		return
@@ -140,7 +143,7 @@ func _input(ev: InputEvent) -> void:
 		if n["vai"] == "gat":
 			gat_d = (p - gat_tam).limit_length(size.y * GAT[2] * 1.3)
 		elif n["vai"] == "nhin":
-			game.go["look"] += ev.relative * 1.25
+			game.go["look"] += ev.relative * 1.25 * float(Luu.opt["nhay"])
 			n["di"] += ev.relative.length()
 		elif n["vai"] == "zoom":
 			game._chuot_zoom(p)
@@ -151,6 +154,8 @@ func _input(ev: InputEvent) -> void:
 
 func _cham_xuong(i: int, p: Vector2) -> void:
 	for n in NUT:
+		if not _nut_co(n[0]):
+			continue
 		var vt := _vi_tri_nut(n)
 		if p.distance_to(vt[0]) < vt[1] * 1.15:
 			ngon[i] = {"vai": "nut", "id": n[0]}
@@ -165,6 +170,8 @@ func _cham_xuong(i: int, p: Vector2) -> void:
 				"dung2":
 					if game.zoom != null:
 						game.bam_phim("rmb")
+					else:
+						game.tam_dung()
 			return
 	if game.zoom != null:                   # dang cam o khoa / ket: cham = bam chuot
 		game._chuot_zoom(p)
@@ -254,10 +261,22 @@ func _draw() -> void:
 	var sz_sub := int(maxf(16, Hh / 30))
 	var sz_obj := int(maxf(14, Hh / 38))
 	var sz_msg := int(maxf(26, Hh / 15))
+	if g.an_hud:
+		return
 	if g.xong != "":
 		_ve_xong(W, Hh)
 		return
 	_xong_t = g.total
+	if g.has_method("hud_items"):          # canh moi (mo dau, cua 2..5): ve theo danh sach nhu ban Python
+		_ve_theo_muc(W, Hh, g.hud_items())
+		if g.has_method("ve_hud"):
+			g.ve_hud(self, W, Hh)
+		if Luu.opt["fps"]:
+			_chu("%d FPS" % Engine.get_frames_per_second(), Vector2(W * .86, Hh * .035), int(Hh * .022),
+					Color(.6, .9, .6, .6), false)
+		if g.dien_thoai and (not g.locked or g.zoom != null):
+			_ve_cam_ung(W, Hh)
+		return
 	if g.eyelid > 0:
 		var h: float = g.eyelid * (Hh / 2 + 2)
 		draw_rect(Rect2(0, 0, W, h), Color.BLACK)
@@ -304,8 +323,9 @@ func _draw() -> void:
 	if g.dead_t > 0:
 		_chu("BẠN ĐÃ CHẾT", Vector2(W / 2 + randf_range(-2, 2), Hh * .44 + randf_range(-1, 1)), sz_msg,
 				Color8(172, 20, 24), true, f_dam)
-	_chu("%d FPS" % Engine.get_frames_per_second(), Vector2(W * .86, Hh * .035), int(Hh * .022),
-			Color(.6, .9, .6, .6), false)
+	if Luu.opt["fps"]:
+		_chu("%d FPS" % Engine.get_frames_per_second(), Vector2(W * .86, Hh * .035), int(Hh * .022),
+				Color(.6, .9, .6, .6), false)
 	if g.area != "house":
 		if g.dien_thoai and not g.locked:
 			_ve_cam_ung(W, Hh)
@@ -342,6 +362,101 @@ func _draw() -> void:
 		_ve_cam_ung(W, Hh)
 
 
+func _nut_co(id: String) -> bool:
+	return game.nut_hien.is_empty() or id in game.nut_hien
+
+
+# ------------------------------------------------------------------ ve theo danh sach (UI.draw ben Python)
+func _ve_theo_muc(W: float, Hh: float, items: Array) -> void:
+	var g = game
+	var sz_nho := int(maxf(13, Hh / 42))
+	var sz_sub := int(maxf(16, Hh / 30))
+	var sz_obj := int(maxf(14, Hh / 38))
+	var sz_msg := int(maxf(26, Hh / 15))
+	var sz_big := int(maxf(30, Hh / 12))
+	if g.eyelid > 0:
+		var h: float = g.eyelid * (Hh / 2 + 2)
+		draw_rect(Rect2(0, 0, W, h), Color.BLACK)
+		draw_rect(Rect2(0, Hh - h, W, h), Color.BLACK)
+	for it in items:
+		if it[0] == "giay" and g.has_method("ve_giay_muc"):
+			g.ve_giay_muc(self, W, Hh, it[1])
+	for it in items:
+		match it[0]:
+			"vien_den":
+				_ve_vien_den(W, Hh, it[1])
+			"dread":
+				var v: float = it[1]
+				for i in 26:
+					var a := (8 + i * 5) / 255.0 * v * 190.0 / 255.0
+					draw_rect(Rect2(i * 3, i * 2, W - i * 6, Hh - i * 4), Color(90 / 255.0, 0, 0, a), false, 4.0)
+			"red":
+				draw_rect(Rect2(0, 0, W, Hh), Color8(150, 8, 8, int(235 * minf(1.0, it[1]))))
+	if g.fade > 0.001:
+		draw_rect(Rect2(0, 0, W, Hh), Color(0, 0, 0, minf(1.0, g.fade)))
+	for it in items:
+		var v = it[1] if it.size() > 1 else null
+		match it[0]:
+			"obj":
+				_chu("▸  " + v, Vector2(W * .025, Hh * .030 + sz_nho), sz_nho, Color8(230, 220, 190), false)
+			"prompt":
+				var tx := doi_phim(v)
+				var w := _rong(tx, sz_obj)
+				draw_rect(Rect2(W / 2 - w / 2 - 14, Hh * .70, w + 28, sz_obj + 14), Color(0, 0, 0, .55))
+				_chu(tx, Vector2(W / 2, Hh * .70 + 7 + sz_obj * .85), sz_obj, Color8(255, 240, 180), true, null, false)
+			"note":
+				_chu(doi_phim(v), Vector2(W / 2, Hh * .655), sz_nho, Color8(236, 206, 140))
+			"sub":
+				_ve_thoai(W, Hh, v[0], v[1], sz_sub)
+			"msg":
+				_chu(v, Vector2(W / 2 + randf_range(-2, 2), Hh * .44 + randf_range(-1, 1)), sz_msg,
+						Color8(172, 20, 24), true, f_dam)
+			"corner":
+				var y := Hh * .86
+				for b in v:
+					_chu(doi_phim(b), Vector2(W * .03, y + sz_nho), sz_nho, Color8(176, 176, 170), false)
+					y += Hh * .035
+			"cross":
+				_ve_tam_ngam(W, Hh, bool(v))
+			"canh_bao":
+				if int(v * 7) % 2 == 0:
+					_chu("TRỐN ĐI!", Vector2(W / 2 + randf_range(-3, 3), Hh * .36), sz_msg, Color8(220, 24, 20), true, f_dam)
+			"title":
+				_chu(v, Vector2(W / 2, Hh * .40 + sz_big * .35), sz_big, Color8(226, 222, 214), true, f_dam)
+			"title2":
+				_chu(v, Vector2(W / 2, Hh * .54 + sz_nho * .35), sz_nho, Color8(128, 126, 126))
+			"title_mau":
+				_chu_mau(W, Hh, v, "", 0, .40, sz_big)
+			"msg_mau":
+				_chu_mau(W, Hh, v[0], v[0], v[1], .44, sz_msg)
+
+
+func _chu_mau(W: float, Hh: float, full: String, _x: String, n: int, yk: float, sz: int) -> void:
+	# chu do mau chay (chu_mau / chu_mau_danh ben Python). n = 0: ca cau.
+	var sc := Hh / 720.0
+	var txt := full if n <= 0 else full.substr(0, n)
+	var tw_full := _rong(full, sz, f_dam)
+	var x0 := maxf(4 * sc, W / 2 - tw_full / 2)
+	var tw := _rong(txt, sz, f_dam)
+	var cy := Hh * yk
+	var ybot := cy + sz * .45 - 6 * sc
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1907 if n > 0 else full.length() * 31 + 7
+	for _i in (46 if n > 0 else 22):
+		var x := x0 + rng.randf() * maxf(1, tw_full)
+		var w := maxf(2, rng.randi_range(2, 7) * sc)
+		var h := rng.randf_range(10 * sc, 100 * sc)
+		if x > x0 + tw:
+			continue
+		draw_rect(Rect2(x, ybot, w, h), Color8(104, 4, 8))
+		draw_circle(Vector2(x + w / 2, ybot + h), maxf(2, w * .9), Color8(122, 6, 10))
+	var j := Vector2(randi_range(-2, 2), randi_range(-1, 1)) if n > 0 else Vector2.ZERO
+	var yt := cy + sz * .35
+	draw_string(f_dam, Vector2(x0, yt) + j + Vector2(3, 3) * sc, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, Color8(30, 0, 0))
+	draw_string(f_dam, Vector2(x0, yt) + j, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz,
+			Color8(178, 12, 16) if n > 0 else Color8(158, 10, 14))
+
+
 func _ve_xong(W: float, Hh: float) -> void:
 	if game.xong == "chet":
 		draw_rect(Rect2(0, 0, W, Hh), Color8(9, 3, 4))
@@ -351,10 +466,13 @@ func _ve_xong(W: float, Hh: float) -> void:
 				Color8(118, 92, 90))
 	else:
 		draw_rect(Rect2(0, 0, W, Hh), Color.BLACK)
-		_chu("HẾT CỬA 1", Vector2(W / 2, Hh * .42), int(Hh / 12), Color8(226, 222, 214), true, f_dam)
-		_chu("Bản Godot mới làm tới đây — cửa 2 đang làm tiếp.", Vector2(W / 2, Hh * .56),
+		_chu("HẾT CỬA %d" % game.so_cua, Vector2(W / 2, Hh * .42), int(Hh / 12), Color8(226, 222, 214), true, f_dam)
+		_chu("Bản Godot mới làm tới đây — cửa %d đang làm tiếp." % (game.so_cua + 1), Vector2(W / 2, Hh * .56),
 				int(Hh / 34), Color8(150, 146, 140))
-	_chu("chạm để chơi lại" if game.dien_thoai else "bấm phím bất kỳ để chơi lại",
+		_chu("Đã lưu: lần sau bấm Tiếp tục là vào thẳng cửa %d." % (game.so_cua + 1), Vector2(W / 2, Hh * .63),
+				int(Hh / 42), Color8(120, 116, 112))
+	var goi := "chơi lại" if game.xong == "chet" else "về menu"
+	_chu(("chạm để " if game.dien_thoai else "bấm phím bất kỳ để ") + goi,
 			Vector2(W / 2, Hh * .86), int(Hh / 42), Color8(96, 76, 76))
 
 
@@ -625,6 +743,8 @@ func _ve_cam_ung(W: float, Hh: float, chi_dung := false) -> void:
 		draw_arc(tam, gr, 0, TAU, 40, Color(1, 1, 1, .25), 2)
 		draw_circle(tam + gat_d, gr * .42, Color(1, 1, 1, .2))
 	for n in NUT:
+		if not _nut_co(n[0]):
+			continue
 		if (game.zoom != null or chi_dung) and n[0] != "dung" and n[0] != "dung2":
 			continue
 		if chi_dung and n[0] == "dung2":

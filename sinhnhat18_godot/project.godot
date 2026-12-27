@@ -1,11 +1,15 @@
-; Sinh nhat thu 18 - ban Godot (lam thu cua 1)
+; Sinh nhat thu 18 - ban Godot
 config_version=5
 
 [application]
 
 config/name="Sinh nhật thứ 18"
-run/main_scene="res://chinh.tscn"
+run/main_scene="res://menu.tscn"
 config/features=PackedStringArray("4.4")
+
+[autoload]
+
+Luu="*res://luu.gd"
 
 [display]
 

@@ -70,8 +70,34 @@ def xuat_node(nodes, ten_file):
     return ds, off
 
 
+def ghi_json(ten, d):
+    json.dump(so(d), open(os.path.join(RA, ten), 'w', encoding='utf8'),
+              ensure_ascii=False, separators=(',', ':'))
+
+
+def xuat_mo_dau():
+    """Canh tiec sinh nhat (class Game)."""
+    gm = g.Game(g.RW, g.RH)
+    nodes, n = xuat_node(gm.N, 'md.bin')
+    hang = {}
+    for k in """EYE_H SPEED CAKE SWITCH BED PARTY_LINES WISH_LINES CLOCK_LINES LEAVE_LINES ALONE_LINES
+            LIE_LINES MSG_NGU MSG_TOC MSG_LICH BLOCK LR_ROOMS PAD NECK_Y NECK_SIT HIP SHO EYE_Y
+            CLOCK_PT DOOR_OUT LR SPEAKER_IDX""".split():
+        hang[k] = getattr(g, k)
+    d = dict(nodes=nodes, hang=hang, home=gm.home, tx=gm.tx, tz=gm.tz,
+             lamp=den(gm.lamp), cand=den(gm.cand), moon=den(gm.moon), moon2=den(gm.moon2),
+             lamp_E=[float(x) for x in gm.N['lamp'].E])
+    ghi_json('md.json', d)
+    print('mo dau', len(nodes), 'node', n, 'tam giac')
+
+
 def main():
     os.makedirs(RA, exist_ok=True)
+    if len(sys.argv) > 1:
+        for a in sys.argv[1:]:
+            globals()['xuat_' + a]()
+        return
+    xuat_mo_dau()
     ch = g.Chapter(g.RW, g.RH)                       # khoi dau o vuc
     # --- vuc (co cau, ca hai lan deu co cau)
     nodes_vuc, n1 = xuat_node(ch.N, 'vuc.bin')
