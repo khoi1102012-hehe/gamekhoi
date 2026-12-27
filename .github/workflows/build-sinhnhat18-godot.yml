@@ -1,0 +1,132 @@
+# Ban thu "Sinh nhat thu 18" lam bang Godot (cua 1 - can nha) cho Android.
+# - Day len nhanh nao cung build, tai o tab Actions (SinhNhat18-Godot-android).
+# - Nhanh main: dang SinhNhat18-Godot.apk len Release "sinhnhat18-godot".
+name: Build Sinh nhat thu 18 (Godot Android)
+
+on:
+  push:
+    paths:
+      - "sinhnhat18_godot/**"
+      - ".github/workflows/build-sinhnhat18-godot.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VER: "4.4.1"
+
+jobs:
+  android:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/cache@v4
+        id: godot
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VER }}
+
+      - name: Tai Godot + mau xuat
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          V=${GODOT_VER}-stable
+          mkdir -p ~/godot && cd ~/godot
+          wget -q https://github.com/godotengine/godot/releases/download/$V/Godot_v${V}_linux.x86_64.zip
+          unzip -q Godot_v${V}_linux.x86_64.zip && mv Godot_v${V}_linux.x86_64 godot && rm *.zip
+          wget -q https://github.com/godotengine/godot/releases/download/$V/Godot_v${V}_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates
+          unzip -q Godot_v${V}_export_templates.tpz
+          mv templates ~/.local/share/godot/export_templates/${GODOT_VER}.stable
+          rm *.tpz
+
+      # Giu nguyen khoa ky app: khac khoa thi dien thoai khong cho cai de len ban cu
+      - uses: actions/cache@v4
+        with:
+          path: ~/godot-debug.keystore
+          key: godot-debug-keystore
+
+      - name: Chuan bi Android SDK + khoa ky
+        run: |
+          SM=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
+          yes | $SM --licenses > /dev/null || true
+          $SM "platform-tools" "build-tools;34.0.0" "platforms;android-34" > /dev/null
+          if [ ! -f ~/godot-debug.keystore ]; then
+            keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android \
+              -keystore ~/godot-debug.keystore -storepass android \
+              -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          fi
+          mkdir -p ~/.config/godot
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' \
+            "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-4.4.tres
+          cat ~/.config/godot/editor_settings-4.4.tres
+
+      - name: Xuat .apk
+        working-directory: sinhnhat18_godot
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /home/runner/godot-debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          mkdir -p build
+          ~/godot/godot --headless --import || true
+          ~/godot/godot --headless --export-debug "Android" build/SinhNhat18-Godot.apk
+          ls -la build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SinhNhat18-Godot-android
+          path: sinhnhat18_godot/build/SinhNhat18-Godot.apk
+
+      - name: Dang len Releases (chi nhanh main)
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: sinhnhat18-godot
+          name: "Sinh nhật thứ 18 — bản thử Godot (cửa 1)"
+          body: |
+            Bản thử làm bằng Godot: căn nhà cửa 1, đi lại, đèn pin, mở cửa / tủ, nhặt pin.
+            Tải **SinhNhat18-Godot.apk** trên điện thoại Android rồi bấm vào để cài.
+          files: sinhnhat18_godot/build/SinhNhat18-Godot.apk
+          make_latest: false
+
+  # Chay thu tren dien thoai ao: mo game, di thu, chup man hinh in ra log
+  thu:
+    needs: android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SinhNhat18-Godot-android
+
+      - name: Bat KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Chay tren dien thoai ao
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          profile: pixel_6
+          script: |
+            adb shell settings put secure immersive_mode_confirmations confirmed
+            adb install -r SinhNhat18-Godot.apk
+            adb shell monkey -p site.khoidoan.sinhnhat18godot -c android.intent.category.LAUNCHER 1
+            sleep 25 ; adb exec-out screencap -p > s1.png ; echo "ANH1 $(base64 -w0 s1.png)"
+            adb shell input swipe 360 756 360 560 5000 ; adb exec-out screencap -p > s2.png ; echo "ANH2 $(base64 -w0 s2.png)"
+            adb shell input swipe 1700 500 1500 500 800 ; sleep 2 ; adb exec-out screencap -p > s3.png ; echo "ANH3 $(base64 -w0 s3.png)"
+            sleep 8 ; adb exec-out screencap -p > s4.png ; echo "ANH4 $(base64 -w0 s4.png)"
+            adb logcat -d | grep -i "godot\|fatal" | grep -v "avc:" | tail -80
