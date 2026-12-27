@@ -32,6 +32,7 @@ import json
 import bisect
 import math
 import heapq
+import time
 import random
 
 import numpy as np
@@ -366,14 +367,30 @@ attribute vec3 c;
 uniform vec4 pr;
 varying vec3 vc;
 void main() {
-    gl_Position = vec4(p.x * pr.x, p.y * pr.y, pr.z * p.z + pr.w, -p.z);
+    gl_Position = vec4(p.x * pr.x, -p.y * pr.y, pr.z * p.z + pr.w, -p.z);
     vc = c;
 }
 """
+    # vien toi (vignette) + hat nhieu (grain) lam luon tren card, khoi tinh bang numpy
     FS = b"""
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 varying vec3 vc;
-void main() { gl_FragColor = vec4(vc, 1.0); }
+uniform vec4 hd;
+void main() {
+    vec2 q = (gl_FragCoord.xy - hd.xy) / hd.xy;
+    float r = length(q);
+    float v = clamp(1.15 - 0.42 * pow(r, 2.1), 0.0, 1.0);
+    vec3 m = vc * v;
+    if (hd.w > 0.0) {
+        float n = fract(sin(dot(gl_FragCoord.xy + hd.z, vec2(12.9898, 78.233))) * 43758.5453);
+        m += (n - 0.5) * hd.w * (3.4 / 255.0);
+    }
+    gl_FragColor = vec4(m, 1.0);
+}
 """
 
     @classmethod
@@ -508,6 +525,7 @@ void main() { gl_FragColor = vec4(vc, 1.0); }
             raise RuntimeError("link")
         cls.prog = pr
         cls.u_pr = gl.glGetUniformLocation(pr, b"pr")
+        cls.u_hd = gl.glGetUniformLocation(pr, b"hd")
         b = C.c_uint(0)
         gl.glGenBuffers(1, C.byref(b))
         cls.vbo = b.value
@@ -515,6 +533,7 @@ void main() { gl_FragColor = vec4(vc, 1.0); }
 
 class _KhungGles:
     """Khung ve (mau + do sau) tren card do hoa dien thoai, mot kich thuoc."""
+    xong = True          # tra ve anh da xong (co vien toi + hat), khoi qua finish()
 
     def __init__(self, w, h):
         G = _Gles
@@ -545,7 +564,7 @@ class _KhungGles:
         finally:
             G.tra_lai()
 
-    def ve(self, P, col, f, nen):
+    def ve(self, P, col, f, nen, grain=0.0):
         G = _Gles
         C, gl = G.C, G.gl
         n = len(P)
@@ -561,11 +580,21 @@ class _KhungGles:
             gl.glViewport(0, 0, self.w, self.h)
             gl.glEnable(0x0B71)                                    # DEPTH_TEST
             gl.glDisable(0x0B44)                                   # CULL_FACE
-            gl.glClearColor(nen[0] / 255.0, nen[1] / 255.0, nen[2] / 255.0, 1.0)
             gl.glClearDepthf(1.0)
             gl.glClear(0x4100)                                     # COLOR | DEPTH
-            if n:
-                gl.glUseProgram(G.prog)
+            gl.glUseProgram(G.prog)
+            G.hat = (getattr(G, 'hat', 0) + 37) % 997
+            gl.glUniform4f(G.u_hd, self.w / 2.0, self.h / 2.0, float(G.hat), float(grain))
+            # nen (suong) cung phai co vien toi: ve 2 tam giac phu kin man hinh o xa nhat
+            sau = -500.0
+            ax, ay = sau * self.w / (2 * f) * -1.05, sau * self.h / (2 * f) * -1.05
+            nc = np.asarray(nen, np.float32) / 255.0
+            phu = np.array([[-ax, -ay, sau], [ax, -ay, sau], [ax, ay, sau],
+                            [-ax, -ay, sau], [ax, ay, sau], [-ax, ay, sau]], np.float32)
+            phu = np.concatenate([phu, np.repeat(nc[None], 6, 0)], 1)[None]
+            du = np.concatenate([du.reshape(-1, 6), phu.reshape(-1, 6)]) if n else phu.reshape(-1, 6)
+            n3 = len(du)
+            if True:
                 gl.glUniform4f(G.u_pr, f / (self.w / 2), f / (self.h / 2), A, B)
                 gl.glBindBuffer(0x8892, G.vbo)                     # ARRAY_BUFFER
                 gl.glBufferData(0x8892, du.nbytes, du.ctypes.data, 0x88E0)  # STREAM_DRAW
@@ -573,12 +602,12 @@ class _KhungGles:
                 gl.glEnableVertexAttribArray(1)
                 gl.glVertexAttribPointer(0, 3, 0x1406, 0, 24, None)
                 gl.glVertexAttribPointer(1, 3, 0x1406, 0, 24, C.c_void_p(12))
-                gl.glDrawArrays(0x0004, 0, n * 3)                  # TRIANGLES
+                gl.glDrawArrays(0x0004, 0, n3)                     # TRIANGLES
             gl.glReadPixels(0, 0, self.w, self.h, 0x1908, 0x1401, self.anh.ctypes.data)
             gl.glBindFramebuffer(0x8D40, 0)
         finally:
             G.tra_lai()
-        return self.anh[::-1, :, :3]
+        return self.anh[:, :, :3]
 
 
 # ----------------------------------------------------------------- Renderer
@@ -692,6 +721,8 @@ class Renderer:
         if self.card is not None:          # to bang card do hoa
             try:
                 P = ((V.reshape(-1, 3) - eye) @ R.T).reshape(-1, 3, 3)
+                if getattr(self.card, 'xong', False):     # dien thoai: card lam het
+                    return self.card.ve(P, col, self.f, fog_c, grain)
                 self.img[:] = self.card.ve(P, col, self.f, fog_c)
                 return self.finish(grain)
             except Exception:
@@ -24470,8 +24501,11 @@ def run(scene, screen, ui, audio, clock, chapter=False):
             da_luu_nha = True
             luu_tien_trinh(scene.snapshot())
 
+        _t0 = time.perf_counter()
         img = scene.frame()
-        surf = pygame.surfarray.make_surface(np.ascontiguousarray(img.swapaxes(0, 1)))
+        _t1 = time.perf_counter()
+        img = np.ascontiguousarray(img, np.uint8)
+        surf = pygame.image.frombuffer(img, (img.shape[1], img.shape[0]), 'RGB').convert(screen)
         pygame.transform.scale(surf, (W, H), screen)
         ui.o_thanh_do = None
         ui.thanh_do_tt = None
@@ -24496,7 +24530,20 @@ def run(scene, screen, ui, audio, clock, chapter=False):
             if now - getattr(cu, 'log_t', 0.0) > 5.0:     # ghi FPS vao log Android de do suc may
                 cu.log_t = now
                 print("[fps] %.1f  net %s" % (clock.get_fps(), DO_NET[net_now][0]))
+            # dong do nho o goc: de chup man hinh gui ve xem cham o khau nao
+            _do = getattr(cu, 'do', None) or [0.0, 0.0, 0.0]
+            _rd = getattr(scene, 'R', None)
+            _gpu = "card" if _rd is not None and getattr(_rd, 'card', None) is not None else "KHÔNG card"
+            text_out(screen, ui.f_small, "%.0f FPS · %s · %dp · cảnh %.0f · chữ %.0f · lật %.0f ms" %
+                     (clock.get_fps(), _gpu, DO_NET[net_now][0], _do[0], _do[1], _do[2]),
+                     (200, 200, 120), 8, int(H * .965), center=False)
+        _t2 = time.perf_counter()
         pygame.display.flip()
+        if cu is not None:
+            _t3 = time.perf_counter()
+            _m = [(_t1 - _t0) * 1000, (_t2 - _t1) * 1000, (_t3 - _t2) * 1000]
+            _o = getattr(cu, 'do', None) or _m
+            cu.do = [a * .9 + b * .1 for a, b in zip(_o, _m)]
     return 'xong'
 
 
