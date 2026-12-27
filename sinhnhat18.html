@@ -203,9 +203,9 @@
     <div class="gio" id="gio">21:59:52</div>
     <h1 id="ten">SINH NHẬT<br>THỨ <span class="so">18</span></h1>
     <p class="tag" id="tag"></p>
-    <a class="btn" id="dl" href="https://github.com/khoi1102012-hehe/gamekhoi/releases/latest/download/SinhNhat18.exe">⬇&nbsp; TẢI CHO WINDOWS</a>
-    <p class="sub">Bản <b id="phien-ban">1.92</b> · Miễn phí · một file .exe · bấm đúp là chơi</p>
-    <a class="btn btn-phu" id="dl-apk" href="https://github.com/khoi1102012-hehe/gamekhoi/releases/download/sinhnhat18-android/SinhNhat18.apk">⬇&nbsp; TẢI CHO ANDROID</a>
+    <a class="btn" id="dl" href="https://github.com/khoi1102012-hehe/gamekhoi/releases/download/sinhnhat18-godot/SinhNhat18-Godot.exe">⬇&nbsp; TẢI CHO WINDOWS</a>
+    <p class="sub">Bản <b id="phien-ban">1.93</b> · Miễn phí · một file .exe · bấm đúp là chơi</p>
+    <a class="btn btn-phu" id="dl-apk" href="https://github.com/khoi1102012-hehe/gamekhoi/releases/download/sinhnhat18-godot/SinhNhat18-Godot.apk">⬇&nbsp; TẢI CHO ANDROID</a>
     <a class="mo-link" href="#mo-game">Windows chặn không cho mở? Xem cách mở ↓</a>
   </div>
   <div class="goi-y">▼&nbsp; KÉO XUỐNG NẾU DÁM</div>
@@ -249,7 +249,7 @@
       <summary>Cách cài &amp; chơi</summary>
       <div class="ben">
         <ol>
-          <li>Bấm <b>Tải cho Windows</b> để tải <code>SinhNhat18.exe</code>.</li>
+          <li>Bấm <b>Tải cho Windows</b> để tải <code>SinhNhat18-Godot.exe</code>.</li>
           <li>Để file vào một thư mục riêng (ví dụ <code>Documents\SinhNhat18</code>) — game lưu tiến trình ngay cạnh file.</li>
           <li>Bấm đúp để chơi. Lần đầu mở có thể mất vài giây.</li>
         </ol>
@@ -298,7 +298,7 @@
         <p><b>Bước 2.</b> Bấm nút <b>Run anyway</b> (Vẫn chạy) hiện ra ở dưới.</p>
         <div class="ss" aria-hidden="true">
           <h4>Windows protected your PC</h4>
-          <p class="nho">App: SinhNhat18.exe<br>Publisher: Unknown publisher</p>
+          <p class="nho">App: SinhNhat18-Godot.exe<br>Publisher: Unknown publisher</p>
           <div class="hang"><span class="sang">Run anyway</span><span>Don't run</span></div>
         </div>
       </div>
@@ -312,9 +312,17 @@
     </div>
   </section>
 
+  <section class="lo ky-niem-muc">
+    <h2>BẠN CÓ MUỐN CHƠI THỬ BẢN 1.8 KHÔNG?</h2>
+    <p>Trước khi có bản mới này, game được làm bằng Python suốt rất nhiều tháng — từng căn nhà, từng con quái,
+      từng dòng thoại. Bản cũ chạy chậm hơn nhưng là một kỷ niệm đẹp và khó khăn của em, nên em vẫn giữ lại ở đây.</p>
+    <a class="btn btn-phu ky-niem" href="https://github.com/khoi1102012-hehe/gamekhoi/releases/download/sinhnhat18-b94/SinhNhat18.exe">⬇&nbsp; BẢN 1.8 CHO WINDOWS</a>
+    <a class="btn btn-phu ky-niem" href="https://github.com/khoi1102012-hehe/gamekhoi/releases/download/sinhnhat18-android/SinhNhat18.apk">⬇&nbsp; BẢN 1.8 CHO ANDROID</a>
+  </section>
+
   <section class="cuoi lo">
     <p>Đúng giờ rồi đấy.</p>
-    <a class="btn" href="https://github.com/khoi1102012-hehe/gamekhoi/releases/latest/download/SinhNhat18.exe">⬇&nbsp; TẢI GAME</a>
+    <a class="btn" href="https://github.com/khoi1102012-hehe/gamekhoi/releases/download/sinhnhat18-godot/SinhNhat18-Godot.exe">⬇&nbsp; TẢI GAME</a>
   </section>
 </main>
 
@@ -524,13 +532,13 @@
   if (android) {
     document.querySelector('.hero .sub').innerHTML = 'Bản <b>' + document.getElementById('phien-ban').textContent +
       '</b> · Miễn phí · tải về rồi bấm cài (điện thoại hỏi thì bấm <b>Cho phép cài ứng dụng này</b>)';
-    document.querySelectorAll('.btn').forEach(function (b) { b.href = apk; b.innerHTML = '⬇&nbsp; TẢI CHO ANDROID'; });
+    document.querySelectorAll('.btn:not(.ky-niem)').forEach(function (b) { b.href = apk; b.innerHTML = '⬇&nbsp; TẢI CHO ANDROID'; });
     document.getElementById('dl-apk').style.display = 'none';
     document.querySelector('.mo-link').style.display = 'none';
   } else if (dienThoai) {
     document.querySelector('.hero .sub').innerHTML = 'Bản <b>' + document.getElementById('phien-ban').textContent +
       '</b> · Chơi được trên máy tính Windows và điện thoại Android (iPhone chưa chơi được)';
-    document.querySelectorAll('.btn').forEach(function (b) { b.innerHTML = '⬇&nbsp; TẢI VỀ MÁY TÍNH'; });
+    document.querySelectorAll('.btn:not(.ky-niem)').forEach(function (b) { b.innerHTML = '⬇&nbsp; TẢI VỀ MÁY TÍNH'; });
     document.getElementById('dl-apk').style.display = 'none';
   }
 })();
