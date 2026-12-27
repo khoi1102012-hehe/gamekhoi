@@ -1,0 +1,53 @@
+# Dong goi "Sinh nhat thu 18" thanh file .apk cho dien thoai Android.
+# - Day len nhanh nao cung build, tai ve o tab Actions (SinhNhat18-android).
+name: Build Sinh nhat thu 18 (Android)
+
+on:
+  push:
+    paths:
+      - "sinhnhat18/sinhnhat18.py"
+      - "sinhnhat18/am/**"
+      - "sinhnhat18/android/**"
+      - ".github/workflows/build-sinhnhat18-android.yml"
+  workflow_dispatch:
+
+jobs:
+  android:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cai cong cu
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libtool pkg-config zlib1g-dev libncurses5-dev libffi-dev libssl-dev unzip zip cmake ninja-build
+          pip install --upgrade buildozer cython setuptools
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.buildozer
+          key: buildozer-${{ hashFiles('sinhnhat18/android/buildozer.spec') }}
+
+      - name: Chep game vao thu muc dong goi
+        run: |
+          cp sinhnhat18/sinhnhat18.py sinhnhat18/android/main.py
+          cp -r sinhnhat18/am sinhnhat18/android/am
+
+      - name: Dong goi .apk
+        working-directory: sinhnhat18/android
+        run: yes | buildozer android debug
+
+      - name: Upload file .apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: SinhNhat18-android
+          path: sinhnhat18/android/bin/*.apk
