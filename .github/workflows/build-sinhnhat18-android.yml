@@ -66,3 +66,35 @@ jobs:
         with:
           name: SinhNhat18-android
           path: sinhnhat18/android/bin/*.apk
+
+  # Chay thu app tren dien thoai ao (x86_64): mo game, cham vai cho, chup man
+  # hinh in ra log (dang base64) de xem game co mo duoc khong.
+  thu:
+    needs: android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SinhNhat18-android
+
+      - name: Bat KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Chay tren dien thoai ao
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install -r $(ls *.apk | head -1)
+            adb shell am start -n site.khoidoan.sinhnhat18/org.kivy.android.PythonActivity
+            sleep 45 ; adb exec-out screencap -p > s1.png ; echo "ANH1 $(base64 -w0 s1.png)"
+            adb shell wm size
+            adb shell input tap 1200 560 ; sleep 25 ; adb exec-out screencap -p > s2.png ; echo "ANH2 $(base64 -w0 s2.png)"
+            adb shell input tap 1200 470 ; sleep 60 ; adb exec-out screencap -p > s3.png ; echo "ANH3 $(base64 -w0 s3.png)"
+            adb logcat -d | grep -i "python\|sdl\|fatal\|traceback" | tail -150
