@@ -121,6 +121,8 @@ jobs:
           target: google_apis
           disable-animations: true
           profile: pixel_6
+          # card do hoa gia mac dinh (swiftshader) qua yeu cho Godot: dung ANGLE
+          emulator-options: -no-window -gpu angle_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             adb shell settings put secure immersive_mode_confirmations confirmed
             adb install -r SinhNhat18-Godot.apk
