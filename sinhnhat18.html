@@ -59,7 +59,7 @@
     font-weight:800;font-size:18px;letter-spacing:.04em;padding:17px 38px;border-radius:4px;border:1px solid #ff5a4e33;
     animation:tim 2.4s ease-in-out infinite;transition:background .2s}
   .btn:hover{background:var(--red2)}
-  .btn-phu{background:transparent;border:1px solid var(--red);margin-top:12px}
+  .btn-phu{background:transparent;border:1px solid var(--red);display:flex;width:max-content;margin:6px auto 14px}
   .btn-phu:hover{background:rgba(180,20,20,.25)}
   @keyframes tim{0%,100%{box-shadow:0 0 0 0 rgba(179,32,27,.0)}
     8%{box-shadow:0 0 30px 4px rgba(224,54,44,.55)}16%{box-shadow:0 0 6px 0 rgba(224,54,44,.15)}
@@ -526,6 +526,7 @@
       '</b> · Miễn phí · tải về rồi bấm cài (điện thoại hỏi thì bấm <b>Cho phép cài ứng dụng này</b>)';
     document.querySelectorAll('.btn').forEach(function (b) { b.href = apk; b.innerHTML = '⬇&nbsp; TẢI CHO ANDROID'; });
     document.getElementById('dl-apk').style.display = 'none';
+    document.querySelector('.mo-link').style.display = 'none';
   } else if (dienThoai) {
     document.querySelector('.hero .sub').innerHTML = 'Bản <b>' + document.getElementById('phien-ban').textContent +
       '</b> · Chơi được trên máy tính Windows và điện thoại Android (iPhone chưa chơi được)';
