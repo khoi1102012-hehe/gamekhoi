@@ -516,3 +516,9 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
 - Chữ nhắc phím đổi thành tên nút (`doi_phim`): "[E]" → "[Dùng]", "chuột trái" → "chạm"…
 - Font: dùng Roboto của Android, có đủ dấu tiếng Việt.
 - Trên điện thoại ảo (máy GitHub, không có card đồ hoạ) chỉ được khoảng 3–14 FPS ở độ nét thấp nhất. Điện thoại thật thường mạnh hơn, nhưng chưa đo.
+
+- **Sửa theo ý Khôi (ít nút hơn):**
+  - Bỏ nút Đèn, Pin, Đổi, Túi; chỉ còn cần gạt, vuốt nhìn, Bắn, Dùng, Nhảy, Ngồi, II.
+  - Thanh đồ: ô có đồ có viền sáng lên xuống nhẹ. Chạm vào ô thì cầm lên tay phải, ô đó viền **đỏ**.
+  - Chạm lại vào ô đèn đang cầm: bật / tắt (gần hết pin mà còn pin dự phòng thì thay pin). Chạm lại vào ô súng đang cầm: nạp đạn.
+  - Ô **xanh** có hai mũi tên xoay vòng (`ve_mui_xoay`) nằm cuối thanh đồ: đổi đồ giữa hai tay (phím C).

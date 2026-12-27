@@ -22674,16 +22674,35 @@ def go_hien_het():
 
 
 # Tren dien thoai: chu nhac phim may tinh doi thanh ten nut cam ung
-PHIM_DT = (("[E] / chuột", "[Dùng]"), ("[E]", "[Dùng]"), ("[F]", "[Đèn]"), ("[G]", "[Pin]"),
-           ("[R]", "[Pin]"), ("[Shift]", "[Ngồi]"), ("[Space]", "[Nhảy]"), ("[C]", "[Đổi]"),
-           ("[B]", "[Túi]"), ("chuột trái", "chạm"), ("chuột để", "chạm để"))
+PHIM_DT = (("[E] / chuột", "[Dùng]"), ("[E]", "[Dùng]"), ("[F]", "[chạm lại ô đèn]"),
+           ("[G]", "[chạm lại ô đèn]"), ("[R]", "[chạm lại ô đèn]"), ("Nhấn R", "Chạm lại ô đèn"),
+           ("R nạp đạn", "chạm lại ô súng: nạp đạn"),
+           ("[Shift]", "[Ngồi]"), ("[Space]", "[Nhảy]"), ("[C]", "[ô xanh]"),
+           ("chuột trái", "chạm"), ("chuột để", "chạm để"))
 
 
 def doi_phim(txt):
-    if DIEN_THOAI and txt and ('[' in txt or 'chuột' in txt):
+    if DIEN_THOAI and txt and ('[' in txt or 'chuột' in txt or 'R ' in txt):
         for a, b in PHIM_DT:
             txt = txt.replace(a, b)
     return txt
+
+
+def ve_mui_xoay(s, tam, r, col):
+    """Hai mui ten cong xoay vong (bieu tuong doi tay)."""
+    cx, cy = tam
+    for a0 in (0.25, math.pi + 0.25):
+        diem = [(cx + math.cos(a0 + t * 2.3 / 10) * r, cy - math.sin(a0 + t * 2.3 / 10) * r)
+                for t in range(11)]
+        pygame.draw.lines(s, col, False, diem, 3)
+        ex, ey = diem[-1]
+        a = a0 + 2.3
+        tx, ty = -math.sin(a), -math.cos(a)                 # huong tiep tuyen
+        nx, ny = math.cos(a), -math.sin(a)
+        k = r * .45
+        pygame.draw.polygon(s, col, [(ex + tx * k, ey + ty * k),
+                                     (ex + nx * k * .6, ey + ny * k * .6),
+                                     (ex - nx * k * .6, ey - ny * k * .6)])
 
 
 def text_out(surf, font, txt, col, cx, y, shadow=(0, 0, 0), center=True):
@@ -23311,19 +23330,30 @@ class UI:
         bw = int(H * .074)
         gap = int(H * .008)
         tot = n * bw + (n - 1) * gap
+        if DIEN_THOAI:
+            tot += gap * 3 + bw                     # them o xanh doi tay
         x0 = W // 2 - tot // 2
         yy = int(H * .905)
         self.o_thanh_do = (x0, yy, bw, gap, n)     # cho nut cam ung biet o nao
+        self.thanh_do_tt = dict(ids=[st['id'] for st in slots], R=hand['R'],
+                                doi=pygame.Rect(x0 + n * (bw + gap) + gap * 2, yy, bw, bw)
+                                if DIEN_THOAI else None)
+        nhap = .5 + .5 * math.sin(pygame.time.get_ticks() / 1000.0 * 3.0)   # nhap nhay nhe
         for i, st in enumerate(slots):
             x = x0 + i * (bw + gap)
             isL, isR = (hand['L'] == i and i != 0), (hand['R'] == i)
             bg = pygame.Surface((bw, bw), pygame.SRCALPHA)
             bg.fill((0, 0, 0, 150 if (isL or isR) else 95))
             s.blit(bg, (x, yy))
-            if isR:
+            if isR and DIEN_THOAI:                  # dien thoai: o dang cam vien do
+                pygame.draw.rect(s, (226, 52, 44), (x - 2, yy - 2, bw + 4, bw + 4), 3)
+            elif isR:
                 pygame.draw.rect(s, (236, 232, 216), (x - 2, yy - 2, bw + 4, bw + 4), 3)
             elif isL:
                 pygame.draw.rect(s, (130, 176, 220), (x - 1, yy - 1, bw + 2, bw + 2), 2)
+            elif DIEN_THOAI and st['have']:          # o co do: vien sang len xuong, bao la cham duoc
+                c = int(90 + 120 * nhap)
+                pygame.draw.rect(s, (c, c, c - 8), (x, yy, bw, bw), 2)
             else:
                 pygame.draw.rect(s, (84, 82, 80), (x, yy, bw, bw), 1)
             num = self.f_small.render(str(i + 1), True,
@@ -23336,6 +23366,13 @@ class UI:
             if st.get('so', 0) > 1 and st['have']:          # so luong (vd: may khuc xuong)
                 so = self.f_small.render(str(st['so']), True, (240, 236, 226))
                 s.blit(so, (x + bw - so.get_width() - 3, yy + bw - so.get_height() - 1))
+        if DIEN_THOAI:                                       # o xanh: doi do giua hai tay
+            r = self.thanh_do_tt['doi']
+            bg = pygame.Surface((bw, bw), pygame.SRCALPHA)
+            bg.fill((30, 80, 170, 170))
+            s.blit(bg, r.topleft)
+            pygame.draw.rect(s, (120, 170, 240), r, 2)
+            ve_mui_xoay(s, r.center, int(bw * .30), (236, 240, 250))
 
     def draw(self, scene):
         s, W, H = self.s, self.W, self.H
@@ -23705,10 +23742,6 @@ CU_NUT = [
     ('dung',  .765, .80, .078, "Dùng",  pygame.K_e),
     ('nhay',  .925, .40, .066, "Nhảy",  pygame.K_SPACE),
     ('ngoi',  .800, .54, .060, "Ngồi",  None),
-    ('den',   .690, .62, .056, "Đèn",   pygame.K_f),
-    ('pin',   .700, .40, .050, "Pin",   pygame.K_r),
-    ('doi',   .815, .30, .050, "Đổi",   pygame.K_c),
-    ('tui',   .955, .21, .045, "Túi",   pygame.K_b),
     ('dung2', .955, .085, .045, "II",   pygame.K_ESCAPE),
 ]
 CU_NUT_ZOOM = [('thoat', .90, .12, .060, "Thoát", None)]   # luc cam o khoa / ket
@@ -23729,6 +23762,7 @@ class CamUng:
         self.cham = None           # (x, y) diem cham luc dang cam o khoa / ket
         self.bam = False           # cham mot cai (o khoa / ket / thanh do)
         self.go_nhe = False        # go nhe vao vung nhin
+        self.scene = None
         self.giu_cham = False
         self.hien = True
 
@@ -23768,9 +23802,25 @@ class CamUng:
             o = getattr(ui, 'o_thanh_do', None)            # cham vao o trong thanh do
             if o and not zoom:
                 x0, yy, bw, gap, n = o
-                if yy - 6 <= y <= yy + bw + 6 and x0 <= x < x0 + n * (bw + gap):
-                    i = int((x - x0) // (bw + gap))
-                    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_1 + min(i, 7),
+                tt = getattr(ui, 'thanh_do_tt', None) or {}
+                phim = None
+                if tt.get('doi') and tt['doi'].inflate(8, 12).collidepoint(x, y):
+                    phim = pygame.K_c                           # o xanh: doi do hai tay
+                elif yy - 6 <= y <= yy + bw + 6 and x0 <= x < x0 + n * (bw + gap):
+                    i = min(int((x - x0) // (bw + gap)), 7)
+                    ids = tt.get('ids', [])
+                    sc = self.scene
+                    if i == tt.get('R') and i < len(ids) and ids[i] == 'den':
+                        # cham lai vao den dang cam: bat / tat (het pin thi thay pin)
+                        het = getattr(sc, 'torch_batt', 999) < 30 and \
+                            (getattr(sc, 'inv', None) or {}).get('batt', 0) > 0
+                        phim = pygame.K_r if het else pygame.K_f
+                    elif i == tt.get('R') and i < len(ids) and ids[i] in ('sung', 'shotgun'):
+                        phim = pygame.K_r                       # cham lai vao sung: nap dan
+                    else:
+                        phim = pygame.K_1 + i
+                if phim is not None:
+                    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=phim,
                                                          mod=0, unicode="", scancode=0))
                     self.ngon[fid] = dict(vai='o')
                     return True
@@ -23915,6 +23965,8 @@ def run(scene, screen, ui, audio, clock, chapter=False):
     net_t0 = pygame.time.get_ticks() / 1000.0   # cho may chay on dinh da
     dang_go, co_ti = False, False               # dang go chu vao o (chuong 3)
     cu = CamUng() if DIEN_THOAI else None       # nut cam ung tren dien thoai
+    if cu is not None:
+        cu.scene = scene
     while not scene.done:
         dt = clock.tick(60) / 1000.0
         now = pygame.time.get_ticks() / 1000.0
@@ -24136,6 +24188,7 @@ def run(scene, screen, ui, audio, clock, chapter=False):
         surf = pygame.surfarray.make_surface(np.ascontiguousarray(img.swapaxes(0, 1)))
         pygame.transform.scale(surf, (W, H), screen)
         ui.o_thanh_do = None
+        ui.thanh_do_tt = None
         if hasattr(scene, 'draw_hud'):
             if OPT['scanline']:
                 screen.blit(ui.scan, (0, 0))
