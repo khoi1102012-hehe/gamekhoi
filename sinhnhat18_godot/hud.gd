@@ -18,7 +18,11 @@ const PHIM_DT := [["[E] / chuột", "[Dùng]"], ["[E]", "[Dùng]"], ["[F]", "[ch
 		["R nạp đạn", "chạm lại ô súng: nạp đạn"], ["[Shift]", "[Ngồi]"], ["[Space]", "[Nhảy]"],
 		["[C]", "[ô xanh]"], ["C để đảo tay", "ô xanh để đảo tay"], ["Bấm  E", "Bấm  Dùng"],
 		["chuột trái", "chạm"], ["chuột để", "chạm để"]]
-const MAU_NOI := {"Cổng": Color8(226, 66, 54)}
+const MAU_NOI := {"Cổng": Color8(226, 66, 54), "Minh": Color8(150, 185, 235), "Thảo": Color8(236, 160, 175),
+		"Khoa": Color8(160, 215, 170), "Đầu Lâu": Color8(226, 220, 198), "Bộ Xương": Color8(226, 220, 198),
+		"Chúa Quỷ": Color8(228, 64, 48), "Con quái": Color8(214, 74, 82), "Chàng trai": Color8(170, 196, 226),
+		"Gã lạ mặt": Color8(150, 140, 130), "Tên cầm đầu": Color8(196, 120, 110), "Cái xác": Color8(176, 184, 150),
+		"Mẹ": Color8(214, 150, 170), "": Color8(190, 190, 195)}
 const GO_CPS := 22.0
 const GO_NGHI := {",": .16, ";": .22, ":": .22, ".": .32, "!": .32, "?": .32}
 
@@ -43,7 +47,8 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	f_nho = load("res://font/DejaVuSans.ttf")
 	f_dam = load("res://font/DejaVuSans-Bold.ttf")
-	for id in ["den", "sung", "giay", "ma_cua", "ma_ket", "khoa_ket", "tim"]:
+	for id in ["den", "sung", "giay", "ma_cua", "ma_ket", "khoa_ket", "tim", "dau_lau", "xuong", "gay_sat",
+			"shotgun", "sot", "thanh", "thanhgia", "cuon"]:
 		var p := "res://du_lieu/hinh/icon_%s.png" % id
 		if ResourceLoader.exists(p):
 			icon[id] = load(p)
@@ -106,7 +111,7 @@ func _process(dt: float) -> void:
 		game.go["move"] = Vector2(v.x, -v.y).limit_length(1.0)
 		game.go["sprint"] = v.length() > 1.15 and v.y < 0
 		game.giu_ban = bam.has("ban") or ngon.values().any(func(n): return n["vai"] == "zoom")
-	if game.sub == null:
+	if game.sub == null and not ("dlg" in game and game.dlg != null):
 		go_key = null
 	queue_redraw()
 
@@ -407,7 +412,11 @@ func _ve_theo_muc(W: float, Hh: float, items: Array) -> void:
 			"note":
 				_chu(doi_phim(v), Vector2(W / 2, Hh * .655), sz_nho, Color8(236, 206, 140))
 			"sub":
-				_ve_thoai(W, Hh, v[0], v[1], sz_sub)
+				_ve_thoai(W, Hh, v[0], v[1], sz_sub, v.size() > 2 and v[2], v.size() < 4 or v[3])
+			"hotbar":
+				_ve_thanh_do(W, Hh)
+			"white":
+				draw_rect(Rect2(0, 0, W, Hh), Color8(255, 244, 214, int(255 * minf(1.0, v))))
 			"msg":
 				_chu(v, Vector2(W / 2 + randf_range(-2, 2), Hh * .44 + randf_range(-1, 1)), sz_msg,
 						Color8(172, 20, 24), true, f_dam)
@@ -503,14 +512,15 @@ func _ve_vien_den(W: float, Hh: float, v: float) -> void:
 	draw_texture_rect(_vd_tx, Rect2(0, 0, W, Hh), false)
 
 
-func _ve_thoai(W: float, Hh: float, sp: String, tx: String, sz: int) -> void:
+func _ve_thoai(W: float, Hh: float, sp: String, tx: String, sz: int, cho_bam := false, go := true) -> void:
 	var col: Color = MAU_NOI.get(sp, Color8(210, 210, 210))
 	var y := Hh * .80
 	if sp != "":
 		_chu(sp, Vector2(W / 2, y - Hh * .045), int(maxf(14, Hh / 36)), col, true, f_dam)
 	var dong := _ngat_dong(tx, sz, W * .74)
 	var ca := " ".join(dong)
-	var con := _go_so_chu(sp + "|" + ca, ca, get_process_delta_time())
+	var con := _go_so_chu(sp + "|" + ca, ca, get_process_delta_time()) if go else ca.length()
+	var da_het := con >= ca.length()
 	var body := col if sp != "" else Color8(180, 180, 188)
 	for ln in dong:
 		var k := clampi(con, 0, ln.length())
@@ -521,6 +531,8 @@ func _ve_thoai(W: float, Hh: float, sp: String, tx: String, sz: int) -> void:
 		if k > 0:
 			_chu(hien, Vector2(x0, y + sz), sz, body, false)
 		y += sz * 1.3
+	if cho_bam and da_het:
+		_chu(doi_phim("[E] tiếp"), Vector2(W / 2, y + Hh * .018 + sz * .7), int(maxf(13, Hh / 42)), Color8(170, 168, 158))
 
 
 func _ve_tam_ngam(W: float, Hh: float, sung: bool) -> void:

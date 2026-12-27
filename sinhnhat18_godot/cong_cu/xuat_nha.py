@@ -91,6 +91,123 @@ def xuat_mo_dau():
     print('mo dau', len(nodes), 'node', n, 'tam giac')
 
 
+def xuat_bang_am(ten_bang, sfx):
+    """Bo tieng cua mot cua (NgSfx, DnSfx...): tieng tong hop ghi ra ogg, tieng thu that
+    (AmThat) thi chep file. Ghi am_<ten_bang>.json: ten -> danh sach file."""
+    import pygame
+    am_ra = os.path.join(RA, 'am')
+    os.makedirs(am_ra, exist_ok=True)
+    bang = {}
+    for k, v in sfx.s.items():
+        if isinstance(v, g.AmThat):
+            fs = []
+            for snd in v.ds if hasattr(v, 'ds') else []:
+                pass
+            fs = [f for f in getattr(v, 'ten', [])]
+            if not fs:
+                fs = _file_that(k, ten_bang)
+            for f in fs:
+                shutil.copy(os.path.join(g.AM_DIR, f), os.path.join(am_ra, f))
+            bang[k] = fs
+            continue
+        a = pygame.sndarray.array(v)
+        if a.ndim == 2:
+            a = a[:, 0]
+        sr = pygame.mixer.get_init()[0]
+        ten = '%s_%s' % (ten_bang, k)
+        wav = os.path.join(am_ra, ten + '.wav')
+        with wave.open(wav, 'wb') as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(sr)
+            w.writeframes(a.astype(np.int16).tobytes())
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', wav, '-c:a', 'libvorbis', '-q:a', '3',
+                        os.path.join(am_ra, ten + '.ogg')], check=True)
+        os.remove(wav)
+        bang[k] = [ten + '.ogg']
+    json.dump(dict(bang=bang, lon=sorted(g.AM_LON)),
+              open(os.path.join(RA, 'am_%s.json' % ten_bang), 'w', encoding='utf8'), ensure_ascii=False)
+    return bang
+
+
+def _file_that(k, tien_to):
+    chung, rieng = [], []
+    for f in sorted(os.listdir(g.AM_DIR)):
+        if not f.endswith('.ogg') or f.startswith('nhac_'):
+            continue
+        t = f[:-4]
+        noi = chung
+        if '.' in t:
+            tt, t = t.split('.', 1)
+            if tt != tien_to:
+                continue
+            noi = rieng
+        kk = t.rsplit('_', 1)[0] if t.rsplit('_', 1)[-1].isdigit() else t
+        if kk == k:
+            noi.append(f)
+    return rieng or chung
+
+
+def ten_hoa(ds_tinh, N, them=None):
+    """Dat ten cho moi node: node co ten giu ten, con lai s0, s1..."""
+    ten_cua = {id(v): k for k, v in N.items()}
+    out = {}
+    for i, nd in enumerate(ds_tinh):
+        out[ten_cua.get(id(nd), 's%d' % i)] = nd
+    if them:
+        out.update(them)
+    return out
+
+
+def xuat_c2():
+    """Cua 2: nghia trang (class Chapter2 + NgWorld)."""
+    import pygame
+    pygame.mixer.quit()
+    pygame.mixer.init(22050, -16, 1, 512)
+    c = g.Chapter2(g.RW, g.RH)
+    W = c.W
+    them = {'neck': c.neck, 'o_sang': c.o_sang}
+    for i, (nd, s_) in enumerate(W.doors):
+        them['cuasat%d' % i] = nd
+    for i, nd in enumerate(W.khoi):
+        them['khoi%d' % i] = nd
+    for b in W.bones:
+        them['bone_' + b['id']] = b['node']
+    for k in ('vmL', 'vmR', 'vmB', 'vmTorch', 'vmLens', 'vmGun', 'vmBang', 'vmFlash'):
+        nd = getattr(c, k)
+        nd._vm = True
+        them[k] = nd
+    ds = [nd for nd in W.nodes + W.always if nd not in them.values()]
+    nodes = ten_hoa(ds, W.N, them)
+    out, n = xuat_node(nodes, 'c2.bin')
+    hang = {}
+    for k in dir(g):
+        if k.startswith('NG_') and not callable(getattr(g, k)):
+            hang[k] = getattr(g, k)
+    hang['GLYPH_CONG'] = g.GLYPH_CONG
+    d = dict(nodes=out, hang=hang, boxes=W.boxes, door_box=list(W.door_box),
+             doors=[s_ for (nd, s_) in W.doors],
+             bones=[{k: v for k, v in b.items() if k not in ('node',)} for b in W.bones],
+             lights={k: den(getattr(c, k)) for k in ('lantern', 'skull_light', 'gate_light', 'flash_light',
+                                                      'beam_light', 'torch_light', 'flash_gun', 'cong_do_light')},
+             meet=c.meet_lines())
+    ghi_json('c2.json', d)
+    xuat_bang_am('c2', c.sfx)
+    print('cua 2', len(out), 'node', n, 'tam giac')
+
+
+def xuat_icon():
+    import pygame
+    pygame.init()
+    hinh = os.path.join(RA, 'hinh')
+    os.makedirs(hinh, exist_ok=True)
+    for k in ('den giay ma_cua ma_ket sung gay_sat shotgun sot thanh thanhgia cuon dau_lau xuong '
+              'khoa_ket tim').split():
+        ic = g._icon_ve(k)
+        if ic is not None:
+            pygame.image.save(ic, os.path.join(hinh, 'icon_' + k + '.png'))
+
+
 def main():
     os.makedirs(RA, exist_ok=True)
     if len(sys.argv) > 1:

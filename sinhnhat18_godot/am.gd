@@ -41,6 +41,24 @@ func _ready() -> void:
 	cho = randf_range(30.0, 60.0)
 
 
+# bo tieng rieng cua mot cua (am_c2.json ...): thay han bo tieng cua 1, giong ban Python
+# (moi cua co bo tieng rieng: NgSfx, DnSfx ...).
+func nap_bang(ten: String) -> void:
+	var p := "res://du_lieu/am_%s.json" % ten
+	if not FileAccess.file_exists(p):
+		return
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(p))
+	bang = {}
+	for k in d["bang"]:
+		var ds := []
+		for f in d["bang"][k]:
+			var s = _nap("res://du_lieu/am/" + f)
+			if s:
+				ds.append(s)
+		bang[k] = ds
+	print("[am] bo tieng ", ten, ": ", bang.size(), " tieng")
+
+
 func _nap(duong: String):
 	if not ResourceLoader.exists(duong):
 		return null
