@@ -541,3 +541,26 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
 - Chưa có: con quái, ổ khoá số, két sắt, cổng, cảnh mở đầu, âm thanh, lưu game.
 - Dựng `.apk`: `.github/workflows/build-sinhnhat18-godot.yml` (tải Godot + mẫu xuất, ký bằng khoá riêng có cache). Nhánh main đăng lên Release `sinhnhat18-godot`. Điện thoại ảo phải dùng `-gpu angle_indirect` (card giả mặc định không chạy được Godot).
 - Thử ở máy dựng: `SN18_DT=1 SN18_THU=/duong/dan xvfb-run godot --rendering-driver opengl3 res://chinh.tscn` (tự đi, mở cửa, mở tủ, nhặt pin, chụp ảnh).
+
+## §53. Godot: làm đủ cửa 1
+
+- `cong_cu/xuat_nha.py` giờ tạo hẳn một `Chapter` của bản Python rồi xuất:
+  - `vuc.bin/json`: cái vực (có cầu, hai bàn tay không lúc tỉnh dậy, 4 đèn);
+  - `nha.bin/json`: mọi vật của cửa 1 sau `load_house()`: nhà, sân, cổng, thằng mù, hàm, xúc tu, giọt / vũng máu, vết đạn, tay moi tim, trái tim, lỗ ngực, tay cầm đồ…;
+  - `chung.json`: hằng số + lời thoại (CONG_THOAI, GIAY_DOC, ZK, ZT, HU_*, STAIR…);
+  - `am/*.ogg` + `am.json`: tiếng tổng hợp bằng numpy được ghi ra ogg; có tiếng thu thật trong `sinhnhat18/am` thì chép tiếng thật; thêm 2 bài nhạc nền;
+  - `hinh/`: icon thanh đồ (16x16) và tờ giấy cầm tay.
+- Godot chia file:
+  - `nut.gd` (NutP): giống Node của Python (pos, yaw, pitch, Rm, gone, visible), có `dat_em()` để đổi độ tự sáng cả vật (chữ trên cổng thở nhịp);
+  - `khu.gd`: dựng một khu từ file xuất;
+  - `quai.gd`: Nav (dùng AStarGrid2D) + Monster chép y nguyên;
+  - `am.gd`: phát tiếng theo tên sự kiện, nhạc nền piano im lâu rồi mới vang;
+  - `chinh.gd`: chép class Chapter, cùng tên hàm: ph_nam, ph_wake, ph_jump, ph_portal, ph_cong, nem_tick, ph_house, house_tick, zoom_tick, bao_dong, shoot, xac_tick, moi_tick, scare_tick, sync_viewmodel, frame…;
+  - `hud.gd`: chữ thoại chạy từng chữ, mục tiêu, nhắc phím (đổi tên nút trên điện thoại), viền đỏ khi quái gần, màn ổ khoá số + két sắt, tờ giấy giơ lên đọc, TRỐN ĐI!, viền đen lúc bị hù, màn BẠN ĐÃ CHẾT, màn HẾT CỬA 1.
+- Cửa 1 chơi được từ đầu tới cuối: tỉnh dậy ở vực → cầu → cổng vực → cổng ở sân nói chuyện (Dùng / E để nói tiếp) → ném đèn + giấy → nhà → ổ khoá số → chìa + mật mã két → két (sai mã thì còi hú) → súng → bắn thằng mù → lật xác → moi tim → đưa tim cho cổng → quay lại vực → HẾT CỬA 1. Bị tóm thì có màn hù rồi chết, chơi lại từ đầu.
+- Điện thoại: lúc cổng nói chỉ hiện nút Dùng; ở ổ khoá / két chạm thẳng vào chỗ cần bấm, nút Dùng thành "Chốt", nút II thành "✕" để buông.
+- Thử tự động ở máy dựng:
+  - `SN18_THU=/duong/dan` : tự chơi hết cửa 1, in kết quả từng bước, chụp 14 ảnh;
+  - `SN18_CHET=/duong/dan` : vào thẳng nhà cho quái lao tới, chụp màn hù + màn chết;
+  - thêm `SN18_DT=1` để chạy giao diện điện thoại.
+- Chưa có: cảnh mở đầu sinh nhật, menu, lưu game, bản Windows, cửa 2–5.

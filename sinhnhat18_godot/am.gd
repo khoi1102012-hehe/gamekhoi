@@ -1,0 +1,85 @@
+class_name Am
+extends Node
+# Am thanh: cung ten voi ban Python (events.append('growl') ...). Mot tieng co the
+# co vai ban thu that, choi ngau nhien mot ban. Nhac nen piano: im mot luc lau
+# roi vang mot bai, co tieng lon thi nho dan roi tat (nhu NhacNen ben Python).
+
+var bang := {}                # ten -> [AudioStream]
+var lon := {}
+var kenh: Array = []
+var nhac_bai: Array = []
+var nhac: AudioStreamPlayer
+var cho := 45.0
+var to := 0.8
+
+
+func _ready() -> void:
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://du_lieu/am.json"))
+	for k in d["bang"]:
+		var ds := []
+		for f in d["bang"][k]:
+			var s = _nap("res://du_lieu/am/" + f)
+			if s:
+				ds.append(s)
+		bang[k] = ds
+	for k in d["lon"]:
+		lon[k] = true
+	for f in d["nhac"]:
+		var s = _nap("res://du_lieu/am/" + f)
+		if s:
+			nhac_bai.append(s)
+	for i in 16:
+		var p := AudioStreamPlayer.new()
+		add_child(p)
+		kenh.append(p)
+	var dem := 0
+	for k in bang:
+		dem += bang[k].size()
+	print("[am] nap ", bang.size(), " tieng (", dem, " file), ", nhac_bai.size(), " bai nhac")
+	nhac = AudioStreamPlayer.new()
+	add_child(nhac)
+	cho = randf_range(30.0, 60.0)
+
+
+func _nap(duong: String):
+	if not ResourceLoader.exists(duong):
+		return null
+	return load(duong)
+
+
+func play(ten: String, vol: float = 1.0) -> void:
+	if ten == "ambience" or not bang.has(ten) or bang[ten].is_empty():
+		return
+	if lon.has(ten):
+		im_lang()
+	for p in kenh:
+		if not p.playing:
+			p.stream = bang[ten].pick_random()
+			p.volume_db = linear_to_db(maxf(0.0001, vol * to))
+			p.play()
+			return
+
+
+func dung_het() -> void:
+	for p in kenh:
+		p.stop()
+
+
+func im_lang(giay: float = 25.0) -> void:
+	cho = maxf(cho, giay)
+	if nhac.playing:
+		var tw := create_tween()
+		tw.tween_property(nhac, "volume_db", -60.0, 2.5)
+		tw.tween_callback(nhac.stop)
+
+
+func _process(dt: float) -> void:
+	if nhac_bai.is_empty() or nhac.playing:
+		return
+	cho -= dt
+	if cho > 0:
+		return
+	nhac.stream = nhac_bai.pick_random()
+	nhac.volume_db = linear_to_db(0.55 * to)
+	nhac.play()
+	cho = randf_range(80.0, 160.0)

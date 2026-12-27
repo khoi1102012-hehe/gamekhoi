@@ -1,21 +1,44 @@
 extends Node3D
-# Sinh nhat thu 18 - ban Godot, lam thu cua 1 (can nha).
-# Can nha, do dac, cua, tu... duoc xuat thang tu ban Python (cong_cu/xuat_nha.py)
-# nen y het ban cu. Phan di lai / va cham / tuong tac chep dung logic ban Python.
+# Sinh nhat thu 18 - ban Godot: CUA 1 day du.
+# Moi vat the xuat thang tu ban Python (cong_cu/xuat_nha.py) nen y het ban cu.
+# Logic chep tu class Chapter cua sinhnhat18.py: cung ten ham, cung con so.
 
-const DT_TU_DONG := true          # tren dien thoai thi hien nut cam ung
-
-var D: Dictionary                 # du lieu nha.json
-var H: Dictionary                 # hang so
-var vat := ShaderMaterial.new()
-var nut := {}                     # ten node -> MeshInstance3D
-var vm := {}                      # tay cam do (gan vao camera)
+var H: Dictionary                 # hang so (chung.json)
+var sh: Shader
+var vuc: Khu
+var nha: Khu
+var khu: Khu                      # khu dang o
+var N: Dictionary                 # ten -> NutP cua khu dang o
 var cam: Camera3D
+var env: Environment
+var am: Am
+var hud: Control
+
+var area := "chasm"
+var phase := "NAM"
+var t := 0.0
+var total := 0.0
+var sub = null                    # [nguoi_noi, chu, het_luc]
+var sub_t0 := 0.0
+var objective := ""
+var prompt := ""
+var note := ""
+var note_t := 0.0
+var fade := 1.0
+var eyelid := 0.0
+var red := 0.0
+var events: Array = []
+var fired := {}
+var locked := true
+var dead_t := 0.0
+var scare_t := 0.0
+var xong := ""                    # "chet" / "het_cua"
+var da_nhac := {}
 
 # nguoi choi
 var pos := Vector3.ZERO
-var yaw := PI / 2
-var pitch := -0.08
+var yaw := 0.0
+var pitch := -0.25
 var vel_y := 0.0
 var on_ground := false
 var coyote := 0.0
@@ -23,21 +46,39 @@ var jump_buf := 0.0
 var crouch := false
 var bob := 0.0
 var step_t := 0.0
-var t_tong := 0.0
+var stand_k := 0.0
+var cui := 0.0
+var khoa_xac := false
+var rung_cam := 0.0
+var nhin_tay := 0.0
+var lat_tay := 0.0
+var respawn_pt := Vector3.ZERO
 
-# the gioi
-var blockers: Array = []
-var tuong: Array = []
-var platforms: Array = []
-var items: Array = []
-var cont: Array = []
-var cua: Array = []
-var do_trong := {}
-
-# kho do
+# do dac
+var inv := {"torch": false, "batt": 0, "gun": false, "ammo": 0, "box": 0, "le": 0}
+var torch_on := false
+var torch_batt := 0.0
+var safe_open := false
+var safe_t := 0.0
+var gate_open := false
+var cong_i := 0
+var cong_t := 0.0
+var mat_k := 0.0
+var nem_t := -1.0
+var nem_reg := {}
+var nem_keu := {}
+var den_dat = null
+var doc_k := 0.0
+var doc_mo := false
+var doc_id = null
+var noise_cd := 0.0
+var recoil := 0.0
+var muzzle := 0.0
+var nap := 0.0
+var nap_i := 0
 var slots := [
 	{"id": "tay", "label": "Trống", "have": true},
-	{"id": "den", "label": "Đèn pin", "have": true},
+	{"id": "den", "label": "Đèn pin", "have": false},
 	{"id": "sung", "label": "Súng", "have": false},
 	{"id": "giay", "label": "Mảnh giấy", "have": false},
 	{"id": "ma_cua", "label": "Mật mã cửa", "have": false},
@@ -45,138 +86,242 @@ var slots := [
 	{"id": "khoa_ket", "label": "Chìa khoá két", "have": false},
 	{"id": "tim", "label": "Trái tim", "have": false},
 ]
-var hand := {"L": 0, "R": 1}
-var batt := 0
-var torch_on := true
-var torch_batt := 150.0
+var hand := {"L": 0, "R": 0}
+var zoom = null
+var zm_prev := Vector2.ZERO
+var bao_dong := 0.0
+var bao_coi := 0.0
+var canh_bao_t := 0.0
 
-# chu tren man hinh
-var prompt := ""
-var toast_txt := ""
-var toast_t := 0.0
-var objective := "Đi một vòng quanh nhà (bản thử Godot)"
+# the gioi
+var platforms: Array = []
+var blockers: Array = []
+var tuong: Array = []
+var items: Array = []
+var cont: Array = []
+var cua: Array = []
+var cua2 = null
+var noisy: Array = []
+var do_trong := {}
+var in_safe: Array = []
+var da_nhat := {}
+var lights_vuc: Array = []
+var moon: Dictionary
+var torch: Dictionary
+var flash: Dictionary
+var cong_den: Dictionary
+var den_bao: Dictionary
+var den_ngu: Array = []
+var safe_pt: Vector3
+var gate_pt: Vector3
+var mon: Quai = null
+var mon_wake := 14.0
+var near_mon := 99.0
+var xac = null
+var blood: Array = []
+var giot: Array = []
+var vung: Array = []
+var mau_cd := 0.0
 
 # dieu khien
 var dien_thoai := false
-var hud: Control
-var go := {"move": Vector2.ZERO, "look": Vector2.ZERO, "dung": false, "nhay": false,
-		"sprint": false}
-var den_moon: Dictionary
-var den_ngu: Array = []
-var den_pin: Dictionary
+var go := {"move": Vector2.ZERO, "look": Vector2.ZERO, "sprint": false, "crouch": false}
+var inp := {}
+var chuot_zoom := Vector2(9, 9)
+var giu_ban := false
+var _last_w := -1.0
 
 
 func _ready() -> void:
 	dien_thoai = OS.has_feature("mobile") or OS.get_environment("SN18_DT") != ""
-	var f := FileAccess.open("res://du_lieu/nha.json", FileAccess.READ)
-	D = JSON.parse_string(f.get_as_text())
-	H = D["hang"]
-	vat.shader = load("res://the_gioi.gdshader")
-	_dung_nha()
+	H = JSON.parse_string(FileAccess.get_file_as_string("res://du_lieu/chung.json"))
+	sh = load("res://the_gioi.gdshader")
 	cam = Camera3D.new()
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
 	cam.fov = H["FOV"]
 	cam.near = 0.06
 	cam.far = 120.0
 	add_child(cam)
-	for k in vm:
-		var mi: Node3D = vm[k]
-		remove_child(mi)
-		cam.add_child(mi)
-		mi.transform = Transform3D.IDENTITY
-	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	var fc: Array = D["fog"][1]
-	e.background_color = Color(fc[0] / 255.0, fc[1] / 255.0, fc[2] / 255.0) * 0.55
-	env.environment = e
-	add_child(env)
-	pos = _v3(D["spawn"])
+	var we := WorldEnvironment.new()
+	env = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	we.environment = env
+	add_child(we)
+	am = Am.new()
+	add_child(am)
 	hud = preload("res://hud.gd").new()
 	hud.game = self
 	var lop := CanvasLayer.new()
 	add_child(lop)
 	lop.add_child(hud)
 	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vuc = Khu.new()
+	add_child(vuc)
+	vuc.nap("vuc", sh)
+	load_chasm()
 	if not dien_thoai:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	toast("Bản thử: căn nhà cửa 1 làm bằng Godot", 4.0)
 
 
-func _v3(a) -> Vector3:
+static func v3(a) -> Vector3:
 	return Vector3(a[0], a[1], a[2])
 
 
-# ------------------------------------------------------------------ dung nha
-func _dung_nha() -> void:
-	var bin := FileAccess.get_file_as_bytes("res://du_lieu/nha.bin")
-	var fl := bin.to_float32_array()
-	for nd in D["nodes"]:
-		var off: int = nd["off"]
-		var n: int = nd["n"]
-		var vx := PackedVector3Array()
-		var co := PackedColorArray()
-		var uv := PackedVector2Array()
-		vx.resize(n * 3)
-		co.resize(n * 3)
-		uv.resize(n * 3)
-		for i in n:
-			var b := (off + i) * 13
-			var c := Color(fl[b + 9] / 255.0, fl[b + 10] / 255.0, fl[b + 11] / 255.0)
-			var em := Vector2(fl[b + 12], 0.0)
-			for k in 3:
-				vx[i * 3 + k] = Vector3(fl[b + k * 3], fl[b + k * 3 + 1], fl[b + k * 3 + 2])
-				co[i * 3 + k] = c
-				uv[i * 3 + k] = em
-		var arr := []
-		arr.resize(Mesh.ARRAY_MAX)
-		arr[Mesh.ARRAY_VERTEX] = vx
-		arr[Mesh.ARRAY_COLOR] = co
-		arr[Mesh.ARRAY_TEX_UV] = uv
-		var m := ArrayMesh.new()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		m.surface_set_material(0, vat)
-		var mi := MeshInstance3D.new()
-		mi.mesh = m
-		mi.name = nd["ten"]
-		mi.position = _v3(nd["pos"])
-		if nd["Rm"] != null:
-			var R: Array = nd["Rm"]
-			mi.basis = Basis(Vector3(R[0][0], R[1][0], R[2][0]), Vector3(R[0][1], R[1][1], R[2][1]),
-					Vector3(R[0][2], R[1][2], R[2][2]))
-		else:
-			_dat_goc(mi, nd["yaw"], nd["pitch"])
-		mi.visible = nd["hien"]
-		mi.set_meta("yaw", nd["yaw"])
-		mi.set_meta("pitch", nd["pitch"])
-		if nd["ten"].begins_with("vm_"):
-			vm[nd["ten"].substr(3)] = mi
-		add_child(mi)
-		nut[nd["ten"]] = mi
+func den_tu(d, it_moi = null) -> Dictionary:
+	if d == null:
+		return {}
+	var L := {"pos": v3(d["pos"]), "col": v3(d["col"]), "it": float(d["it"]), "r": float(d["r"])}
+	if d.has("dir"):
+		L["dir"] = v3(d["dir"])
+		L["cos_in"] = d["cos_in"]
+		L["cos_out"] = d["cos_out"]
+	if it_moi != null:
+		L["it"] = it_moi
+	return L
+
+
+# ------------------------------------------------------------------ khu vuc
+func _doi_khu(k: Khu) -> void:
+	for x in [vuc, nha]:
+		if x != null:
+			x.visible = x == k
+	khu = k
+	N = k.N
+
+
+func load_chasm() -> void:
+	_doi_khu(vuc)
+	area = "chasm"
+	var D := vuc.D
+	platforms = D["platforms"]
+	blockers = []
+	tuong = []
+	items = []
+	cont = []
+	cua = []
+	cua2 = null
+	noisy = []
+	pos = v3(D["spawn"])
+	respawn_pt = Vector3(0.0, 0.05, 10.5)
+	vel_y = 0.0
+	lights_vuc = []
+	for l in D["lights"]:
+		lights_vuc.append(den_tu(l))
+	var fc: Array = D["fog"][1]
+	env.background_color = Color(fc[0] / 255.0, fc[1] / 255.0, fc[2] / 255.0) * 0.55
+
+
+func load_house() -> void:
+	if nha == null:
+		nha = Khu.new()
+		add_child(nha)
+		nha.nap("nha", sh)
+	_doi_khu(nha)
+	area = "house"
+	var D := nha.D
 	platforms = D["platforms"]
 	blockers = D["blockers"].duplicate(true)
 	items = D["items"].duplicate(true)
+	for it in items:
+		it["pos"] = v3(it["pos"])
+	noisy = D["noisy"].duplicate(true)
 	cont = D["containers"].duplicate(true)
-	cua = D["cua"].duplicate(true)
-	for c in cua:
-		c["k"] = 1.0
+	in_safe = D["in_safe"].duplicate(true)
+	for it in in_safe:
+		it["pos"] = v3(it["pos"])
+	do_trong = {}
 	for it in D["trong_tu"]:
-		do_trong[it["id"]] = it
-	_loc_tuong()
-	den_moon = D["moon"]
-	den_ngu = D["den_ngu"]
-	den_pin = D["torch"]
+		var x: Dictionary = it.duplicate(true)
+		x["pos"] = v3(x["pos"])
+		do_trong[x["id"]] = x
+	cua = D["cua"].duplicate(true)
+	cua2 = null
+	for c in cua:
+		if c["id"] == D["cua2_id"]:
+			cua2 = c
+	loc_tuong()
+	den_ngu = []
+	for l in D["den_ngu"]:
+		den_ngu.append(den_tu(l))
+	safe_pt = v3(D["safe_pt"])
+	gate_pt = v3(D["gate_pt"])
+	moon = den_tu(D["moon"])
+	torch = den_tu(D["torch"])
+	flash = den_tu(D["flash"])
+	cong_den = den_tu(D["cong_den"])
+	den_bao = den_tu(D["den_bao"])
+	den_bao["it"] = 0.0
+	bao_dong = 0.0
+	bao_coi = 0.0
+	canh_bao_t = 0.0
+	pos = v3(D["spawn"])
+	respawn_pt = pos
+	vel_y = 0.0
+	yaw = PI / 2
+	pitch = -0.08
+	# mau
+	blood = []
+	for i in 20:
+		blood.append({"bit": N["mau%d" % i], "splat": N["vung%d" % i], "live": false,
+				"p": Vector3.ZERO, "v": Vector3.ZERO, "san": 0.0})
+	giot = []
+	vung = []
+	mau_cd = 0.0
+	mon = Quai.new(H, N, D["mon"]["tents"], Vector2(-16.0, -3.6))
+	var HS: Dictionary = H["HOUSE"]
+	mon.navs[1] = Quai.Luoi.new([HS["x0"], HS["x1"] + 2.5, HS["z0"], HS["z1"]], D["nav_blk2"])
+	lam_nav()
+	mon_wake = 14.0
+	xac = null
+	cui = 0.0
+	khoa_xac = false
+	rung_cam = 0.0
+	var fc: Array = D["fog"][1]
+	env.background_color = Color(fc[0] / 255.0, fc[1] / 255.0, fc[2] / 255.0) * 0.55
 
 
-func _dat_goc(mi: Node3D, y: float, p: float) -> void:
-	mi.basis = Basis(Vector3.UP, y) * Basis(Vector3.RIGHT, p)
+func lam_nav() -> void:
+	var blk: Array = nha.D["nav_blk"].duplicate()
+	var khoa: bool = cua2 != null and cua2["khoa"]
+	if khoa:
+		blk.append(cua2["blk"])
+	var Y: Dictionary = H["YARD_R"]
+	mon.navs[0] = Quai.Luoi.new([Y["x0"], Y["x1"], Y["z0"], Y["z1"]], blk)
+	mon.cau_mo = not khoa
+	mon.path = null
 
 
-func _loc_tuong() -> void:
-	tuong = []
-	for b in blockers:
-		if b[5] - b[4] >= 1.2:
-			tuong.append(b)
+# ------------------------------------------------------------------ tien ich
+func say(text: String, dur: float = -1.0, who: String = "") -> void:
+	if dur < 0:
+		dur = maxf(2.4, minf(6.5, 1.2 + text.length() * .062))
+	sub = [who, text, total + dur]
+	sub_t0 = total
+
+
+func toast(text: String, dur: float = 2.6) -> void:
+	note = text
+	note_t = total + dur
+
+
+func nhac_phim(key: String, text: String, dur: float = 4.5) -> void:
+	if da_nhac.has(key):
+		return
+	da_nhac[key] = true
+	toast(text, dur)
+
+
+func ev(ten: String, vol: float = 1.0) -> void:
+	events.append([ten, vol])
+
+
+func goto_(ph: String) -> void:
+	phase = ph
+	t = 0.0
+
+
+func tang_minh() -> int:
+	return 1 if pos.y > 1.6 else 0
 
 
 # ------------------------------------------------------------------ vat ly
@@ -202,8 +347,8 @@ func ground_at(x: float, z: float, y = null, r: float = -1.0):
 			var a0 := x0 if int(dd[0]) == 0 else z0
 			var a1 := x1 if int(dd[0]) == 0 else z1
 			var c := cx if int(dd[0]) == 0 else cz
-			var t := clampf((c - a0) / maxf(1e-6, a1 - a0), 0.0, 1.0)
-			top = dd[1] + (dd[2] - dd[1]) * t
+			var k := clampf((c - a0) / maxf(1e-6, a1 - a0), 0.0, 1.0)
+			top = dd[1] + (dd[2] - dd[1]) * k
 		if y != null and top > y:
 			continue
 		if best == null or top > best:
@@ -212,15 +357,15 @@ func ground_at(x: float, z: float, y = null, r: float = -1.0):
 
 
 func tran_at(x: float, z: float, y: float):
-	var hs: Dictionary = D["house"]
+	var hs: Dictionary = H["HOUSE"]
 	if not (hs["x0"] <= x and x <= hs["x1"] and hs["z0"] <= z and z <= hs["z1"]):
 		return null
-	var tran: float = D["roof_y"]
+	var tran: float = H["ROOF_Y"]
 	for pl in platforms:
 		if pl.size() > 5 and pl[5] != null:
 			continue
 		if pl[0] <= x and x <= pl[1] and pl[2] <= z and z <= pl[3] and pl[4] > y + .5:
-			tran = minf(tran, pl[4] - (D["floor2_y"] - D["wall_h"]))
+			tran = minf(tran, pl[4] - (H["FLOOR2_Y"] - H["WALL_H"]))
 	return tran
 
 
@@ -234,11 +379,24 @@ func blocked(x: float, z: float, y: float) -> bool:
 	return false
 
 
+func noise(loud: float, pt = null) -> void:
+	if crouch:
+		loud *= 0.35
+	if mon == null:
+		return
+	if pt == null:
+		mon.hear(Vector2(pos.x, pos.z), loud, tang_minh())
+	else:
+		mon.hear(pt, loud, 0)
+
+
 func eye_pos() -> Vector3:
-	var h: float = H["EYE_CROUCH"] if crouch else H["EYE_STAND"]
+	var h: float = (H["EYE_CROUCH"] if crouch else H["EYE_STAND"]) - .95 * cui
+	if phase == "NAM" or phase == "WAKE":
+		h = 0.22 + (H["EYE_STAND"] - 0.22) * stand_k
 	var e := pos
 	e.y += h
-	if on_ground:
+	if not locked and on_ground:
 		e.y += sin(step_t * 9.0) * .022 * bob
 	return e
 
@@ -248,12 +406,19 @@ func forward() -> Vector3:
 	return Vector3(-sin(yaw) * cp, sin(pitch), -cos(yaw) * cp)
 
 
-func di_chuyen(dt: float, mv: Vector2, chay: bool, nhay: bool) -> void:
+func Rcam() -> Basis:
+	return Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
+
+
+func move(dt: float) -> void:
+	crouch = bool(inp.get("crouch", false))
+	var mv: Vector2 = inp.get("move", Vector2.ZERO)
 	var mx := mv.x
 	var mz := mv.y
-	var run := chay and not crouch and mz > 0
+	var run: bool = inp.get("sprint", false) and not crouch and mz > 0
 	var spd: float = H["SPD_CROUCH"] if crouch else (H["SPD_RUN"] if run else H["SPD_WALK"])
-	if mx != 0 or mz != 0:
+	var moving := mx != 0 or mz != 0
+	if moving:
 		var n := sqrt(mx * mx + mz * mz)
 		if n > 1.0:
 			mx /= n
@@ -272,7 +437,7 @@ func di_chuyen(dt: float, mv: Vector2, chay: bool, nhay: bool) -> void:
 		step_t += dt * (1.9 if run else (1.0 if not crouch else .55))
 	else:
 		bob *= .90
-	if nhay:
+	if inp.get("jump", false):
 		jump_buf = H["JUMP_BUF"]
 	jump_buf = maxf(0.0, jump_buf - dt)
 	coyote = maxf(0.0, coyote - dt)
@@ -281,37 +446,846 @@ func di_chuyen(dt: float, mv: Vector2, chay: bool, nhay: bool) -> void:
 		on_ground = false
 		coyote = 0.0
 		jump_buf = 0.0
+		noise(9.0)
 	vel_y -= H["GRAV"] * dt
 	pos.y += vel_y * dt
-	if vel_y > 0:
+	if area == "house" and vel_y > 0:
 		var tr = tran_at(pos.x, pos.z, pos.y)
 		var cao := (1.15 if crouch else 1.70) + .10
 		if tr != null and pos.y + cao > tr:
 			pos.y = tr - cao
 			vel_y = 0.0
-	var g = ground_at(pos.x, pos.z, pos.y + 0.45)
+	var yf = pos.y + 0.45 if area == "house" else null
+	var g = ground_at(pos.x, pos.z, yf)
 	if g != null and pos.y <= g + .001 and vel_y <= 0:
+		if not on_ground and vel_y < -4.0:
+			ev("land")
+			noise(9.0)
 		pos.y = g
 		vel_y = 0.0
 		on_ground = true
 		coyote = H["COYOTE"]
 	else:
 		on_ground = false
-	if pos.y < -9.0:
-		pos = _v3(D["spawn"])
+	if moving and on_ground and noise_cd <= 0:
+		if crouch:
+			pass
+		elif run:
+			noise_cd = .30
+			noise(12.0)
+		else:
+			noise_cd = .55
+			noise(6.0)
+	if moving and on_ground:
+		for g2 in noisy:
+			if g2["done"]:
+				continue
+			if pow(pos.x - g2["x"], 2) + pow(pos.z - g2["z"], 2) < pow(g2["r"], 2):
+				g2["done"] = true
+				if N.has(g2["node"]):
+					N[g2["node"]].gone = true
+				ev("glass")
+				noise(16.0)
+				toast("Mảnh kính vỡ dưới chân. Nó nghe thấy rồi.")
+				break
+	if pos.y < H["DEATH_Y"]:
+		die("Mày rơi xuống vực.")
+
+
+# ------------------------------------------------------------------ chet
+func die(reason: String, hu: bool = false) -> void:
+	if dead_t > 0:
+		return
+	red = 1.0
+	if hu:
+		scare_t = 1e-6
+		_hu_u = null
+		dead_t = H["HU_LAO"] + 3.6
+		locked = true
+		ev("scream")
+		say(reason, 3.0)
+	else:
+		dead_t = 2.1
+		ev("die")
+		say(reason, 2.4)
+
+
+var _hu_u = null
+var _hu_xa := 0.0
+var _hu_d0 := 0.0
+
+
+func scare_tick(dt: float) -> void:
+	scare_t += dt
+	var s := scare_t
+	locked = true
+	if mon == null:
+		return
+	var e := eye_pos()
+	var m := mon
+	var HL: float = H["HU_LUI"]
+	var HD: float = H["HU_DUNG"]
+	var HLAO: float = H["HU_LAO"]
+	if _hu_u == null:
+		var ux := m.pos.x - e.x
+		var uz := m.pos.z - e.z
+		var d := Vector2(ux, uz).length()
+		if d < .05:
+			var f0 := forward()
+			ux = f0.x
+			uz = f0.z
+			d = 1.0
+		var r := hu_cho_dung(ux / d, uz / d)
+		_hu_u = r[0]
+		_hu_xa = r[1]
+		_hu_d0 = minf(d, .85)
+	var u: Vector2 = _hu_u
+	var HU_GAN := minf(1.5, _hu_xa - .3)
+	if s < HLAO:
+		var dist: float
+		if s < HL:
+			var k := s / HL
+			k = 1 - pow(1 - k, 3)
+			dist = _hu_d0 + (_hu_xa - _hu_d0) * k
+			m.moving = false
+		elif s < HD:
+			dist = _hu_xa
+			m.moving = false
+		else:
+			var k := (s - HD) / (HLAO - HD)
+			dist = _hu_xa + (HU_GAN - _hu_xa) * k
+			m.moving = true
+			m.walk += dt * 5.0
+		m.step_t += dt
+		var mx := e.x + u.x * dist
+		var mz := e.z + u.y * dist
+		var gy = ground_at(mx, mz, pos.y + .9)
+		if gy == null:
+			gy = pos.y
+		m.pos = Vector3(mx, gy, mz)
+		var want := atan2(-u.x, -u.y)
+		yaw += wrapf(want - yaw, -PI, PI) * minf(1.0, dt * (14 if s < HL else 6))
+		var hy: float = m.pos.y + H["MON_NECK"] + .05
+		var want_p := atan2(hy - e.y, dist)
+		pitch += (want_p - pitch) * minf(1.0, dt * 8)
+		m.yaw = want + PI
+		m.state = "hunt"
+		m.flinch = 0.0
+		for nd in [m.b, m.h] + m.limbs.values():
+			nd.gone = false
+			nd.visible = true
+		for tt in m.tents:
+			tt[0].gone = false
+			tt[0].visible = true
+		m.sync()
+		red = 0.0
+		return
+	s -= HLAO
+	var want2 := atan2(-u.x, -u.y)
+	yaw += wrapf(want2 - yaw, -PI, PI) * minf(1.0, dt * 30)
+	pitch += (-0.16 - pitch) * minf(1.0, dt * 24)
+	var k2 := minf(1.0, s / 0.22)
+	k2 = k2 * k2 * (3 - 2 * k2)
+	var f := forward()
+	var run := sin(s * 44) * .022 * (1 - minf(1.0, s / 1.4))
+	var hp := e + f * (1.35 - 0.71 * k2)
+	hp.y = e.y - 0.28 + run
+	hp.x += run * .7
+	m.h.Rm = null
+	m.h.pos = hp
+	m.h.yaw = yaw + PI
+	m.h.pitch = .30
+	m.h.gone = false
+	m.h.visible = true
+	var bp := e + f * (1.5 - 0.15 * k2)
+	bp.y = pos.y
+	m.b.Rm = null
+	m.b.pos = bp
+	m.b.yaw = yaw + PI
+	for nd in m.limbs.values():
+		nd.gone = true
+	for tt in m.tents:
+		tt[0].gone = true
+	red = 0.30 if (int(s * 19) % 2 == 0) else 0.06
+
+
+func hu_cho_dung(ux: float, uz: float) -> Array:
+	var XMAX: float = H["HU_XA_MAX"]
+	var tot := [xa_(ux, uz, XMAX), ux, uz]
+	if tot[0] < XMAX - .4:
+		var a0 := atan2(uz, ux)
+		for i in range(1, 12):
+			for sg in [1, -1]:
+				var a: float = a0 + sg * i * PI / 12
+				var vx := cos(a)
+				var vz := sin(a)
+				var dd := xa_(vx, vz, XMAX) - i * .04
+				if dd > tot[0] + .05:
+					tot = [dd, vx, vz]
+	return [Vector2(tot[1], tot[2]), maxf(1.2, minf(XMAX - .35, tot[0]))]
+
+
+func xa_(vx: float, vz: float, XMAX: float) -> float:
+	var d := 0.0
+	var gy := pos.y
+	while d < XMAX:
+		var x := pos.x + vx * (d + .1)
+		var z := pos.z + vz * (d + .1)
+		if blocked(x, z, gy):
+			break
+		var g = ground_at(x, z, gy + .45)
+		if g == null or absf(g - gy) > .45:
+			break
+		gy = g
+		d += .1
+	return d - .35
+
+
+# ------------------------------------------------------------------ cap nhat
+func update(dt: float) -> void:
+	dt = minf(dt, .06)
+	t += dt
+	total += dt
+	events = []
+	if sub != null and total > sub[2]:
+		sub = null
+	if note != "" and total > note_t:
+		note = ""
+	red = maxf(0.0, red - dt * (0.5 if dead_t > 0 else 1.6))
+	noise_cd = maxf(0.0, noise_cd - dt)
+	if dead_t > 0:
+		dead_t -= dt
+		if scare_t > 0 and scare_t < H["HU_LAO"] + 1.55:
+			scare_tick(dt)
+		if dead_t <= 0:
+			xong = "chet"
+			red = 0.5
+		return
+	if not locked and zoom == null and not khoa_xac:
+		yaw -= inp["look"].x * H["MOUSE_SENS"]
+		pitch = clampf(pitch - inp["look"].y * H["MOUSE_SENS"], -1.35, 1.35)
+		move(dt)
+	call("ph_" + phase.to_lower(), dt)
+	if area == "house":
+		house_tick(dt)
+	else:
+		chasm_tick(dt)
+
+
+func chasm_tick(_dt: float) -> void:
+	var p := 0.80 + 0.34 * sin(total * 1.55) + 0.10 * sin(total * 5.3 + 1.1)
+	N["conggl"].dat_em(1.15 * p)
+	lights_vuc[3]["it"] = 1.45 * p
+
+
+# ------------------------------------------------------------------ cac man
+func ph_nam(_dt: float) -> void:
+	locked = true
+	fade = maxf(0.0, 1.0 - t / 3.4)
+	if not fired.has("n_land"):
+		fired["n_land"] = true
+		ev("land")
+	if t < 2.9:
+		stand_k = 0.0
+		yaw = 1.18
+		pitch = -0.30 + sin(t * 1.45) * .04
+		eyelid = maxf(0.0, .66 * (1.0 - t / 3.6))
+	else:
+		var k := minf(1.0, (t - 2.9) / 2.2)
+		k = k * k * (3 - 2 * k)
+		stand_k = 0.42 * k
+		yaw = 1.18 * (1 - k)
+		pitch = -0.30 + 0.22 * k
+		eyelid = 0.0
+	if t > 4.0 and not fired.has("n1"):
+		fired["n1"] = true
+		ev("heart")
+	if t > 5.4:
+		red = .4
+		goto_("WAKE")
+
+
+func _em(u: float) -> float:
+	u = clampf(u, 0.0, 1.0)
+	return u * u * (3 - 2 * u)
+
+
+func ph_wake(dt: float) -> void:
+	locked = true
+	var k := minf(1.0, t / 2.6)
+	k = k * k * (3 - 2 * k)
+	stand_k = 0.42 + 0.58 * k
+	yaw *= (1 - minf(1.0, dt * 1.2))
+	if t > 3.0 and not fired.has("w0"):
+		fired["w0"] = true
+		say("Cái giấc mơ quái quỷ gì thế này?", 3.2)
+	nhin_tay = _em((t - 3.9) / 1.0) * (1.0 - _em((t - 8.1) / .9))
+	lat_tay = _em((t - 5.6) / .7) * (1.0 - _em((t - 7.0) / .6))
+	pitch = -0.08 - 0.09 * k - .26 * nhin_tay
+	if t > 9.3:
+		nhin_tay = 0.0
+		locked = false
+		goto_("JUMP")
+
+
+func dat_tay_tran(e: Vector3) -> void:
+	if area != "chasm":
+		return
+	var k := nhin_tay if phase == "WAKE" else 0.0
+	for tag in ["L", "R"]:
+		var nd: NutP = N["vm_tay_tran_" + tag]
+		var sd := -1.0 if tag == "L" else 1.0
+		nd.visible = k > .01
+		if not nd.visible:
+			continue
+		var R := Rcam()
+		var run := sin(total * 23.0 + sd) * .004
+		var o := Vector3(sd * (.15 - .03 * k), -.52 + .38 * k + run, -.40 + .02 * sd * run)
+		var lat := PI * .92 * lat_tay * sd
+		var cupv := .12 * sin(total * 1.7 + sd)
+		var L := Basis(Vector3.RIGHT, -.55 + .25 * k + cupv * .3) \
+				* Basis(Vector3(0, 0, 1), -sd * (.30 - .10 * k)) * Basis(Vector3.UP, lat - sd * .25)
+		nd.Rm = (R * L) * Basis.from_scale(Vector3(.86, .86, .86))
+		nd.pos = e + R * o
+
+
+func ph_jump(_dt: float) -> void:
+	objective = "Đi qua cầu, bước vào cánh cổng"
+	prompt = ""
+	if vao_cong_vuc():
+		ev("warp")
+		goto_("PORTAL")
+
+
+func vao_cong_vuc() -> bool:
+	var G: Array = H["GATE_PT"]
+	return absf(pos.x - G[0]) < H["GATE_W"] + .25 and pos.z < G[2] + .6 \
+			and -2.0 < pos.y and pos.y < H["GATE_H"] + 1.0
+
+
+func ph_portal(_dt: float) -> void:
+	locked = true
+	fade = minf(1.0, t / 1.4)
+	if t > 1.5 and area == "chasm":
+		load_house()
+		pos = Vector3(gate_pt.x - 4.2, 0.0, gate_pt.z)
+		respawn_pt = pos
+		yaw = PI / 2
+		pitch = -0.06
 		vel_y = 0.0
+		phase = "CONG"
+		t = 0.0
+		fade = 1.0
+
+
+func ph_cong(dt: float) -> void:
+	locked = true
+	fade = maxf(0.0, 1.0 - t / 2.2)
+	if t > 1.3:
+		var k := minf(1.0, (t - 1.3) / 1.9)
+		k = k * k * (3 - 2 * k)
+		yaw = PI / 2 - PI * k
+		if nem_t < 0:
+			pitch = -0.06
+	cong_mat_tick()
+	if t < 3.0:
+		return
+	var CT: Array = H["CONG_THOAI"]
+	if cong_i < CT.size():
+		mat_k = minf(1.0, mat_k + dt / 0.9)
+		if mat_k < 1.0:
+			return
+		if sub == null:
+			var who: String = CT[cong_i][0]
+			if who != "":
+				ev("warp" if cong_i == 0 else "whisper")
+			say(CT[cong_i][1], 999.0, who)
+			cong_t = total
+		else:
+			var cho := total - cong_t
+			prompt = "▶   Bấm  E  để nói tiếp"
+			if inp.get("interact", false) and cho > 0.40 and hud.go_dang_chay():
+				hud.go_hien_het()
+			elif (inp.get("interact", false) and cho > 0.40) or cho > 9.0:
+				sub = null
+				cong_i += 1
+	else:
+		prompt = ""
+		if nem_t < 0:
+			bat_dau_nem()
+		var dn: Vector3 = N["it_den_nem"].pos
+		var e := eye_pos()
+		var dx := dn.x - e.x
+		var dz := dn.z - e.z
+		var muc_p := atan2(dn.y - e.y, maxf(.3, Vector2(dx, dz).length()))
+		var muc_y := atan2(-dx, -dz)
+		var w := minf(1.0, dt * 3.2)
+		pitch += (muc_p - pitch) * w
+		yaw += wrapf(muc_y - yaw, -PI, PI) * w
+		mat_k = maxf(0.0, mat_k - dt / 1.1)
+		if mat_k <= 0.0 and nem_t > H["NEM_DEN_T"] + 2.2:
+			mat_k = 0.0
+			cong_mat_tick()
+			phase = "HOUSE"
+			t = 2.0
+			locked = false
+			mon_wake = H["MON_WAKE"]
+
+
+func bat_dau_nem() -> void:
+	nem_t = 0.0
+	nem_reg = {}
+	nem_keu = {}
+	for nm in ["it_den_nem", "it_giay_nem"]:
+		N[nm].gone = false
+	if not da_nhat.has("den_nem"):
+		den_dat = {"pos": Vector3.ZERO, "col": Vector3(255, 246, 216), "it": 1.15, "r": 7.0,
+				"dir": Vector3(-1, 0, 0), "cos_in": cos(deg_to_rad(15)), "cos_out": cos(deg_to_rad(33))}
+	ev("warp")
+
+
+func nem_tick(dt: float) -> void:
+	if nem_t < 0:
+		return
+	nem_t += dt
+	var tt := nem_t
+	var CM: Array = H["CONG_MAT_P"]
+	var o := Vector3(CM[0] - .15, CM[1] - .10, CM[2])
+	for row in [["den_nem", H["DEN_NEM_TOI"], H["NEM_DEN_T"], .95, "Đèn pin", "torch"],
+			["giay_nem", H["GIAY_NEM_TOI"], H["NEM_GIAY_T"], .70, "Mảnh giấy", "note"]]:
+		var iid: String = row[0]
+		if da_nhat.has(iid):
+			continue
+		var nd: NutP = N["it_" + iid]
+		var toi: Array = row[1]
+		var T: float = row[2]
+		var cao: float = row[3]
+		var kind: String = row[5]
+		var dich := Vector3(toi[0], 0.0, toi[1])
+		var huong := atan2(dich.x - o.x, dich.z - o.z)
+		if tt < T:
+			var u := tt / T
+			var p := o + (dich - o) * u
+			p.y = o.y * (1 - u) + .05 * u + cao * u * (1 - u) * 2
+			nd.pos = p
+			if kind == "torch":
+				nd.yaw = huong + .4
+				nd.pitch = PI / 2 + 4 * PI * u
+			else:
+				nd.yaw = huong + 7.0 * tt
+				nd.pitch = .5 * sin(tt * 17.0) * (1 - u)
+		else:
+			var t2 := tt - T
+			if kind == "torch":
+				nd.yaw = huong + .4 + 13.0 * (1 - exp(-1.05 * t2))
+				nd.pitch = PI / 2
+				var tr := .40 * (1 - exp(-3.0 * t2))
+				nd.pos = Vector3(dich.x + sin(huong) * tr, .05, dich.z + cos(huong) * tr)
+			else:
+				nd.yaw = huong + 7.0 * T
+				nd.pitch = 0.0
+				nd.pos = Vector3(dich.x, 0.0, dich.z)
+			if not nem_keu.has(iid):
+				nem_keu[iid] = true
+				ev("switch" if kind == "torch" else "pickup")
+			if not nem_reg.has(iid):
+				nem_reg[iid] = true
+				items.append({"id": iid, "kind": kind, "label": row[4], "slot": "giay", "pos": nd.pos})
+			for it in items:
+				if it["id"] == iid:
+					it["pos"] = nd.pos
+		if kind == "torch" and den_dat != null:
+			var R := nd.R()
+			den_dat["pos"] = nd.pos + R * Vector3(0.0, .34, 0.0)
+			den_dat["dir"] = (R * Vector3.UP).normalized()
+			den_dat["it"] = 1.15 * (1.0 + .04 * sin(total * 29))
+
+
+func cong_mat_tick() -> void:
+	for nm in ["cong_mat", "cong_nguoi", "cong_mi1", "cong_mi2"]:
+		if N.has(nm):
+			N[nm].gone = true
+	cong_den["it"] = 1.6 * mat_k * (0.85 + 0.15 * sin(total * 7))
+	N["gate_gl"].dat_em(1.15 + 1.2 * mat_k)
+
+
+func ph_house(_dt: float) -> void:
+	fade = maxf(0.0, 1.0 - t / 1.6)
+	locked = t < 1.0
+	if t > 4.0 and not locked:
+		nhac_phim("ron_ren", "[Shift] đi rón rén — bước nhẹ, đỡ gây tiếng động")
+	var GZ: Array = H["GATE_Z"]
+	if gate_open and pos.x > gate_pt.x - .45 and GZ[0] - .2 <= pos.z and pos.z <= GZ[1] + .2:
+		goto_("NEM")
+
+
+func ph_nem(_dt: float) -> void:
+	locked = true
+	fade = minf(1.0, t / 1.8)
+	if t > 0.2 and not fired.has("nem0"):
+		fired["nem0"] = true
+		ev("warp")
+	if t > 2.4 and area == "house":
+		load_chasm()
+		pos = Vector3(0.0, 0.05, 10.5)
+		respawn_pt = pos
+		yaw = 0.0
+		pitch = -0.05
+		vel_y = 0.0
+		on_ground = true
+		mon = null
+		goto_("DUONG")
+		fade = 1.0
+
+
+func ph_duong(_dt: float) -> void:
+	fade = maxf(0.0, 1.0 - t / 2.0)
+	locked = t < 1.2
+	objective = "Đi tới cánh cổng"
+	if vao_cong_vuc():
+		ev("warp")
+		goto_("SANG2")
+
+
+func ph_sang2(_dt: float) -> void:
+	locked = true
+	fade = minf(1.0, t / 1.6)
+	if t > 2.2:
+		xong = "het_cua"
+
+
+# ------------------------------------------------------------------ can nha
+func house_tick(dt: float) -> void:
+	nem_tick(dt)
+	bao_dong_tick(dt)
+	if not khoa_xac:
+		var muc := .40 if (zoom != null and zoom["kind"] == "ket") else 0.0
+		cui += clampf(muc - cui, -dt / .35, dt / .5)
+	if zoom != null:
+		zoom_tick(dt)
+		inp = {"look": Vector2.ZERO, "move": Vector2.ZERO}
+		prompt = ""
+		note = ""
+	if not gate_open:
+		var p := 0.80 + 0.34 * sin(total * 1.55) + 0.10 * sin(total * 5.3 + 1.1)
+		N["gate_gl"].dat_em(1.15 * p)
+	var gi = giay_hand()
+	var gid = holding(gi) if gi != null else null
+	if gid != doc_id:
+		doc_mo = false
+		doc_k = 0.0
+		doc_id = gid
+	doc_k += clampf((1.0 if doc_mo else 0.0) - doc_k, -dt / .28, dt / .28)
+	if phase == "CONG":
+		mon_wake = H["MON_WAKE"]
+		return
+	# den pin
+	if torch_hand() != null:
+		if inp.get("torch", false):
+			if torch_batt > 0:
+				torch_on = not torch_on
+				ev("switch")
+			else:
+				toast("Đèn hết pin. Nhấn R để thay.")
+		if inp.get("battery", false) and not nap_uu_tien():
+			if inv["batt"] > 0 and torch_batt < 30:
+				inv["batt"] -= 1
+				torch_batt = 210.0
+				toast("Đã thay pin mới.")
+				ev("switch")
+			elif inv["batt"] <= 0:
+				toast("Không còn viên pin nào.")
+		if torch_on:
+			torch_batt -= dt
+			if 0 < torch_batt and torch_batt < 25 and inv["batt"] > 0:
+				nhac_phim("pin_yeu", "Đèn sắp hết pin — bấm [G] để thay")
+			if torch_batt <= 0:
+				torch_batt = 0.0
+				torch_on = false
+				toast("Đèn pin tắt ngóm.")
+	var sc: int = inp.get("scroll", 0)
+	if sc != 0:
+		cycle_hand("R", -1 if sc > 0 else 1)
+	if inp.get("hand_l", false):
+		cycle_hand("L", 1)
+	if inp.get("swap", false):
+		swap_hands()
+	var sl: int = inp.get("slot", 0)
+	if sl > 0:
+		var k := sl - 1
+		if k < slots.size() and (slots[k]["have"] or k == 0):
+			if k == 0 or hand["L"] != k:
+				hand["R"] = k
+	# sung
+	recoil = maxf(0.0, recoil - dt * 7.0)
+	muzzle = maxf(0.0, muzzle - dt)
+	var gh = gun_hand()
+	var NT: Array = H["NAP_TIENG"]
+	if nap > 0:
+		nap = maxf(0.0, nap - dt)
+		while nap_i < NT.size() and 1.0 - nap / H["NAP_LAU"] >= NT[nap_i][0]:
+			ev(NT[nap_i][1], .85)
+			nap_i += 1
+		if nap <= 0:
+			nap_xong()
+	elif inp.get("reload", false) and gh != null and dead_t <= 0:
+		nap_dan()
+	gi = giay_hand()
+	if inp.get("shoot", false) and gi != null and (gi == "R" or gh == null):
+		doc_mo = not doc_mo
+	elif inp.get("shoot", false) and gh != null and dead_t <= 0:
+		shoot()
+	# cua, tu
+	for cu in cua:
+		if cu["k"] < 1.0:
+			cu["k"] = minf(1.0, cu["k"] + dt / 0.55)
+			var kk: float = cu["k"] * cu["k"] * (3 - 2 * cu["k"])
+			N[cu["node"]].yaw = cu["yaw"] * (kk if cu["open"] else 1 - kk)
+	for ct in cont:
+		if ct["open"] and ct["k"] < 1.0:
+			ct["k"] = minf(1.0, ct["k"] + dt / 0.85)
+			var kk: float = ct["k"] * ct["k"] * (3 - 2 * ct["k"])
+			var nd: NutP = N[ct["door"]]
+			if ct.get("truot") != null:
+				nd.pos.x = ct["x"] + ct["truot"][0] * kk
+				nd.pos.z = ct["z"] + ct["truot"][1] * kk
+			elif absf(ct["yaw"]) > 0.01:
+				nd.yaw = ct.get("yaw0", 0.0) + ct["yaw"] * kk
+			else:
+				nd.pitch = 1.30 * kk
+	if safe_open and safe_t < 1.0:
+		safe_t = minf(1.0, safe_t + dt / 1.15)
+		var k2 := safe_t * safe_t * (3 - 2 * safe_t)
+		N[nha.D["safe_door"]].yaw = nha.D["safe_yaw"] - 1.50 * k2
+	update_blood(dt)
+	vet_tick()
+	if xac != null:
+		xac_tick(dt)
+	# quai
+	if mon != null:
+		mon_wake -= dt
+		if mon_wake <= 0 and mon.state == "sleep":
+			mon.state = "wander"
+			ev("growl", 0.9)
+		mon.update(dt, Vector2(pos.x, pos.z), events, tang_minh())
+		mon.sync()
+		if not fired.has("gan_quai") and mon.state != "dead":
+			if Vector2(mon.pos.x - pos.x, mon.pos.z - pos.z).length() < H["GAN_QUAI_LAN_DAU"]:
+				fired["gan_quai"] = true
+				say("Cảm giác như có bước chân và tiếng thở của ai đó.", 4.0)
+		if mon.state != "sleep" and mon.state != "dead":
+			var mf := Vector2(-sin(mon.yaw), -cos(mon.yaw))
+			for cu in cua:
+				if cu["open"] or cu["khoa"] or absf(cu["y"] - mon.pos.y) > 1.5:
+					continue
+				var dx: float = cu["x"] - mon.pos.x
+				var dz: float = cu["z"] - mon.pos.z
+				var d := sqrt(dx * dx + dz * dz)
+				if d > 0.95 or d < 1e-4:
+					continue
+				if (dx * mf.x + dz * mf.y) / d > 0.55:
+					mo_cua(cu, true)
+			var d2 := Vector2(pos.x - mon.pos.x, pos.z - mon.pos.z).length()
+			if absf(pos.y - mon.pos.y) > 1.2:
+				d2 = 99.0
+			if d2 < 0.85:
+				die("Nó tóm được mày.", true)
+			near_mon = d2
+		else:
+			near_mon = 99.0
+	if zoom == null:
+		interact()
+	set_objective()
+
+
+func nap_uu_tien() -> bool:
+	return inp.get("reload", false) and inv["gun"] and gun_hand() != null and nap <= 0 \
+			and inv["ammo"] < H["BANG_DAN"] and du_tru() > 0
+
+
+func du_tru() -> int:
+	return inv["le"] + inv["box"] * int(H["BANG_DAN"])
+
+
+func nap_dan() -> bool:
+	if nap > 0 or not inv["gun"]:
+		return false
+	if inv["ammo"] >= H["BANG_DAN"]:
+		toast("Băng đạn đã đầy.")
+		return false
+	if du_tru() <= 0:
+		toast("Không còn viên nào để nạp.")
+		return false
+	nap = H["NAP_LAU"]
+	nap_i = 0
+	noise(12.0)
+	return true
+
+
+func nap_xong() -> void:
+	nap = 0.0
+	var BD: int = int(H["BANG_DAN"])
+	var can: int = BD - inv["ammo"]
+	while inv["le"] < can and inv["box"] > 0:
+		inv["box"] -= 1
+		inv["le"] += BD
+	var lay: int = mini(can, inv["le"])
+	inv["le"] -= lay
+	inv["ammo"] += lay
+	toast("Nạp xong. %d viên trong băng." % inv["ammo"])
+
+
+func shoot() -> void:
+	if nap > 0:
+		return
+	if inv["ammo"] <= 0:
+		if du_tru() > 0:
+			toast("Hết băng. Đang nạp…")
+			nap_dan()
+		else:
+			toast("Hết đạn.")
+			ev("locked", .5)
+		return
+	inv["ammo"] -= 1
+	ev("shot")
+	noise(30.0)
+	recoil = 1.0
+	muzzle = 0.075
+	var m := mon
+	if m != null and m.state != "sleep" and m.state != "dead" and absf(m.pos.y - pos.y) < 1.4:
+		var dx := m.pos.x - pos.x
+		var dz := m.pos.z - pos.z
+		var d := sqrt(dx * dx + dz * dz)
+		var fx := -sin(yaw)
+		var fz := -cos(yaw)
+		if d < 15 and (dx * fx + dz * fz) / maxf(d, .01) > 0.930:
+			var r := m.shot()
+			spray_blood(Vector3(m.pos.x, m.pos.y + 1.15, m.pos.z), 20)
+			red = maxf(red, .22)
+			ev("growl", 1.0)
+			if r == "kill":
+				ev("stinger")
+				m.sync()
+				var p0 := {}
+				for k in m.limbs:
+					p0[k] = m.limbs[k].pitch
+				xac = {"p": m.pos, "yaw": m.yaw, "nga": 0.0, "lat": 0.0, "dung": 0.0, "vung": 0.0,
+						"p0": p0, "b0": m.b.pitch, "h0": m.h.pitch, "lat_on": false, "moi": -1.0,
+						"xong": false, "keu": false, "nen": H["FLOOR2_Y"] if m.tang == 1 else 0.0}
+
+
+# ------------------------------------------------------------------ do dac
+func holding(h) -> String:
+	return slots[hand[h]]["id"]
+
+
+func gun_hand():
+	for h in ["R", "L"]:
+		if holding(h) == "sung" and inv["gun"]:
+			return h
+	return null
+
+
+func giay_hand():
+	for h in ["R", "L"]:
+		if H["GIAY_DOC"].has(holding(h)):
+			return h
+	return null
+
+
+func torch_hand():
+	for h in ["L", "R"]:
+		if holding(h) == "den" and inv["torch"]:
+			return h
+	return null
+
+
+func co(slot_id: String) -> bool:
+	for st in slots:
+		if st["id"] == slot_id and st["have"]:
+			return true
+	return false
+
+
+func co_do(slot_id: String, c: bool = true) -> void:
+	for i in slots.size():
+		if slots[i]["id"] == slot_id:
+			slots[i]["have"] = c
+			if not c:
+				for h in ["L", "R"]:
+					if hand[h] == i:
+						hand[h] = 0
+
+
+func equip(slot_id: String) -> void:
+	var idx := 0
+	for i in slots.size():
+		if slots[i]["id"] == slot_id:
+			idx = i
+	slots[idx]["have"] = true
+	if hand["R"] == idx or hand["L"] == idx:
+		return
+	var cu: int = hand["R"]
+	hand["R"] = idx
+	if cu != 0:
+		hand["L"] = cu
+
+
+func cycle_hand(h: String, d: int) -> void:
+	var n := slots.size()
+	var other := "R" if h == "L" else "L"
+	var i: int = hand[h]
+	for _k in n:
+		i = (i + d + n) % n
+		var s: Dictionary = slots[i]
+		if not (s["have"] or s["id"] == "tay"):
+			continue
+		if i != 0 and hand[other] == i:
+			continue
+		break
+	hand[h] = i
+
+
+func swap_hands() -> void:
+	var a: int = hand["L"]
+	hand["L"] = hand["R"]
+	hand["R"] = a
+
+
+func chon_o(i: int) -> void:
+	# dien thoai: cham o = cam len tay phai; cham lai o dang cam: den bat/tat (yeu thi thay pin),
+	# sung thi nap dan
+	if i >= slots.size() or not slots[i]["have"]:
+		return
+	if hand["R"] == i:
+		if slots[i]["id"] == "den":
+			if torch_batt < 30 and inv["batt"] > 0:
+				inp["battery"] = true
+			else:
+				inp["torch"] = true
+		elif slots[i]["id"] == "sung":
+			inp["reload"] = true
+		return
+	inp["slot"] = i + 1
 
 
 # ------------------------------------------------------------------ tuong tac
+func loc_tuong() -> void:
+	tuong = []
+	for b in blockers:
+		if b[5] - b[4] >= 1.2:
+			tuong.append(b)
+
+
 func thay_duoc(x0: float, z0: float, x1: float, z1: float, y: float) -> bool:
 	var tu := []
-	for t in tuong:
-		if t[0] < x1 and x1 < t[1] and t[2] < z1 and z1 < t[3]:
+	for tt in tuong:
+		if tt[0] < x1 and x1 < tt[1] and tt[2] < z1 and z1 < tt[3]:
 			continue
-		if t[0] < x0 and x0 < t[1] and t[2] < z0 and z0 < t[3]:
+		if tt[0] < x0 and x0 < tt[1] and tt[2] < z0 and z0 < tt[3]:
 			continue
-		if t[4] < y + 1.3 and t[5] > y + 0.3:
-			tu.append(t)
+		if tt[4] < y + 1.3 and tt[5] > y + 0.3:
+			tu.append(tt)
 	if tu.is_empty():
 		return true
 	var n := maxi(2, int(Vector2(x1 - x0, z1 - z0).length() / 0.18))
@@ -319,14 +1293,14 @@ func thay_duoc(x0: float, z0: float, x1: float, z1: float, y: float) -> bool:
 		var k := float(i) / n
 		var x := x0 + (x1 - x0) * k
 		var z := z0 + (z1 - z0) * k
-		for t in tu:
-			if t[0] < x and x < t[1] and t[2] < z and z < t[3]:
+		for tt in tu:
+			if tt[0] < x and x < tt[1] and tt[2] < z and z < tt[3]:
 				return false
 	return true
 
 
-func _nhin(eye: Vector3, fw: Vector3, diem: Vector3, r: float, tam: float):
-	var v := diem - eye
+func _nhin(e: Vector3, fw: Vector3, diem: Vector3, r: float, tam: float):
+	var v := diem - e
 	var d := v.length()
 	var doc := v.dot(fw)
 	if d > tam or doc <= .05 or absf(v.y) > 2.2:
@@ -340,311 +1314,880 @@ func _nhin(eye: Vector3, fw: Vector3, diem: Vector3, r: float, tam: float):
 	return lech / cho + d * .05
 
 
-func tuong_tac(bam: bool) -> void:
+func interact() -> void:
 	prompt = ""
-	var eye := eye_pos()
+	if khoa_xac:
+		return
+	var pressed: bool = inp.get("interact", false)
+	var e := eye_pos()
 	var fw := forward()
-	var best = null
-	var bk := ""
-	var bo = null
+	var cands := []
 	for it in items:
-		var p := _v3(it["pos"]) + Vector3(0, .05, 0)
-		var sc = _nhin(eye, fw, p, .22, 2.3)
-		if sc != null and (best == null or sc < best):
-			best = sc; bk = "item"; bo = it
+		var p: Vector3 = it["pos"]
+		_them(cands, "item", it, _nhin(e, fw, p + Vector3(0, .05, 0), .22, 2.3))
 	for ct in cont:
 		if not ct["open"]:
 			var w: float = ct.get("w", .8)
 			var h: float = ct.get("h", 1.0)
-			var p := Vector3(ct["x"], ct.get("y", 0.0) + minf(h, 1.7) * .5, ct["z"])
-			var sc = _nhin(eye, fw, p, minf(.55, maxf(w, h) * .5), 2.4)
-			if sc != null and (best == null or sc < best):
-				best = sc; bk = "cont"; bo = ct
+			var cy: float = ct.get("y", 0.0) + minf(h, 1.7) * .5
+			_them(cands, "cont", ct, _nhin(e, fw, Vector3(ct["x"], cy, ct["z"]), minf(.55, maxf(w, h) * .5), 2.4))
 	for cu in cua:
-		var sc = _nhin(eye, fw, Vector3(cu["x"], cu["y"] + 1.0, cu["z"]), .50, 2.3)
-		if sc != null and (best == null or sc < best):
-			best = sc; bk = "cua"; bo = cu
-	var sp: Array = D["safe_pt"]
-	var sc2 = _nhin(eye, fw, Vector3(sp[0], .45, sp[2]), .45, 2.3)
-	if sc2 != null and (best == null or sc2 < best):
-		best = sc2; bk = "safe"; bo = null
-	if best == null:
+		_them(cands, "cua", cu, _nhin(e, fw, Vector3(cu["x"], cu["y"] + 1.0, cu["z"]), .50, 2.3))
+	if not safe_open:
+		_them(cands, "safe", null, _nhin(e, fw, Vector3(safe_pt.x, .45, safe_pt.z), .45, 2.3))
+	if not gate_open:
+		_them(cands, "gate", null, _nhin(e, fw, Vector3(gate_pt.x, 1.2, gate_pt.z), .85, 3.2))
+	if xac != null and xac["nga"] >= 1.0 and not xac["xong"] and not khoa_xac:
+		_them(cands, "xac", null, _nhin(e, fw, xac_diem(Vector3(0, .9, 0)), .75, 2.8))
+	if cands.is_empty():
+		if giay_hand() != null:
+			if not doc_mo:
+				prompt = "[E]  Giơ mảnh giấy lên đọc"
+			if pressed:
+				doc_mo = not doc_mo
 		return
-	if bk == "item":
-		prompt = "[Dùng]  Nhặt " + bo["label"]
-		if bam:
-			_nhat(bo)
-	elif bk == "cont":
-		prompt = "[Dùng]  Mở " + bo["label"]
-		if bam:
-			_mo_tu(bo)
-	elif bk == "cua":
-		if bo["khoa"]:
-			prompt = "[Dùng]  Ổ khoá số"
-			if bam:
-				toast("Ổ khoá số — bản thử chưa làm phần này", 2.6)
+	cands.sort_custom(func(a, b): return a[0] < b[0])
+	var kind: String = cands[0][1]
+	var obj = cands[0][2]
+	if kind == "xac":
+		if xac["lat"] <= 0:
+			prompt = "[E]  Lật xác lên"
+			if pressed:
+				xac["lat_on"] = true
+				khoa_xac = true
+				ev("growl", .25)
 		else:
-			prompt = ("[Dùng]  Đóng " if bo["open"] else "[Dùng]  Mở ") + bo["nhan"]
-			if bam:
-				_mo_cua(bo, not bo["open"])
-	elif bk == "safe":
-		prompt = "[Dùng]  Két sắt"
-		if bam:
-			toast("Két sắt — bản thử chưa làm phần này", 2.6)
+			prompt = "[E]  Moi tim"
+			if pressed:
+				xac["moi"] = 0.0
+				khoa_xac = true
+		return
+	if kind == "item":
+		prompt = "[E]  Nhặt " + obj["label"]
+		if pressed:
+			pickup(obj)
+	elif kind == "cont":
+		prompt = "[E]  Mở " + obj["label"]
+		if pressed:
+			open_container(obj)
+	elif kind == "cua":
+		if obj["khoa"]:
+			prompt = "[E]  Ổ khoá số"
+			if pressed:
+				mo_zoom("khoa_so", obj)
+		else:
+			prompt = ("[E]  Đóng " if obj["open"] else "[E]  Mở ") + obj["nhan"]
+			if pressed:
+				mo_cua(obj, not obj["open"])
+	elif kind == "safe":
+		prompt = "[E]  Két sắt"
+		if pressed:
+			mo_zoom("ket", null)
+	elif kind == "gate":
+		if co("tim"):
+			prompt = "[E]  Đưa trái tim cho cổng"
+			if pressed:
+				gate_open = true
+				co_do("tim", false)
+				ev("gate")
+				N["gate_gl"].dat_em(2.2)
+				mo_loi_cong()
+				say("Cảm ơn vì đã giúp ta.", 4.0, "Cổng")
+		else:
+			prompt = "[E]  Cổng — nó đang đợi cái thứ nó đòi"
+			if pressed:
+				ev("locked")
+				toast("Nó không mở. Nó đòi trái tim.")
 
 
-func _nhat(it: Dictionary) -> void:
+func _them(cands: Array, kind: String, obj, sc) -> void:
+	if sc != null:
+		cands.append([sc, kind, obj])
+
+
+func pickup(it: Dictionary) -> void:
 	items.erase(it)
-	var nd = nut.get("it_" + it["id"])
-	if nd:
-		nd.visible = false
-	if it["kind"] == "battery":
-		batt += 1
-		toast("Viên pin  (đang có %d)" % batt)
+	da_nhat[it["id"]] = true
+	N["it_" + it["id"]].gone = true
+	ev("pickup")
+	var k: String = it["kind"]
+	if k == "torch":
+		inv["torch"] = true
+		torch_batt = 150.0
+		torch_on = true
+		den_dat = null
+		equip("den")
+		nhac_phim("den", "Đèn pin. Vẫn còn sáng.     [F] bật / tắt đèn")
+	elif k == "note":
+		equip(it.get("slot", "giay"))
+		toast("Mảnh giấy nhàu nát.")
+	elif k == "khoaket":
+		co_do("khoa_ket")
+		toast("Chìa khoá két.")
+	elif k == "gun":
+		inv["gun"] = true
+		inv["ammo"] = 15
+		equip("sung")
+		toast("Khẩu súng, 15 viên. Đèn dồn sang tay trái. C để đảo tay.")
+	elif k == "ammo":
+		inv["box"] += 1
+		toast("Hộp đạn dự phòng  (%d)" % inv["box"])
+	elif k == "battery":
+		inv["batt"] += 1
+		toast("Viên pin  (đang có %d)" % inv["batt"])
+		nhac_phim("pin", "Viên pin  (đang có %d)     [G] thay pin khi đèn yếu" % inv["batt"])
 	else:
 		toast(it["label"])
 
 
-func _mo_tu(ct: Dictionary) -> void:
-	ct["open"] = true
-	ct["k"] = 0.0
-	for iid in ct.get("chua", []):
-		if do_trong.has(iid):
-			var it = do_trong[iid]
-			do_trong.erase(iid)
-			var nd = nut.get("it_" + iid)
-			if nd:
-				nd.visible = true
-			items.append(it)
-	if ct.get("content") != null:
-		var nd = nut.get(ct["content"])
-		if nd:
-			nd.visible = true
-
-
-func _mo_cua(cu: Dictionary, m: bool) -> void:
+func mo_cua(cu: Dictionary, m: bool) -> void:
 	if cu["open"] == m:
 		return
 	cu["open"] = m
 	cu["k"] = 0.0
-	var b = null
-	for x in blockers:
-		if x == cu["blk"]:
-			b = x
-	if m and b != null:
-		blockers.erase(b)
-	elif not m and b == null:
+	noise(5.0)
+	var i := blockers.find(cu["blk"])
+	if m and i >= 0:
+		blockers.remove_at(i)
+	elif not m and i < 0:
 		blockers.append(cu["blk"])
-	_loc_tuong()
+	loc_tuong()
 
 
-func toast(s: String, dur: float = 2.6) -> void:
-	toast_txt = s
-	toast_t = dur
+func open_container(ct: Dictionary) -> void:
+	ct["open"] = true
+	ct["k"] = 0.0
+	if ct.get("content") != null:
+		N[ct["content"]].gone = false
+		ev("stinger")
+		red = 0.34
+	ev("safe")
+	noise(6.0)
+	for iid in ct.get("chua", []):
+		if not do_trong.has(iid):
+			continue
+		var it = do_trong[iid]
+		do_trong.erase(iid)
+		N["it_" + iid].gone = false
+		items.append(it)
+	if ct.get("gives") == "battery":
+		inv["batt"] += 1
+		toast("Có một viên pin trong đó  (đang có %d)" % inv["batt"])
 
 
-# ------------------------------------------------------------------ do dac
-func holding(h: String) -> String:
-	return slots[hand[h]]["id"]
+func mo_loi_cong() -> void:
+	var Y: Dictionary = H["YARD_R"]
+	var GZ: Array = H["GATE_Z"]
+	for b in blockers.duplicate():
+		if absf(b[0] - (Y["x1"] - .15)) < .01 and absf(b[2] - GZ[0]) < .01:
+			blockers.erase(b)
+	loc_tuong()
 
 
-func torch_hand():
-	for h in ["L", "R"]:
-		if holding(h) == "den":
-			return h
-	return null
+func set_objective() -> void:
+	var mo2: bool = cua2 != null and not cua2["khoa"]
+	var chet: bool = mon != null and mon.state == "dead"
+	if gate_open:
+		objective = "Bước vào cánh cổng"
+	elif co("tim"):
+		objective = "Mang trái tim ra cho cánh cổng ngoài sân"
+	elif chet:
+		objective = "Lấy trái tim của nó"
+	elif inv["gun"]:
+		objective = "Giết thằng mù"
+	elif safe_open:
+		objective = "Lấy đồ trong két sắt"
+	elif mo2:
+		objective = "Tìm chìa khoá két và mật mã két trên tầng 2"
+	else:
+		objective = "Tìm mật mã mở cửa cầu thang"
 
 
-func chon_o(i: int) -> void:
-	# cham vao o: cam len tay phai; cham lai o dang cam: den -> bat/tat, het pin thi thay
-	if i >= slots.size() or not slots[i]["have"]:
+# ------------------------------------------- o khoa so + ket sat phong to
+func mo_zoom(kind: String, obj) -> void:
+	var so := []
+	so.resize(String(H["MA_CUA"]).length())
+	so.fill(0)
+	zoom = {"kind": kind, "obj": obj, "t": 0.0, "sel": 0, "so": so, "quay": 0, "goc": 0.0,
+			"nhap": [], "chia": 0.0, "rung": 0.0, "ok": -1.0, "bao": "", "giu_t": 0.0}
+	zm_prev = Vector2.ZERO
+	doc_mo = false
+	ev("switch")
+
+
+static func zk_banh(ZK: Dictionary, i: int, n: int) -> Array:
+	var tong: float = n * ZK["ww"] + (n - 1) * ZK["gap"]
+	return [-tong / 2 + i * (ZK["ww"] + ZK["gap"]), -ZK["wh"] / 2 + ZK["bh"] * .06, ZK["ww"], ZK["wh"]]
+
+
+func zoom_tick(dt: float) -> void:
+	var z: Dictionary = zoom
+	z["t"] += dt
+	z["rung"] = maxf(0.0, z["rung"] - dt * 2.5)
+	var mv: Vector2 = inp.get("move", Vector2.ZERO)
+	var pv := zm_prev
+	zm_prev = mv
+	var trai := mv.x < 0 and pv.x >= 0
+	var phai := mv.x > 0 and pv.x <= 0
+	var len_: bool = (mv.y > 0 and pv.y <= 0) or inp.get("scroll", 0) > 0
+	var xuong: bool = (mv.y < 0 and pv.y >= 0) or inp.get("scroll", 0) < 0
+	if z["ok"] >= 0:
+		z["ok"] += dt
+		if z["ok"] > 1.1:
+			xong_zoom()
 		return
-	if hand["R"] == i:
-		if slots[i]["id"] == "den":
-			if torch_batt < 30 and batt > 0:
-				batt -= 1
-				torch_batt = 210.0
-				torch_on = true
-				toast("Đã thay pin mới.")
-			elif torch_batt > 0:
-				torch_on = not torch_on
-			else:
-				toast("Đèn hết pin.")
+	if inp.get("jump", false) or inp.get("rmb", false):
+		zoom = null
 		return
-	if hand["L"] == i and i != 0:
-		hand["L"] = 0
-	hand["R"] = i
-
-
-func doi_tay() -> void:
-	var a = hand["L"]
-	hand["L"] = hand["R"]
-	hand["R"] = a
-
-
-# ------------------------------------------------------------------ vong lap
-var _chup_i := 0
-var _thu_i := 0
-
-
-func _nhin_vao(p: Vector3) -> void:
-	var v := p - eye_pos()
-	yaw = atan2(-v.x, -v.z)
-	pitch = atan2(v.y, Vector2(v.x, v.z).length())
-
-
-func _thu() -> void:
-	# thu tu dong: di bo, mo cua, mo tu, nhat pin; in ket qua va chup anh
-	var S := OS.get_environment("SN18_THU")
-	_thu_i += 1
-	var f := _thu_i
-	if f == 5:
-		print("[thu] dung o ", pos)
-	if f >= 10 and f < 70:
-		go["move"] = Vector2(0, 1)             # di thang 1 giay
-	if f == 70:
-		go["move"] = Vector2.ZERO
-		print("[thu] di toi ", pos)
-		pos = Vector3(-5.4, 0, 0.0)
-		_nhin_vao(Vector3(-5.4, 1.0, 1.2))
-	if f == 75:
-		print("[thu] nhac: ", prompt)
-		go["dung"] = true
-	if f == 120:
-		get_viewport().get_texture().get_image().save_png(S + "_cua.png")
-		print("[thu] cua khach mo: ", cua[1]["open"])
-		pos = Vector3(-4.0, 0, 5.3)
-		_nhin_vao(Vector3(-4.0, 0.8, 6.77))
-	if f == 125:
-		print("[thu] nhac: ", prompt)
-		go["dung"] = true
-	if f == 180:
-		print("[thu] tu sach mo: ", cont[0]["open"], "  nhac: ", prompt)
-		get_viewport().get_texture().get_image().save_png(S + "_tu.png")
-		_nhin_vao(Vector3(-4.0, 0.6, 6.77))
-	if f == 185:
-		print("[thu] nhac: ", prompt)
-		go["dung"] = true
-	if f == 200:
-		print("[thu] pin: ", batt)
-		get_tree().quit()
-
-
-func _chup() -> void:
-	# thu tu dong: SN18_CHUP="duong_dan.png;x;y;z;yaw;pitch;den(0/1)"
-	var a := OS.get_environment("SN18_CHUP").split(";")
-	_chup_i += 1
-	if _chup_i == 2 and a.size() >= 7:
-		pos = Vector3(float(a[1]), float(a[2]), float(a[3]))
-		yaw = float(a[4])
-		pitch = float(a[5])
-		torch_on = a[6] == "1"
-	if _chup_i == 120:
-		get_viewport().get_texture().get_image().save_png(a[0])
-		print("[chup] ", a[0], " fps ", Engine.get_frames_per_second(), " hud ", hud.size, " ", hud.f_nho)
-		get_tree().quit()
-
-
-var _log_t := 0.0
-
-
-func _process(dt: float) -> void:
-	_log_t += dt
-	if _log_t > 5.0:                       # ghi FPS vao log (dien thoai ao doc duoc)
-		_log_t = 0.0
-		print("[fps] ", Engine.get_frames_per_second())
-	if OS.get_environment("SN18_CHUP") != "":
-		_chup()
-	if OS.get_environment("SN18_THU") != "":
-		_thu()
-	dt = minf(dt, 0.1)
-	t_tong += dt
-	toast_t -= dt
-	var mv: Vector2 = go["move"]
-	var chay: bool = go["sprint"]
-	var dung: bool = go["dung"]
-	var nhay: bool = go["nhay"]
-	if not dien_thoai:
-		mv = Vector2.ZERO
-		if Input.is_key_pressed(KEY_A): mv.x -= 1
-		if Input.is_key_pressed(KEY_D): mv.x += 1
-		if Input.is_key_pressed(KEY_W): mv.y += 1
-		if Input.is_key_pressed(KEY_S): mv.y -= 1
-		chay = Input.is_key_pressed(KEY_SHIFT)
-	yaw -= go["look"].x * H["MOUSE_SENS"]
-	pitch = clampf(pitch - go["look"].y * H["MOUSE_SENS"], -1.35, 1.35)
-	go["look"] = Vector2.ZERO
-	di_chuyen(dt, mv, chay, nhay)
-	tuong_tac(dung)
-	go["dung"] = false
-	go["nhay"] = false
-	# den pin het dan
-	if torch_hand() != null and torch_on:
-		torch_batt -= dt
-		if torch_batt <= 0:
-			torch_batt = 0.0
-			torch_on = false
-			toast("Đèn pin tắt ngóm.")
-	# cua + tu dang mo
-	for cu in cua:
-		if cu["k"] < 1.0:
-			cu["k"] = minf(1.0, cu["k"] + dt / 0.55)
-			var kk: float = cu["k"] * cu["k"] * (3 - 2 * cu["k"])
-			var mi: Node3D = nut[cu["node"]]
-			_dat_goc(mi, cu["yaw"] * (kk if cu["open"] else 1.0 - kk), mi.get_meta("pitch"))
-	for ct in cont:
-		if ct["open"] and ct["k"] < 1.0:
-			ct["k"] = minf(1.0, ct["k"] + dt / 0.85)
-			var kk: float = ct["k"] * ct["k"] * (3 - 2 * ct["k"])
-			var mi: Node3D = nut[ct["door"]]
-			if ct.get("truot") != null:
-				var tr: Array = ct["truot"]
-				mi.position.x = ct["x"] + tr[0] * kk
-				mi.position.z = ct["z"] + tr[1] * kk
-			elif absf(ct["yaw"]) > 0.01:
-				_dat_goc(mi, ct.get("yaw0", 0.0) + ct["yaw"] * kk, mi.get_meta("pitch"))
+	var c: Vector2 = inp.get("chuot", Vector2(9, 9))
+	var bam: bool = inp.get("shoot", false)
+	var giu: bool = inp.get("hold_click", false)
+	if bam:
+		z["giu_t"] = -.35
+	elif giu:
+		z["giu_t"] += dt
+	var lap: bool = (not bam) and giu and z["giu_t"] >= 0
+	if lap:
+		z["giu_t"] -= .16
+	var nhan := bam or lap
+	var chot: bool = inp.get("interact", false)
+	var ZK: Dictionary = H["ZK"]
+	var ZT: Dictionary = H["ZT"]
+	if z["kind"] == "khoa_so":
+		var n: int = z["so"].size()
+		var trung := false
+		for i in n:
+			var bb := zk_banh(ZK, i, n)
+			if bb[0] <= c.x and c.x <= bb[0] + bb[2] and bb[1] - .02 <= c.y and c.y <= bb[1] + bb[3] + .02:
+				trung = true
+				if nhan:
+					z["sel"] = i
+					if c.y < bb[1] + bb[3] / 2:
+						len_ = true
+					else:
+						xuong = true
+		var cang: bool = absf(c.x) < ZK["r_cang"] + .04 and -ZK["bh"] / 2 - .20 < c.y and c.y < -ZK["bh"] / 2
+		if bam and cang:
+			chot = true
+		elif bam and not trung and not (absf(c.x) < ZK["bw"] / 2 + .02 and absf(c.y) < ZK["bh"] / 2 + .02):
+			zoom = null
+			return
+	else:
+		var d_num := Vector2(c.x - ZT["dx"], c.y).length()
+		var d_lo := Vector2(c.x - ZT["kx"], c.y).length()
+		if bam and d_lo < ZT["kr"] + .02:
+			chot = true
+		elif d_num < ZT["R"] * .42:
+			if bam:
+				chot = true
+		elif d_num < ZT["R"] + .03:
+			if nhan:
+				if c.x - ZT["dx"] > 0:
+					phai = true
+				else:
+					trai = true
+		elif bam and (absf(c.x) > ZT["sz"] / 2 or absf(c.y) > ZT["sz"] / 2):
+			zoom = null
+			return
+	if z["kind"] == "khoa_so":
+		var n2: int = z["so"].size()
+		if trai:
+			z["sel"] = (z["sel"] - 1 + n2) % n2
+		if phai:
+			z["sel"] = (z["sel"] + 1) % n2
+		if len_ or xuong:
+			z["so"][z["sel"]] = (z["so"][z["sel"]] + (1 if len_ else 9)) % 10
+			ev("switch", .35)
+		if chot:
+			var s := ""
+			for x in z["so"]:
+				s += str(x)
+			if s == H["MA_CUA"]:
+				z["ok"] = 0.0
+				ev("safe")
 			else:
-				_dat_goc(mi, mi.get_meta("yaw"), 1.30 * kk)
-	# camera
+				z["rung"] = 1.0
+				ev("locked")
+				noise(4.0)
+	else:
+		if z["chia"] < 1.0:
+			if z["chia"] > 0:
+				z["chia"] = minf(1.0, z["chia"] + dt / .9)
+			elif chot:
+				if co("khoa_ket"):
+					z["chia"] = .001
+					ev("switch")
+				else:
+					z["rung"] = 1.0
+					z["bao"] = "Ổ khoá trống. Cần chìa."
+					ev("locked")
+			return
+		if trai or xuong:
+			z["quay"] = (z["quay"] + 9) % 10
+			ev("switch", .3)
+		if phai or len_:
+			z["quay"] = (z["quay"] + 1) % 10
+			ev("switch", .3)
+		var muc: float = -z["quay"] * TAU / 10
+		var d := fposmod(muc - z["goc"] + PI, TAU) - PI
+		z["goc"] += d * minf(1.0, dt * 14)
+		if chot:
+			z["nhap"].append(z["quay"])
+			ev("locked", .5)
+			var so := []
+			for x in String(H["CODE"]).split(" "):
+				so.append(int(x))
+			if z["nhap"].size() >= so.size():
+				if z["nhap"] == so:
+					z["ok"] = 0.0
+					ev("safe")
+				else:
+					bao_dong_ket()
+
+
+func bao_dong_ket() -> void:
+	zoom = null
+	ev("tach")
+	bao_dong = H["BAO_DONG_LAU"]
+	bao_coi = 0.0
+	canh_bao_t = 2.8
+	rung_cam = maxf(rung_cam, .02)
+	if mon != null and mon.state == "sleep":
+		mon.state = "wander"
+
+
+func bao_dong_tick(dt: float) -> void:
+	if canh_bao_t > 0:
+		canh_bao_t -= dt
+	if bao_dong <= 0:
+		den_bao["it"] = 0.0
+		return
+	bao_dong -= dt
+	bao_coi -= dt
+	if bao_coi <= 0:
+		bao_coi = 1.0
+		ev("coi", 1.0)
+		if mon != null and mon.state != "sleep" and mon.state != "dead":
+			mon.hear(Vector2(safe_pt.x, safe_pt.z), 99.0)
+	den_bao["it"] = 3.2 if fmod(bao_dong * 5, 1.0) < .5 else 0.0
+	rung_cam = maxf(0.0, rung_cam - dt * .05)
+
+
+func xong_zoom() -> void:
+	var z: Dictionary = zoom
+	zoom = null
+	if z["kind"] == "khoa_so":
+		var cu: Dictionary = z["obj"]
+		cu["khoa"] = false
+		mo_cua(cu, true)
+		N["o_khoa_so"].gone = true
+		lam_nav()
+	else:
+		co_do("khoa_ket", false)
+		open_safe()
+
+
+func open_safe() -> void:
+	safe_open = true
+	safe_t = 0.0
+	ev("safe")
+	noise(10.0)
+	for it in in_safe:
+		N["it_" + it["id"]].gone = false
+		items.append(it)
+
+
+# ------------------------------------------------------------------ mau + xac
+func ham_mo(m: Quai) -> float:
+	var st := scare_t
+	if st > 0:
+		if st < H["HU_LUI"]:
+			return .35
+		if st < H["HU_DUNG"]:
+			var k: float = (st - H["HU_LUI"]) / (H["HU_DUNG"] - H["HU_LUI"])
+			return .35 + .75 * k + .03 * sin(total * 31)
+		if st < H["HU_LAO"]:
+			return 1.10 + .05 * sin(total * 23)
+		return 1.00 + .08 * sin(total * 40)
+	if xac != null:
+		return .80
+	if m.state == "sleep":
+		return .06 + .03 * sin(total * .9)
+	if m.state == "hunt":
+		return .40 + .30 * absf(sin(total * 6.5))
+	var mo := .12 + .07 * sin(total * 1.1)
+	if sin(total * .41 + 1.3) > .96:
+		mo += .55
+	return mo
+
+
+func quai_tick(dt: float) -> void:
+	var m := mon
+	if m == null:
+		return
+	var h := m.h
+	var ham := m.ham
+	var Rh := h.R()
+	ham.Rm = Rh * Basis(Vector3.RIGHT, -ham_mo(m))
+	var HK: Array = H["HAM_KHOP"]
+	ham.pos = h.pos + Rh * Vector3(HK[0], HK[1], HK[2])
+	ham.gone = h.gone or not h.visible
+	var dang_hu := scare_t > 0
+	var con_song := m.state != "dead" and xac == null
+	if (con_song or dang_hu) and m.b.visible and not m.b.gone:
+		var gan := Vector2(m.pos.x - pos.x, m.pos.z - pos.z).length()
+		mau_cd -= dt
+		if gan < 16 and mau_cd <= 0:
+			if dang_hu:
+				mau_cd = randf_range(.04, .10)
+			elif m.state == "hunt":
+				mau_cd = randf_range(.10, .22)
+			elif m.state == "sleep":
+				mau_cd = randf_range(.7, 1.4)
+			else:
+				mau_cd = randf_range(.18, .40)
+			mau_giot_moi(m, dang_hu)
+	var g_con := []
+	for gd in giot:
+		gd["v"].y -= 9.8 * dt
+		gd["p"] += gd["v"] * dt
+		if gd["p"].y <= gd["nen"]:
+			mau_vung_moi(gd["p"].x, gd["nen"], gd["p"].z, gd["r"])
+			continue
+		g_con.append(gd)
+	giot = g_con
+	var dung := {}
+	for gd in giot:
+		var nd: NutP = N["mau_g%d" % gd["i"]]
+		dung[gd["i"]] = true
+		nd.gone = false
+		nd.pos = gd["p"]
+		nd.Rm = Basis.from_scale(Vector3(1.0, 1.0 + minf(2.2, absf(gd["v"].y) * .4), 1.0))
+	for i in int(H["MAU_GIOT"]):
+		if not dung.has(i):
+			N["mau_g%d" % i].gone = true
+	var v_con := []
+	for vg in vung:
+		vg["t"] += dt
+		var a: float = vg["t"]
+		if a >= 4.6:
+			continue
+		var k := minf(1.0, a / .3) if a < 2.6 else maxf(0.0, 1.0 - (a - 2.6) / 2.0)
+		var nd: NutP = N["mau_v%d" % vg["i"]]
+		nd.gone = false
+		var r: float = vg["r"] * pow(k, .7)
+		nd.pos = vg["p"]
+		nd.Rm = Basis(Vector3.UP, vg["yaw"]) * Basis.from_scale(Vector3(maxf(r, 1e-4), 1.0, maxf(r, 1e-4)))
+		v_con.append(vg)
+	vung = v_con
+	var co_ := {}
+	for vg in vung:
+		co_[vg["i"]] = true
+	for i in int(H["MAU_VUNG"]):
+		if not co_.has(i):
+			N["mau_v%d" % i].gone = true
+
+
+func mau_giot_moi(m: Quai, dang_hu: bool) -> void:
+	var dung := {}
+	for gd in giot:
+		dung[gd["i"]] = true
+	var free := -1
+	for i in int(H["MAU_GIOT"]):
+		if not dung.has(i):
+			free = i
+			break
+	if free < 0:
+		return
+	var chon := randf()
+	var p: Vector3
+	if dang_hu or chon < .4:
+		p = m.ham.pos + m.ham.Rm * Vector3(randf_range(-.05, .05), -.06, -.16)
+	elif chon < .8:
+		p = m.pos + Basis(Vector3.UP, m.yaw) * Vector3(randf_range(-.13, .13), randf_range(.88, 1.0), -.14)
+	else:
+		var arm: NutP = m.limbs["armL" if randf() < .5 else "armR"]
+		p = arm.pos + arm.R() * Vector3(0, -1.32, .14)
+	var nen = ground_at(p.x, p.z, p.y)
+	if nen == null or nen > p.y:
+		nen = m.pos.y
+	var v := Vector3(randf_range(-.25, .25), randf_range(-.2, .3), randf_range(-.25, .25))
+	giot.append({"i": free, "p": p, "v": v, "nen": nen + .006,
+			"r": randf_range(.05, .11) * (1.5 if dang_hu else 1.0)})
+
+
+func mau_vung_moi(x: float, y: float, z: float, r: float) -> void:
+	var dung := {}
+	for vg in vung:
+		dung[vg["i"]] = true
+	var i := -1
+	for k in int(H["MAU_VUNG"]):
+		if not dung.has(k):
+			i = k
+			break
+	if i < 0:
+		var cu = vung[0]
+		for vg in vung:
+			if vg["t"] > cu["t"]:
+				cu = vg
+		vung.erase(cu)
+		i = cu["i"]
+	vung.append({"i": i, "p": Vector3(x, y + .0004 * i, z), "r": r, "t": 0.0, "yaw": randf_range(0, TAU)})
+
+
+func spray_blood(at: Vector3, n: int = 12) -> void:
+	var dem := 0
+	for b in blood:
+		if b["live"] or dem >= n:
+			continue
+		dem += 1
+		b["live"] = true
+		b["p"] = at + Vector3(randf_range(-.1, .1), randf_range(-.15, .15), randf_range(-.1, .1))
+		var a := randf_range(0, TAU)
+		var s := randf_range(1.2, 4.2)
+		b["v"] = Vector3(cos(a) * s, randf_range(1.0, 3.4), sin(a) * s)
+		b["san"] = H["FLOOR2_Y"] if at.y > H["FLOOR2_Y"] - .2 else 0.0
+		b["bit"].gone = false
+		b["bit"].pos = b["p"]
+
+
+func update_blood(dt: float) -> void:
+	for b in blood:
+		if not b["live"]:
+			continue
+		b["v"].y -= 16.0 * dt
+		b["p"] += b["v"] * dt
+		if b["p"].y <= b["san"] + 0.03:
+			b["live"] = false
+			b["bit"].gone = true
+			var sp: NutP = b["splat"]
+			sp.pos = Vector3(b["p"].x, b["san"] + 0.022, b["p"].z)
+			sp.yaw = randf_range(0, 3.14)
+			sp.gone = false
+		else:
+			b["bit"].pos = b["p"]
+
+
+func xac_R() -> Basis:
+	var nga := -PI / 2 * pow(minf(1.0, xac["nga"]), 2)
+	return Basis(Vector3.UP, xac["yaw"]) * Basis(Vector3(0, 0, 1), PI * _em(minf(1.0, xac["lat"]))) \
+			* Basis(Vector3.RIGHT, nga)
+
+
+func xac_goc() -> Vector3:
+	var lift := .12 * minf(1.0, xac["nga"]) + .30 * sin(PI * minf(1.0, xac["lat"]))
+	return Vector3(xac["p"].x, xac["nen"] + lift, xac["p"].z)
+
+
+func xac_diem(off: Vector3) -> Vector3:
+	return xac_goc() + xac_R() * off
+
+
+func xac_pose() -> void:
+	var m := mon
+	var Rc := xac_R()
+	var P := xac_goc()
+	var u := minf(1.0, xac["dung"] / 2.0)
+	var k := u * u * (3 - 2 * u)
+	var p0: Dictionary = xac["p0"]
+	var NK: float = H["MON_NECK"]
+	var parts := [[m.b, Vector3.ZERO, Basis(Vector3.RIGHT, xac["b0"] * (1 - k))],
+			[m.h, Vector3(0, NK, 0), Basis(Vector3.RIGHT, xac["h0"] * (1 - k) - .18 * k)]]
+	var HIP: Array = H["MON_HIP"]
+	var SHO: Array = H["MON_SHO"]
+	for row in [["legL", -1, HIP, -.02], ["legR", 1, HIP, .02], ["armL", -1, SHO, -.06], ["armR", 1, SHO, .06]]:
+		var pv: Array = row[2]
+		var rest := Basis(Vector3(0, 0, 1), row[3] * k) * Basis(Vector3.RIGHT, p0.get(row[0], 0.0) * (1 - k))
+		parts.append([m.limbs[row[0]], Vector3(row[1] * pv[0], pv[1], pv[2]), rest])
+	for pt in parts:
+		var nd: NutP = pt[0]
+		nd.Rm = Rc * pt[2]
+		nd.pos = P + Rc * pt[1]
+		nd.gone = false
+		nd.visible = true
+	for tt in m.tents:
+		tt[0].gone = true
+	var lo: NutP = N["lo_tim"]
+	lo.Rm = Rc
+	lo.pos = P + Rc * Vector3(0, 1.05, -.12)
+
+
+func vet_tick() -> void:
+	var m := mon
+	for i in 6:
+		var nd: NutP = N["vet%d" % i]
+		if m == null or i >= m.vet.size() or m.state == "sleep":
+			nd.gone = true
+			continue
+		nd.gone = false
+		var R: Basis
+		var P: Vector3
+		if xac != null:
+			R = xac_R()
+			P = xac_goc()
+		else:
+			R = Basis(Vector3.UP, m.yaw) * Basis(Vector3.RIGHT, m.b.pitch)
+			P = m.pos
+		nd.Rm = R
+		nd.pos = P + R * m.vet[i]
+
+
+func xac_tick(dt: float) -> void:
+	var X: Dictionary = xac
+	if X["dung"] < 2.0:
+		X["dung"] = minf(2.0, X["dung"] + dt)
+		xac_pose()
+		return
+	if X["nga"] < 1.0:
+		X["nga"] = minf(1.0, X["nga"] + dt / 1.5)
+		if X["nga"] >= 1.0:
+			ev("land")
+			noise(8.0)
+			rung_cam = .03
+			spray_blood(xac_diem(Vector3(0, 1.0, -.1)), 14)
+	else:
+		X["nga"] += dt
+		if not X["keu"] and X["nga"] > 1.7:
+			X["keu"] = true
+			say("Eo ơi, mình phải moi tim nó sao? Kinh quá.", 4.0)
+	for i in 4:
+		var nd: NutP = N["vung_xac%d" % i]
+		if X["nga"] >= 1.0 + i * 1.6:
+			nd.gone = false
+			var p := xac_diem(Vector3(0, .95, 0))
+			p.y = X["nen"]
+			nd.pos = p
+	rung_cam = maxf(0.0, rung_cam - dt * .08)
+	if X["lat_on"] and X["lat"] < 1.0:
+		X["lat"] = minf(1.0, X["lat"] + dt / 1.6)
+		cui = .55 * sin(PI * X["lat"])
+		nhin_toi(xac_diem(Vector3(0, .9, 0)), dt)
+		if X["lat"] >= 1.0:
+			X["lat_on"] = false
+			khoa_xac = false
+			ev("land")
+			spray_blood(xac_diem(Vector3(0, 1.05, -.1)), 10)
+	if X["moi"] >= 0 and not X["xong"]:
+		moi_tick(dt)
+	if X["moi"] >= 2.7:
+		X["vung"] = minf(1.0, X["vung"] + dt / 9.0)
+	var vm: NutP = N["vung_moi"]
+	if X["vung"] > 0:
+		var r: float = .08 + .92 * (1 - pow(1 - X["vung"], 2))
+		vm.gone = false
+		var c := xac_diem(Vector3(0, 1.05, -.16))
+		vm.pos = Vector3(c.x, X["nen"] + .022, c.z)
+		vm.Rm = Basis(Vector3.UP, X["yaw"]) * Basis.from_scale(Vector3(r * .85, 1.0, r * 1.15))
+	else:
+		vm.gone = true
+	xac_pose()
+
+
+func nhin_toi(diem: Vector3, dt: float, toc: float = 3.0) -> void:
 	var e := eye_pos()
-	cam.position = e
-	cam.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
-	_tay(dt)
-	_dat_den(e)
+	var dx := diem.x - e.x
+	var dz := diem.z - e.z
+	var muc_p := atan2(diem.y - e.y, maxf(.2, Vector2(dx, dz).length()))
+	var muc_y := atan2(-dx, -dz)
+	var w := minf(1.0, dt * toc)
+	pitch += (muc_p - pitch) * w
+	yaw += wrapf(muc_y - yaw, -PI, PI) * w
 
 
-func _tay(_dt: float) -> void:
-	# tay cam do: theo camera, nhun nhe khi di (y nhu sync_viewmodel ban Python)
+static func huong_toi(f: Vector3) -> Basis:
+	f = f.normalized()
+	var z := -f
+	var up := Vector3.UP if absf(f.y) < .95 else Vector3.RIGHT
+	var x := up.cross(z).normalized()
+	var y := z.cross(x)
+	return Basis(x, y, z)
+
+
+func moi_tick(dt: float) -> void:
+	var X: Dictionary = xac
+	X["moi"] += dt
+	var tt: float = X["moi"]
+	var nguc := xac_diem(Vector3(0, 1.05, -.16))
+	if tt < 6.2:
+		cui = _em(tt / 1.6)
+	else:
+		cui = 1.0 - _em((tt - 6.2) / 1.2)
+	nhin_toi(nguc if tt < 5.0 else nguc + Vector3(0, .5, 0), dt, 2.2)
+	var e := eye_pos()
+	var Rc := Rcam()
+	var vai := e + Rc * Vector3(.20, -.34, .05)
+	var truoc_mat := e + Rc * Vector3(.02, -.08, -.40)
+	var tay = null
+	if tt < 1.3:
+		tay = null
+	elif tt < 2.7:
+		tay = vai + (nguc - vai) * _em((tt - 1.3) / 1.4)
+	elif tt < 4.8:
+		tay = nguc - Vector3(0, .07, 0) + Vector3(sin(tt * 23) * .02, sin(tt * 31) * .025, cos(tt * 19) * .02)
+		if int(tt / .38) != int((tt - dt) / .38):
+			ev("land", .30)
+	elif tt < 6.2:
+		tay = nguc + (truoc_mat - nguc) * _em((tt - 4.8) / 1.4)
+	var tm: NutP = N["tay_moi"]
+	if tay != null:
+		var Rm := huong_toi(tay - vai)
+		tm.Rm = Rm
+		tm.pos = tay - Rm * Vector3(0, 0, -.178)
+		tm.gone = false
+	else:
+		tm.gone = true
+	var dap := fmod(tt * 1.6, 1.0) < .22
+	for row in [["tim_moi", not dap], ["tim_moi2", dap]]:
+		var nd: NutP = N[row[0]]
+		if 4.8 <= tt and tt < 6.6:
+			nd.gone = not row[1]
+			nd.pos = (tay if tay != null else truoc_mat) + Rc * Vector3(0, .02, -.06)
+			nd.Rm = Rc
+		else:
+			nd.gone = true
+	if 4.8 <= tt and tt < 6.6 and int(tt * 1.6) != int((tt - dt) * 1.6):
+		ev("heart", .9)
+	if tt >= 4.8:
+		N["lo_tim"].gone = false
+	if tt >= 7.4:
+		X["xong"] = true
+		khoa_xac = false
+		cui = 0.0
+		N["tay_moi"].gone = true
+		equip("tim")
+
+
+# ------------------------------------------------------------------ tay cam do
+static func nap_bang(f: float) -> Array:
+	if f < 0.32:
+		return [true, -(f / 0.32) * 0.075]
+	if f < 0.46:
+		return [false, 0.0]
+	if f < 0.82:
+		return [true, -0.075 * (1.0 - (f - 0.46) / 0.36)]
+	return [false, 0.0]
+
+
+func sync_viewmodel(e: Vector3) -> void:
+	var vms := []
+	for k in N:
+		if k.begins_with("vm_") and k != "vm_tim":
+			vms.append(k)
+	var vt: NutP = N["vm_tim"]
+	if area != "house" or phase != "HOUSE" or khoa_xac:
+		for k in vms:
+			N[k].visible = false
+		vt.gone = true
+		return
+	var R := Rcam()
+	var h = "R" if holding("R") == "tim" else ("L" if holding("L") == "tim" else null)
+	vt.gone = h == null
+	if h != null:
+		var sd := 1.0 if h == "R" else -1.0
+		var dap := 1.0 + (.06 if fmod(total * 1.4, 1.0) < .2 else 0.0)
+		vt.Rm = R * Basis(Vector3.UP, .5 * sd) * Basis.from_scale(Vector3.ONE * dap * .85)
+		vt.pos = e + R * Vector3(sd * .19, -.15 + .01 * sin(total * 2), -.40)
 	var bx := sin(step_t * 9.0) * .013 * bob
 	var by := -absf(cos(step_t * 9.0)) * .011 * bob + .042
+	var base := e + R * Vector3(bx, by, 0.0)
+	var NL: float = H["NAP_LAU"]
+	var f_nap := (1.0 - nap / NL) if nap > 0 else 1.0
+	var nk := sin(PI * f_nap) if nap > 0 else 0.0
+	var nb := nap_bang(f_nap) if nap > 0 else [false, 0.0]
+	var gun_base := e + R * Vector3(bx - nk * .030, by - recoil * .012 + nk * .100, recoil * .075 + nk * .055)
 	var lit := torch_on and torch_batt > 0
-	for k in vm:
-		vm[k].visible = false
-		vm[k].position = Vector3(bx, by, 0)
-	for h in ["L", "R"]:
-		var it := holding(h)
+	var vis := {}
+	for k in vms:
+		vis[k] = false
+	for hh in ["L", "R"]:
+		var it := holding(hh)
 		if it == "den":
-			if vm.has("den_" + h): vm["den_" + h].visible = true
-			if vm.has("lens_" + h): vm["lens_" + h].visible = lit
+			vis["vm_den_" + hh] = true
+			vis["vm_lens_" + hh] = lit
 		elif it == "sung":
-			if vm.has("sung_" + h): vm["sung_" + h].visible = true
+			vis["vm_sung_" + hh] = true
+			vis["vm_chop_" + hh] = muzzle > 0 and nap <= 0
+			vis["vm_bang_" + hh] = nb[0]
+	for k in vms:
+		var nd: NutP = N[k]
+		nd.visible = vis.get(k, false)
+		var sung: bool = k.begins_with("vm_sung_") or k.begins_with("vm_chop_") or k.begins_with("vm_bang_")
+		if sung:
+			var sd := -1.0 if k.ends_with("_L") else 1.0
+			var dy: float = nb[1] if k.begins_with("vm_bang_") else 0.0
+			nd.pos = gun_base + R * Vector3(-nk * .055 * sd, dy, 0.0)
+		else:
+			nd.pos = base
+		nd.yaw = yaw + (nk * .030 if sung else 0.0)
+		nd.pitch = pitch
 
 
-func _dat_den(e: Vector3) -> void:
-	var ds := [den_moon]
-	var fw := forward()
-	var pin = null
-	if torch_on and torch_batt > 0 and torch_hand() != null:
-		var w := clampf(torch_batt / 25.0, 0.25, 1.0)
-		var flick := 1.0 + 0.05 * sin(t_tong * 31) * (1.2 - w)
-		pin = {"pos": [e.x + fw.x * .15, e.y + fw.y * .15, e.z + fw.z * .15],
-				"col": den_pin["col"], "it": 1.18 * w * flick, "r": den_pin["r"],
-				"dir": fw, "cos_in": den_pin["cos_in"], "cos_out": den_pin["cos_out"]}
-		ds.append(pin)
-	for l in den_ngu:
-		var p: Array = l["pos"]
-		if (p[0] - e.x) * (p[0] - e.x) + (p[2] - e.z) * (p[2] - e.z) < 100:
-			ds.append(l)
+# ------------------------------------------------------------------ ve khung
+func frame() -> void:
+	var e := eye_pos()
+	if area == "house":
+		sync_viewmodel(e)
+		quai_tick(get_process_delta_time())
+		if mon != null and mon.state == "dead" and xac == null:
+			mon.hide()
+	dat_tay_tran(e)
+	var lights := []
+	var amb: Array
+	var fog: Array
+	if area == "chasm":
+		lights = lights_vuc
+		amb = vuc.D["amb"]
+		fog = vuc.D["fog"]
+	else:
+		lights = [moon]
+		if mat_k > 0.01:
+			lights.append(cong_den)
+		var SL: Array = H["SCARE_L"]
+		if scare_t > 0:
+			var fl := flash.duplicate()
+			fl["pos"] = e + forward() * SL[0] + Vector3(0, SL[1], 0)
+			fl["it"] = SL[2]
+			fl["r"] = SL[3] if scare_t > H["HU_LAO"] else H["HU_XA_MAX"] + 2.0
+			lights.append(fl)
+		if muzzle > 0:
+			var fl2 := flash.duplicate()
+			fl2["pos"] = e + forward() * 0.6
+			fl2["it"] = 7.5 * muzzle / 0.075
+			lights.append(fl2)
+		if torch_on and torch_batt > 0:
+			var w := clampf(torch_batt / 25.0, 0.25, 1.0)
+			var flick := 1.0 + 0.05 * sin(total * 31) * (1.2 - w)
+			torch["it"] = 1.18 * w * flick
+			torch["pos"] = e + forward() * 0.15
+			torch["dir"] = forward()
+			lights = [moon, torch]
+		if den_dat != null:
+			lights.append(den_dat)
+		if bao_dong > 0:
+			lights.append(den_bao)
+		for l in den_ngu:
+			var p: Vector3 = l["pos"]
+			if (p.x - e.x) * (p.x - e.x) + (p.z - e.z) * (p.z - e.z) < 100:
+				lights.append(l)
+		amb = nha.D["amb"]
+		fog = nha.D["fog"]
+	var shake := 0.0
+	if dead_t > 0:
+		shake = 0.035
+	shake = maxf(shake, rung_cam)
+	if scare_t > H["HU_LAO"]:
+		shake = 0.115 * maxf(0.0, 1.0 - (scare_t - H["HU_LAO"]) / 1.5) + 0.02
+	elif scare_t > 0:
+		shake = 0.006
+	var y := yaw + sin(total * 57) * shake
+	var p2 := pitch + sin(total * 43) * shake
+	cam.position = e
+	cam.basis = Basis(Vector3.UP, y) * Basis(Vector3.RIGHT, p2)
+	_dat_den(lights, e, amb, fog)
+	khu.ap_het()
+
+
+func _dat_den(ds: Array, e: Vector3, amb: Array, fog: Array) -> void:
 	var lp := []
 	var lc := []
 	var ld := []
@@ -652,10 +2195,10 @@ func _dat_den(e: Vector3) -> void:
 	for i in 8:
 		if i < ds.size():
 			var l: Dictionary = ds[i]
-			var p: Array = l["pos"]
-			var c: Array = l["col"]
-			lp.append(Vector4(p[0], p[1], p[2], l["r"]))
-			lc.append(Vector4(c[0], c[1], c[2], l["it"]))
+			var p: Vector3 = l["pos"]
+			var c: Vector3 = l["col"]
+			lp.append(Vector4(p.x, p.y, p.z, l["r"]))
+			lc.append(Vector4(c.x, c.y, c.z, l["it"]))
 			if l.has("dir"):
 				var dv: Vector3 = l["dir"]
 				ld.append(Vector4(dv.x, dv.y, dv.z, l["cos_out"]))
@@ -668,40 +2211,353 @@ func _dat_den(e: Vector3) -> void:
 			lc.append(Vector4.ZERO)
 			ld.append(Vector4(0, 0, 0, -2.0))
 			li.append(1.0)
-	var a: Array = D["amb"]
-	var fg: Array = D["fog"]
-	vat.set_shader_parameter("amb", Vector3(a[0], a[1], a[2]) / 255.0)
-	vat.set_shader_parameter("nl", mini(ds.size(), 8))
-	vat.set_shader_parameter("lp", lp)
-	vat.set_shader_parameter("lc", lc)
-	vat.set_shader_parameter("ld", ld)
-	vat.set_shader_parameter("lin", li)
-	vat.set_shader_parameter("mat", e)
-	vat.set_shader_parameter("fogd", fg[0])
-	vat.set_shader_parameter("fogc", Vector3(fg[1][0], fg[1][1], fg[1][2]))
-	vat.set_shader_parameter("hat", float(int(t_tong * 60) % 997))
+	for vat in khu.vats:
+		vat.set_shader_parameter("amb", Vector3(amb[0], amb[1], amb[2]) / 255.0)
+		vat.set_shader_parameter("nl", mini(ds.size(), 8))
+		vat.set_shader_parameter("lp", lp)
+		vat.set_shader_parameter("lc", lc)
+		vat.set_shader_parameter("ld", ld)
+		vat.set_shader_parameter("lin", li)
+		vat.set_shader_parameter("mat", e)
+		vat.set_shader_parameter("fogd", fog[0])
+		vat.set_shader_parameter("fogc", Vector3(fog[1][0], fog[1][1], fog[1][2]))
+		vat.set_shader_parameter("hat", float(int(total * 60) % 997))
 
 
-func _unhandled_input(ev: InputEvent) -> void:
+# ------------------------------------------------------------------ vong lap
+var _log_t := 0.0
+var _phim := {}
+
+
+func _process(dt: float) -> void:
+	_log_t += dt
+	if _log_t > 5.0:
+		_log_t = 0.0
+		print("[fps] ", Engine.get_frames_per_second(), "  ", phase)
+	if OS.get_environment("SN18_THU") != "":
+		_thu()
+	if OS.get_environment("SN18_CHET") != "":
+		_thu_chet()
+	if xong != "":
+		frame()
+		return
+	# gom phim cho khung nay
+	var mv: Vector2 = go["move"]
+	var chay: bool = go["sprint"]
+	var ngoi: bool = go["crouch"]
+	if not dien_thoai:
+		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): mv.x -= 1
+		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): mv.x += 1
+		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): mv.y += 1
+		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): mv.y -= 1
+		ngoi = Input.is_key_pressed(KEY_SHIFT)
+		if not (Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)):
+			_phim.erase("sprint")
+		chay = _phim.has("sprint")
+		giu_ban = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+		_phim["rmb"] = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	var vao := {"move": mv, "sprint": chay, "crouch": ngoi, "look": go["look"],
+			"chuot": chuot_zoom, "hold_click": giu_ban}
+	for k in ["interact", "jump", "shoot", "torch", "battery", "reload", "swap", "hand_l", "slot",
+			"scroll", "rmb"]:
+		if _phim.has(k) and _phim[k]:
+			vao[k] = _phim[k]
+	for k in inp:                          # chon_o() co the da dat san
+		if k in ["torch", "battery", "reload", "slot"] and inp[k]:
+			vao[k] = inp[k]
+	inp = vao
+	go["look"] = Vector2.ZERO
+	for k in ["interact", "jump", "shoot", "torch", "battery", "reload", "swap", "hand_l", "slot", "scroll"]:
+		_phim.erase(k)
+	update(dt)
+	inp = {}
+	for e in events:
+		am.play(e[0], e[1])
+	frame()
+
+
+func bam_phim(ten: String, gia = true) -> void:
+	_phim[ten] = gia
+
+
+func _unhandled_input(e: InputEvent) -> void:
 	if dien_thoai:
 		return
-	if ev is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		go["look"] += ev.relative
-	elif ev is InputEventKey and ev.pressed and not ev.echo:
-		match ev.keycode:
-			KEY_E: go["dung"] = true
-			KEY_SPACE: go["nhay"] = true
-			KEY_CTRL: crouch = not crouch
-			KEY_C: doi_tay()
-			KEY_F:
-				if torch_hand() != null and torch_batt > 0:
-					torch_on = not torch_on
+	if e is InputEventMouseMotion:
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			go["look"] += e.relative
+		_chuot_zoom(e.position)
+	elif e is InputEventKey and e.pressed and not e.echo:
+		match e.keycode:
+			KEY_E, KEY_ENTER: bam_phim("interact")
+			KEY_SPACE: bam_phim("jump")
+			KEY_F: bam_phim("torch")
+			KEY_R:
+				bam_phim("reload")
+				bam_phim("battery")
+			KEY_G: bam_phim("battery")
+			KEY_C: bam_phim("swap")
+			KEY_Q: bam_phim("hand_l")
+			KEY_W:
+				var bay := Time.get_ticks_msec() / 1000.0
+				if bay - _last_w < 0.33:
+					bam_phim("sprint")
+				_last_w = bay
 			KEY_ESCAPE: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 			_:
-				if ev.keycode >= KEY_1 and ev.keycode <= KEY_8:
-					chon_o(ev.keycode - KEY_1)
-	elif ev is InputEventMouseButton and ev.pressed:
-		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+				if e.keycode >= KEY_1 and e.keycode <= KEY_8:
+					bam_phim("slot", e.keycode - KEY_1 + 1)
+	elif e is InputEventMouseButton and e.pressed:
+		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and zoom == null:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		elif ev.button_index == MOUSE_BUTTON_LEFT:
-			go["dung"] = true
+			return
+		if e.button_index == MOUSE_BUTTON_LEFT:
+			_chuot_zoom(e.position)
+			bam_phim("shoot")
+		elif e.button_index == MOUSE_BUTTON_WHEEL_UP:
+			bam_phim("scroll", 1)
+		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			bam_phim("scroll", -1)
+
+
+func _chuot_zoom(p: Vector2) -> void:
+	# toa do chuot theo don vi chieu cao man hinh, goc o (W/2, 0.47H) - nhu ban Python
+	var s := get_viewport().get_visible_rect().size
+	chuot_zoom = Vector2((p.x - s.x / 2) / s.y, (p.y - s.y * .47) / s.y)
+
+
+func lam_lai() -> void:
+	get_tree().reload_current_scene()
+
+
+# ------------------------------------------------------------------ thu tu dong
+var _b := 0            # buoc dang lam
+var _bt := 0.0         # da o buoc nay bao lau
+
+
+var _ct := 0.0
+
+
+func _thu_chet() -> void:
+	# SN18_CHET=tien_to : vao thang nha, tha con quai lao toi, chup man hu + man chet
+	var S := OS.get_environment("SN18_CHET")
+	var lan := _ct
+	_ct += get_process_delta_time()
+	if lan == 0.0:
+		load_house()
+		phase = "HOUSE"
+		t = 2.0
+		locked = false
+		fade = 0.0
+		inv["torch"] = true
+		torch_batt = 150.0
+		torch_on = true
+		equip("den")
+		pos = Vector3(-8.0, 0, 0.3)
+		yaw = PI / 2
+		mon.state = "hunt"
+		mon.pos = Vector3(-12.0, 0, 0.3)
+		mon.target = Vector2(pos.x, pos.z)
+		mon.alert = 9.0
+	for moc in [0.5, 1.6, 2.4, 3.3, 3.9, 4.6]:
+		var tt: float = moc + (scare_t if false else 0.0)
+		if dead_t > 0 and lan < _moc_chet + moc and _ct >= _moc_chet + moc:
+			get_viewport().get_texture().get_image().save_png(S + "_hu%.1f.png" % moc)
+			print("[chet] chup scare_t=", scare_t, " fps ", Engine.get_frames_per_second())
+	if dead_t > 0 and _moc_chet == 0.0:
+		_moc_chet = _ct
+		print("[chet] bi tom luc ", _ct)
+	if xong != "" and not fired.has("chet_xong"):
+		fired["chet_xong"] = true
+		_moc_xong = _ct
+	if fired.has("chet_xong") and _ct > _moc_xong + 0.3:
+		get_viewport().get_texture().get_image().save_png(S + "_man_chet.png")
+		print("[chet] xong=", xong)
+		get_tree().quit()
+	if _ct > 30:
+		print("[chet] LOI: khong bi tom, quai ", mon.state, " ", mon.pos)
+		get_tree().quit()
+
+
+var _moc_chet := 0.0
+var _moc_xong := 0.0
+
+
+func _thu() -> void:
+	# SN18_THU=tien_to : tu choi qua het cua 1 theo tung buoc, in ket qua, chup anh
+	var S := OS.get_environment("SN18_THU")
+	_bt += get_process_delta_time()
+	var chup := func(ten: String):
+		get_viewport().get_texture().get_image().save_png(S + "_" + ten + ".png")
+		print("[thu] chup ", ten, "  phase=", phase, "  fps=", Engine.get_frames_per_second())
+	var sang := func():
+		_b += 1
+		_bt = 0.0
+	match _b:
+		0:
+			if _bt > 1.0:
+				chup.call("01_nam")
+				sang.call()
+		1:
+			if phase == "WAKE" and t > 6.0:
+				chup.call("02_tay")
+				sang.call()
+		2:
+			if phase == "JUMP":
+				chup.call("03_vuc")
+				pos = Vector3(0, 0, -15.0)
+				yaw = 0.0
+				sang.call()
+		3:
+			inp["move"] = Vector2(0, 1)
+			go["move"] = Vector2(0, 1)
+			if phase != "JUMP":
+				go["move"] = Vector2.ZERO
+				print("[thu] vao cong vuc -> ", phase)
+				sang.call()
+			elif _bt > 5:
+				print("[thu] LOI: khong vao duoc cong vuc, pos ", pos)
+				sang.call()
+		4:
+			if phase == "CONG" and t > 3.6 and sub != null:
+				chup.call("04_cong")
+				sang.call()
+		5:
+			if phase == "CONG" and sub != null and total - cong_t > 0.6:
+				bam_phim("interact")
+			if phase == "HOUSE":
+				chup.call("05_nem")
+				print("[thu] items ", items.map(func(x): return x["id"]))
+				for it in items.duplicate():
+					if it["id"] in ["den_nem", "giay_nem"]:
+						pickup(it)
+				print("[thu] den ", inv["torch"], " tay ", hand, " giay ", co("giay"))
+				sang.call()
+		6:
+			if _bt > 0.5:
+				swap_hands()
+				doc_mo = true
+			if _bt > 1.2:
+				chup.call("06_giay")
+				doc_mo = false
+				swap_hands()
+				mo_zoom("khoa_so", cua2)
+				zoom["so"] = [1, 7]
+				sang.call()
+		7:
+			if _bt > 0.4 and not fired.has("t7a"):
+				fired["t7a"] = true
+				zoom["sel"] = 1
+				bam_phim("scroll", 1)
+			if _bt > 0.8 and not fired.has("t7b"):
+				fired["t7b"] = true
+				chup.call("07_khoa")
+				print("[thu] so tren khoa ", zoom["so"])
+				bam_phim("interact")
+			if zoom == null:
+				print("[thu] cua2 khoa: ", cua2["khoa"], " open ", cua2["open"], " cau_mo ", mon.cau_mo)
+				sang.call()
+		8:
+			inv["batt"] = 2
+			co_do("khoa_ket")
+			mo_zoom("ket", null)
+			bam_phim("interact")
+			sang.call()
+		9:
+			if _bt > 1.2 and zoom != null and zoom["ok"] < 0:
+				var so := [7, 4, 1, 9]
+				var i: int = zoom["nhap"].size()
+				if i < 4:
+					zoom["quay"] = so[i]
+					zoom["goc"] = -so[i] * TAU / 10
+					if i == 3:
+						chup.call("08_ket")
+					bam_phim("interact")
+					_bt = 0.9
+			if zoom == null:
+				print("[thu] ket mo: ", safe_open, " trong ket ", in_safe.map(func(x): return x["id"]))
+				sang.call()
+		10:
+			if _bt > 1.5:
+				for it in in_safe:
+					if it in items:
+						pickup(it)
+				print("[thu] sung ", inv["gun"], " dan ", inv["ammo"], " hop ", inv["box"], " tay ", hand)
+				mon.state = "hunt"
+				mon.tang = tang_minh()
+				pos = Vector3(-8.0, pos.y if tang_minh() == 0 else 0.0, 0.3)
+				pos.y = 0.0
+				mon.tang = 0
+				mon.pos = Vector3(-13.0, 0, 0.3)
+				mon.cau = null
+				sang.call()
+		11:
+			var v := mon.pos - eye_pos()
+			yaw = atan2(-v.x, -v.z)
+			pitch = -0.05
+			if _bt > 0.25 and mon.state != "dead":
+				bam_phim("shoot")
+				_bt = 0.0
+			if mon.state == "dead" or dead_t > 0:
+				chup.call("09_ban")
+				print("[thu] quai ", mon.state, " hp ", mon.hp, " chet minh ", dead_t > 0)
+				sang.call()
+		12:
+			if xac != null and xac["nga"] > 2.0:
+				chup.call("10_xac")
+				var c0 := xac_diem(Vector3(0, .9, 0))
+				var hv := Vector3(pos.x - c0.x, 0, pos.z - c0.z).normalized()
+				pos = c0 + hv * 1.3
+				pos.y = xac["nen"]
+				var v := xac_diem(Vector3(0, .9, 0)) - eye_pos()
+				yaw = atan2(-v.x, -v.z)
+				pitch = atan2(v.y, Vector2(v.x, v.z).length())
+				sang.call()
+		13:
+			if _bt > 0.3:
+				print("[thu] nhac: ", prompt, " pos ", pos, " xac ", xac_diem(Vector3(0, .9, 0)))
+				bam_phim("interact")
+				sang.call()
+		14:
+			if not khoa_xac and _bt > 0.5:
+				print("[thu] lat xong, nhac: ", prompt)
+				bam_phim("interact")
+				sang.call()
+		15:
+			if xac["moi"] > 5.2 and not fired.has("chup_moi"):
+				fired["chup_moi"] = true
+				chup.call("11_moi")
+			if xac["xong"]:
+				print("[thu] tim ", co("tim"), " tay ", hand)
+				pos = Vector3(gate_pt.x - 1.6, 0, gate_pt.z)
+				yaw = -PI / 2
+				pitch = -0.1
+				sang.call()
+		16:
+			if _bt > 0.5:
+				chup.call("12_tim")
+				print("[thu] nhac: ", prompt)
+				bam_phim("interact")
+				sang.call()
+		17:
+			if _bt > 0.5:
+				print("[thu] cong mo ", gate_open)
+				go["move"] = Vector2(0, 1)
+			if phase != "HOUSE":
+				go["move"] = Vector2.ZERO
+				sang.call()
+		18:
+			if phase == "DUONG" and t > 2.0:
+				chup.call("13_duong")
+				pos = Vector3(0, 0, -18.6)
+				yaw = 0.0
+				go["move"] = Vector2(0, 1)
+				sang.call()
+		19:
+			if xong != "":
+				print("[thu] HET: xong=", xong)
+				chup.call("14_het")
+				get_tree().quit()
+	if _bt > 40:
+		print("[thu] LOI: ket o buoc ", _b, " phase ", phase)
+		get_tree().quit()

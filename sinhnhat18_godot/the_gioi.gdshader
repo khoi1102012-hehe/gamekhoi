@@ -14,6 +14,7 @@ uniform float fogd = 0.095;
 uniform vec3 fogc = vec3(15.0, 17.0, 25.0);
 uniform float grain = 2.2;
 uniform float hat = 0.0;
+uniform float em_dat = -1.0;  // >= 0: ca vat tu sang bang muc nay (thay cho do tu sang rieng)
 
 varying vec3 wp;
 
@@ -43,7 +44,8 @@ void fragment() {
 		shade += lc[i].rgb * (ndl * att);
 	}
 	vec3 C = COLOR.rgb * 255.0;
-	vec3 col = max(C * shade, C * UV.x);
+	float em = em_dat >= 0.0 ? em_dat : UV.x;
+	vec3 col = max(C * shade, C * em);
 	float dc = distance(wp, mat);
 	float ff = exp(-pow(dc * fogd, 1.6));
 	col = col * ff + fogc * (1.0 - ff);

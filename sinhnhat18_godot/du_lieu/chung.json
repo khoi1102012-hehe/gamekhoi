@@ -1,0 +1,210 @@
+{
+"GRAV": 17.0,
+"JUMP_V": 6.6,
+"SPD_CROUCH": 1.3,
+"SPD_WALK": 2.6,
+"SPD_RUN": 4.2,
+"EYE_STAND": 1.66,
+"EYE_CROUCH": 1.02,
+"BODY_R": 0.24,
+"FOOT_R": 0.34,
+"COYOTE": 0.16,
+"JUMP_BUF": 0.18,
+"DEATH_Y": -9.0,
+"MOUSE_SENS": 0.0026,
+"CODE": "7 4 1 9",
+"BANG_DAN": 15,
+"NAP_LAU": 1.75,
+"NAP_TIENG": [
+[
+0.02,
+"nap_ra"
+],
+[
+0.78,
+"nap_vao"
+],
+[
+0.92,
+"nap_len"
+]
+],
+"HAM_KHOP": [
+0.0,
+0.13,
+0.02
+],
+"MAU_GIOT": 18,
+"MAU_VUNG": 14,
+"MON_HIP": [
+0.14,
+0.88,
+0.0
+],
+"MON_SHO": [
+0.27,
+1.62,
+0.1
+],
+"MON_NECK": 1.62,
+"STAIR": {
+"x0": -21.8,
+"x1": -20.1,
+"z_chan": 1.6,
+"z_dinh": 5.7,
+"bac": 17
+},
+"LO2": [
+-21.85,
+-20.05,
+1.4,
+6.0
+],
+"FLOOR2_Y": 3.35,
+"ROOF_Y": 6.35,
+"WALL_H": 3.2,
+"HOUSE": {
+"x0": -22.0,
+"x1": -2.0,
+"z0": -7.0,
+"z1": 7.0
+},
+"YARD_R": {
+"x0": -24.5,
+"x1": 8.0,
+"z0": -9.5,
+"z1": 9.5
+},
+"GATE_Z": [
+0.6,
+2.3
+],
+"GATE_PT": [
+0.0,
+0.0,
+-19.0
+],
+"GATE_W": 1.7,
+"GATE_H": 4.0,
+"CONG_MAT_P": [
+7.9,
+1.33209,
+1.45
+],
+"DEN_NEM_TOI": [
+6.0,
+1.05
+],
+"GIAY_NEM_TOI": [
+6.35,
+2.1
+],
+"NEM_DEN_T": 0.55,
+"NEM_GIAY_T": 0.85,
+"MA_CUA": "18",
+"MON_WAKE": 30.0,
+"ZK": {
+"bw": 0.4,
+"bh": 0.32,
+"ww": 0.085,
+"wh": 0.17,
+"gap": 0.022,
+"r_cang": 0.12
+},
+"ZT": {
+"sz": 0.66,
+"dx": -0.0528,
+"R": 0.17,
+"kx": 0.198,
+"kr": 0.05
+},
+"BAO_DONG_LAU": 9.0,
+"GAN_QUAI_LAN_DAU": 5.5,
+"HU_LUI": 0.28,
+"HU_DUNG": 1.0,
+"HU_LAO": 2.2,
+"HU_XA_MAX": 2.9,
+"SCARE_L": [
+0.3,
+-0.2,
+1.3,
+3.2
+],
+"CONG_THOAI": [
+[
+"Cổng",
+"Muốn sống và rời khỏi nơi đây thì đưa cho ta trái tim của hắn."
+],
+[
+"Cổng",
+"Gợi ý cho ngươi là hắn bị mù, nên cứ yên tâm."
+],
+[
+"Cổng",
+"Hắn ăn kẹo đồng là nằm thôi ấy mà."
+],
+[
+"Cổng",
+"Ngươi chỉ việc mở két sắt là sẽ thấy khẩu dân chủ thích phát kẹo cho bé ngoan luôn ấy mà."
+]
+],
+"GIAY_DOC": {
+"giay": [
+"Shift",
+"để đi rón rén"
+],
+"ma_cua": [
+"1 8",
+"cửa cầu thang"
+],
+"ma_ket": [
+"7 4 1 9",
+"két sắt"
+]
+},
+"KET_GOI_Y": [
+"Cắm chìa khoá vào mới mở được két sắt  (bấm vào ổ khoá)",
+"Xoay núm bằng A / D hoặc bấm vào hai bên núm — đúng số thì bấm nút ở giữa"
+],
+"PILLARS": [
+[
+0.0,
+2.0,
+2.1,
+-0.1
+],
+[
+-1.3,
+-1.3,
+2.1,
+0.15
+],
+[
+1.2,
+-4.6,
+2.1,
+-0.2
+],
+[
+-1.1,
+-7.9,
+2.1,
+0.1
+],
+[
+1.3,
+-11.2,
+2.1,
+-0.1
+],
+[
+-1.0,
+-14.5,
+2.1,
+0.05
+]
+],
+"TRICK_X": 2.2,
+"GLYPH_CONG": "ΛΔΞΨΩΣΓΦΘΠ/\\|~^<>",
+"FOV": 76.0
+}
