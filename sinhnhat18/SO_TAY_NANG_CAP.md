@@ -472,3 +472,4 @@ Khôi chưa ưng con mắt cũ (một nhãn cầu tròn), muốn 2 mắt dạng 
 - **Cửa 1, vừa tỉnh dậy dưới vực** (`ph_wake`): đứng dậy, nói "Cái giấc mơ quái quỷ gì thế này?", giơ hai tay trần lên trước mặt (`vm_tay_tran`, `dat_tay_tran`), lật qua mu bàn tay rồi lật lại, tay hơi run, sau đó buông xuống rồi mới cho đi. Đây là ngoại lệ, Khôi tự yêu cầu, của luật "không độc thoại từ lúc đi ngủ".
 - **Cửa 3, ký ức đi dạo:** người mặc váy ngắn (`KuNguoi.co_vay`) bước ngắn lại (đùi đánh 42%). Váy xoè rộng hơn phía trước và sau, nên đùi không còn đâm xuyên qua váy.
 
+- **Mặt không còn trắng như đánh phấn:** da mặt trước tự sáng `em=.60`, nên trong cảnh tối mặt trắng bệch, nổi hẳn so với người. Đã giảm xuống `NK_DA_EM = .34` (vẫn giữ phần bù `deu` để không lại hiện vệt tối dưới cằm). Má hồng của nhân vật nữ đổi sang màu gần màu da (212, 154, 128).

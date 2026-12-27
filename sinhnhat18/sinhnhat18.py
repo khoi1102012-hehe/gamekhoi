@@ -847,6 +847,7 @@ def build_bedroom():
 # chan: hong, cang chan: dau goi). Mat ngo ve -Z.
 NK_DA = (214, 170, 136)
 NK_DA_D = (186, 140, 108)
+NK_DA_EM = .34        # da mat tu sang bao nhieu (cao qua thi canh toi mat trang nhu danh phan)
 NK_MOI = (170, 86, 90)
 NK_MAT_CY = .185                       # tam dau cach chan co
 NK_DAU = (.097, .122, .107)            # ban truc elip dau
@@ -957,9 +958,9 @@ def nk_dau(toc=(34, 28, 28), kieu_toc='ngan', mieng=True, mat_na=False, mu=None,
             for sx in (-1, 1):
                 nk_phang(m, sx * .036, cy + .006, .026, .016, (20, 16, 16), .012)
         return m
-    nk_e(m, (0, cy, 0), A, B, C, deu(B), em=.60, nu=8, nv=6)
+    nk_e(m, (0, cy, 0), A, B, C, deu(B), em=NK_DA_EM, nu=8, nv=6)
     if not tho:
-        nk_e(m, (0, cy - .066, -.020), .066, .050, .074, deu(.050), em=.60, nu=6, nv=4,
+        nk_e(m, (0, cy - .066, -.020), .066, .050, .074, deu(.050), em=NK_DA_EM, nu=6, nv=4,
              giu=lambda x, y, z: z < .0)                     # cam, xuong ham
     # mat: long trang + con ngoi, long may
     for sx in (-1, 1):
@@ -971,7 +972,7 @@ def nk_dau(toc=(34, 28, 28), kieu_toc='ngan', mieng=True, mat_na=False, mu=None,
         nk_phang(m, x, cy + .003, .015, .017, mat, .002)
         nk_phang(m, x, cy + .013, .036, .004, (40, 30, 28), .003)   # mi tren
         if nu:
-            nk_phang(m, sx * .052, cy - .030, .028, .016, (226, 150, 140), .0005)  # ma hong
+            nk_phang(m, sx * .052, cy - .030, .028, .016, (212, 154, 128), .0005)  # ma hong nhat
         nk_xien(m, x + sx * .002, cy + .036, .040 if not nu else .036,
                 .009 if not nu else .006, -sx * .05, toc, .002)   # long may
     if not tho:                             # mui: hinh nem
