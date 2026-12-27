@@ -22441,7 +22441,18 @@ else:
 SAVE_FILE = os.path.join(HERE, "sinhnhat18_save.json")
 
 OPT = {'volume': 0.8, 'scanline': True, 'fog': True, 'fps': False, 'full': True,
-       'net': 2, 'tu_giam': True, 'chuot': 1.0}
+       'net': 2, 'tu_giam': True, 'chuot': 1.0, 'may': ''}
+# Chay tren dien thoai Android (hoac SN18_DT=1 de thu tren may tinh):
+# hien nut cam ung va hoi cau hinh may luc mo game.
+DIEN_THOAI = (hasattr(sys, 'getandroidapilevel') or 'ANDROID_ARGUMENT' in os.environ
+              or bool(os.environ.get('SN18_DT')))
+# Cau hinh theo loai may nguoi choi chon (chi tren dien thoai)
+#   khoe   : dep het co - net "Rat cao", khong tu giam
+#   thuong : giam do hoa mot chut - net "Hoi thap", bo vach quet, tu giam khi giat
+CAU_HINH_MAY = {
+    'khoe': dict(net=4, tu_giam=False, scanline=True, fog=True),
+    'thuong': dict(net=1, tu_giam=True, scanline=False, fog=True),
+}
 CHUOT_MIN, CHUOT_MAX = 0.3, 2.5           # he so do nhay chuot (1.0 = mac dinh)
 # Do net: game ve o do phan giai nho roi phong to len. Nho hon = chay muot hon.
 DO_NET = [(288, 162, "Thấp"), (352, 198, "Hơi thấp"), (448, 252, "Vừa"),
@@ -22536,6 +22547,9 @@ ZT = dict(sz=.66, dx=-.0528, R=.17, kx=.198, kr=.05)
 # dong chu nho mo duoi mat ket: chua cam chia / cam roi
 KET_GOI_Y = ("Cắm chìa khoá vào mới mở được két sắt  (bấm vào ổ khoá)",
              "Xoay núm bằng A / D hoặc bấm vào hai bên núm — đúng số thì bấm nút ở giữa")
+if DIEN_THOAI:
+    KET_GOI_Y = ("Cắm chìa khoá vào mới mở được két sắt  (chạm vào ổ khoá)",
+                 "Chạm vào hai bên núm để xoay — đúng số thì chạm nút ở giữa")
 
 
 def zk_banh(i, n):
@@ -22582,6 +22596,14 @@ def pick_font(size, bold=False):
                 f = pygame.font.Font(p, size)
                 if f.size("Ầ")[0] > 2:
                     return f
+        except Exception:
+            pass
+    for p in ("/system/fonts/Roboto-Bold.ttf" if bold else "/system/fonts/Roboto-Regular.ttf",
+              "/system/fonts/Roboto-Regular.ttf", "/system/fonts/NotoSans-Regular.ttf",
+              "/system/fonts/DroidSans.ttf"):
+        try:
+            if os.path.exists(p):              # dien thoai Android: font co dau tieng Viet
+                return pygame.font.Font(p, size)
         except Exception:
             pass
     return pygame.font.SysFont(None, size, bold=bold)
@@ -23276,6 +23298,7 @@ class UI:
         tot = n * bw + (n - 1) * gap
         x0 = W // 2 - tot // 2
         yy = int(H * .905)
+        self.o_thanh_do = (x0, yy, bw, gap, n)     # cho nut cam ung biet o nao
         for i, st in enumerate(slots):
             x = x0 + i * (bw + gap)
             isL, isR = (hand['L'] == i and i != 0), (hand['R'] == i)
@@ -23473,7 +23496,7 @@ def menu_loop(screen, ui, clock, tieu_de, muc, phu=None, cho_thoat=True, bg=None
                 pygame.draw.rect(screen, (214, 206, 190), r, 2)
             text_out(screen, ui.f_sub, nhan, col, r.centerx,
                      r.y + (r.h - ui.f_sub.get_height()) // 2)
-        text_out(screen, ui.f_small, "bấm chuột hoặc W/S + ENTER" +
+        text_out(screen, ui.f_small, ("chạm để chọn" if DIEN_THOAI else "bấm chuột hoặc W/S + ENTER") +
                  (" · ESC quay lại" if cho_thoat else ""),
                  (112, 110, 108), W // 2, int(H * .90))
         pygame.display.flip()
@@ -23656,6 +23679,212 @@ def man_ba_lo(screen, ui, clock, scene, bg):
         pygame.display.flip()
 
 
+# ================================================================ CAM UNG
+# Nut tren man hinh cho dien thoai. Ngon tay ben trai = can gat di lai,
+# vuot ben phai = xoay nhin, cac nut tron ben phai = bam. Nut bam thi gia
+# lam phim (dang su kien KEYDOWN) de dung lai dung code cua ban phim.
+# Toa do nut tinh theo ti le man hinh (x/W, y/H), ban kinh theo H.
+CU_NUT = [
+    # ten,     x,    y,    r,    chu,     phim
+    ('ban',   .895, .66, .105, "Bắn",   None),
+    ('dung',  .765, .80, .078, "Dùng",  pygame.K_e),
+    ('nhay',  .925, .40, .066, "Nhảy",  pygame.K_SPACE),
+    ('ngoi',  .800, .54, .060, "Ngồi",  None),
+    ('den',   .690, .62, .056, "Đèn",   pygame.K_f),
+    ('pin',   .700, .40, .050, "Pin",   pygame.K_r),
+    ('doi',   .815, .30, .050, "Đổi",   pygame.K_c),
+    ('tui',   .955, .21, .045, "Túi",   pygame.K_b),
+    ('dung2', .955, .085, .045, "II",   pygame.K_ESCAPE),
+]
+CU_NUT_ZOOM = [('thoat', .90, .12, .060, "Thoát", None)]   # luc cam o khoa / ket
+CU_GAT = (.15, .70, .115)          # can gat: tam mac dinh + ban kinh
+CU_NHIN = 1.25                     # vuot 1 diem = bao nhieu "diem chuot"
+
+
+class CamUng:
+    def __init__(self):
+        self.ngon = {}             # finger_id -> dict(vai, x0, y0, x, y)
+        self.gat = (0.0, 0.0)
+        self.gat_tam = None
+        self.nhin = [0.0, 0.0]
+        self.ngoi = False
+        self.ban_giu = False
+        self.dung_giu = False
+        self.thoat = False
+        self.cham = None           # (x, y) diem cham luc dang cam o khoa / ket
+        self.bam = False           # cham mot cai (o khoa / ket / thanh do)
+        self.go_nhe = False        # go nhe vao vung nhin
+        self.giu_cham = False
+        self.hien = True
+
+    def _nut(self, zoom):
+        return CU_NUT_ZOOM if zoom else CU_NUT
+
+    def _trung(self, x, y, W, H, zoom):
+        for (ten, nx, ny, nr, _, phim) in self._nut(zoom):
+            if math.hypot(x - nx * W, y - ny * H) < nr * H * 1.15:
+                return ten, phim
+        return None, None
+
+    def su_kien(self, ev, W, H, zoom, go_chu, ui):
+        """Tra ve True neu da xu ly. Toa do ngon tay la ti le 0..1 cua cua so."""
+        if ev.type not in (pygame.FINGERDOWN, pygame.FINGERMOTION, pygame.FINGERUP):
+            return False
+        x, y = ev.x * W, ev.y * H
+        fid = (getattr(ev, 'touch_id', 0), ev.finger_id)
+        if ev.type == pygame.FINGERDOWN:
+            ten, phim = self._trung(x, y, W, H, zoom)
+            if ten:
+                self.ngon[fid] = dict(vai=ten)
+                if phim is not None:
+                    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=phim, mod=0,
+                                                         unicode="", scancode=0))
+                if ten == 'ban':
+                    self.ban_giu = True
+                    pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
+                                                         pos=(int(x), int(y)), touch=False))
+                elif ten == 'dung':
+                    self.dung_giu = True
+                elif ten == 'ngoi':
+                    self.ngoi = not self.ngoi
+                elif ten == 'thoat':
+                    self.thoat = True
+                return True
+            o = getattr(ui, 'o_thanh_do', None)            # cham vao o trong thanh do
+            if o and not zoom:
+                x0, yy, bw, gap, n = o
+                if yy - 6 <= y <= yy + bw + 6 and x0 <= x < x0 + n * (bw + gap):
+                    i = int((x - x0) // (bw + gap))
+                    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_1 + min(i, 7),
+                                                         mod=0, unicode="", scancode=0))
+                    self.ngon[fid] = dict(vai='o')
+                    return True
+            if zoom or go_chu:                              # cham thang vao o khoa / ket
+                self.ngon[fid] = dict(vai='cham')
+                self.cham = (x, y)
+                self.bam = True
+                self.giu_cham = True
+                return True
+            if x < W * .42:                                 # ben trai: can gat
+                self.ngon[fid] = dict(vai='gat', x0=x, y0=y)
+                self.gat_tam = (x, y)
+                self.gat = (0.0, 0.0)
+            else:                                           # ben phai: vuot de nhin
+                self.ngon[fid] = dict(vai='nhin', x=x, y=y, t=pygame.time.get_ticks(), di=0.0)
+            return True
+        n = self.ngon.get(fid)
+        if n is None:
+            return True
+        if ev.type == pygame.FINGERMOTION:
+            if n['vai'] == 'gat':
+                R = CU_GAT[2] * H
+                dx, dy = (x - n['x0']) / R, (y - n['y0']) / R
+                d = math.hypot(dx, dy)
+                if d > 1.6:                                 # keo qua xa: tam di theo ngon
+                    n['x0'] += dx / d * (d - 1.6) * R
+                    n['y0'] += dy / d * (d - 1.6) * R
+                    self.gat_tam = (n['x0'], n['y0'])
+                    dx, dy = dx / d * 1.6, dy / d * 1.6
+                self.gat = (dx, dy)
+            elif n['vai'] == 'nhin':
+                self.nhin[0] += (x - n['x']) * CU_NHIN
+                self.nhin[1] += (y - n['y']) * CU_NHIN
+                n['di'] += math.hypot(x - n['x'], y - n['y'])
+                n['x'], n['y'] = x, y
+            elif n['vai'] == 'cham':
+                self.cham = (x, y)
+            return True
+        # FINGERUP
+        del self.ngon[fid]
+        if n['vai'] == 'gat':
+            self.gat = (0.0, 0.0)
+            self.gat_tam = None
+        elif n['vai'] == 'ban':
+            self.ban_giu = any(v['vai'] == 'ban' for v in self.ngon.values())
+        elif n['vai'] == 'dung':
+            self.dung_giu = any(v['vai'] == 'dung' for v in self.ngon.values())
+        elif n['vai'] == 'cham':
+            self.giu_cham = False
+        elif n['vai'] == 'nhin' and n['di'] < 14 and pygame.time.get_ticks() - n['t'] < 280:
+            self.go_nhe = True           # go nhe mot cai = bam chuot (lat trang, qua thoai), khong ban
+        return True
+
+    def di(self):
+        """(mx, mz, chay): can gat -> 8 huong; day sat mep tren = chay."""
+        dx, dy = self.gat
+        d = math.hypot(dx, dy)
+        if d < .28:
+            return 0, 0, False
+        a = math.atan2(-dy, dx)
+        k = round(a / (math.pi / 4)) % 8
+        mx = (1, 1, 0, -1, -1, -1, 0, 1)[k]
+        mz = (0, 1, 1, 1, 0, -1, -1, -1)[k]
+        return mx, mz, (d > 1.15 and mz > 0)
+
+    def lay_nhin(self):
+        r = (int(self.nhin[0]), int(self.nhin[1]))
+        self.nhin[0] -= r[0]
+        self.nhin[1] -= r[1]
+        return r
+
+    def ve(self, s, ui, zoom, go_chu):
+        if not self.hien or go_chu:
+            return
+        W, H = s.get_size()
+        lop = pygame.Surface((W, H), pygame.SRCALPHA)
+        if not zoom:
+            cx, cy = self.gat_tam or (CU_GAT[0] * W, CU_GAT[1] * H)
+            R = int(CU_GAT[2] * H)
+            pygame.draw.circle(lop, (255, 255, 255, 22 if self.gat_tam else 12), (int(cx), int(cy)), R)
+            pygame.draw.circle(lop, (255, 255, 255, 60), (int(cx), int(cy)), R, 2)
+            dx, dy = self.gat
+            d = max(1.0, math.hypot(dx, dy))
+            kx, ky = cx + dx / d * min(d, 1.0) * R, cy + dy / d * min(d, 1.0) * R
+            pygame.draw.circle(lop, (255, 255, 255, 70 if self.gat_tam else 35),
+                               (int(kx), int(ky)), int(R * .42))
+        for (ten, nx, ny, nr, chu, _) in self._nut(zoom):
+            x, y, r = int(nx * W), int(ny * H), int(nr * H)
+            sang = ((ten == 'ban' and self.ban_giu) or (ten == 'dung' and self.dung_giu)
+                    or (ten == 'ngoi' and self.ngoi))
+            pygame.draw.circle(lop, (255, 255, 255, 60 if sang else 24), (x, y), r)
+            pygame.draw.circle(lop, (255, 255, 255, 90), (x, y), r, 2)
+        s.blit(lop, (0, 0))
+        for (ten, nx, ny, nr, chu, _) in self._nut(zoom):
+            im = ui.f_small.render(chu, True, (236, 232, 222))
+            im.set_alpha(190)
+            s.blit(im, (int(nx * W) - im.get_width() // 2, int(ny * H) - im.get_height() // 2))
+
+
+def man_chon_may(screen, ui, clock, bg=None):
+    """Dien thoai: hoi may manh hay yeu de chinh do hoa. Tra ve -2 neu thoat."""
+    while True:
+        ch = menu_loop(screen, ui, clock, "MÁY CỦA BẠN",
+                       [("Máy tôi yếu", True), ("Máy tôi bình thường", True),
+                        ("Máy tôi khoẻ", True)],
+                       phu="chọn để game chỉnh đồ hoạ cho vừa máy",
+                       cho_thoat=bool(OPT.get('may')), bg=bg)
+        if ch == -2:
+            return -2
+        if ch == -1:
+            return 0
+        if ch == 0:                                   # may yeu: nhin
+            W, H = screen.get_size()
+            t0 = pygame.time.get_ticks()
+            while pygame.time.get_ticks() - t0 < 2200:
+                for ev in pygame.event.get():
+                    if ev.type == pygame.QUIT:
+                        return -2
+                screen.fill((6, 4, 4))
+                text_out(screen, ui.f_big, "Nhịn.", (220, 60, 50), W // 2, H // 2 - 30)
+                pygame.display.flip()
+                clock.tick(30)
+            continue
+        OPT['may'] = 'thuong' if ch == 1 else 'khoe'
+        OPT.update(CAU_HINH_MAY[OPT['may']])
+        luu_cai_dat()
+        return 0
+
+
 # ================================================================== CHOI
 def run(scene, screen, ui, audio, clock, chapter=False):
     """Chay mot canh. Tra ve 'xong' | 'menu' | 'thoat'."""
@@ -23670,6 +23899,7 @@ def run(scene, screen, ui, audio, clock, chapter=False):
     net_bao = -99.0             # luc hien dong chu bao da doi
     net_t0 = pygame.time.get_ticks() / 1000.0   # cho may chay on dinh da
     dang_go, co_ti = False, False               # dang go chu vao o (chuong 3)
+    cu = CamUng() if DIEN_THOAI else None       # nut cam ung tren dien thoai
     while not scene.done:
         dt = clock.tick(60) / 1000.0
         now = pygame.time.get_ticks() / 1000.0
@@ -23691,9 +23921,19 @@ def run(scene, screen, ui, audio, clock, chapter=False):
             except Exception:
                 pass
         chu_go, chu_kd, bksp, enter_go = "", "", 0, False
+        zm0 = bool(getattr(scene, 'zoom', None))
         for ev in pygame.event.get():
             if ev.type == pygame.QUIT:
                 return 'thoat'
+            if cu is not None:
+                if cu.su_kien(ev, W, H, zm0, dang_go, ui):
+                    continue
+                if ev.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEMOTION) \
+                        and getattr(ev, 'touch', False):
+                    continue                     # chuot gia do ngon tay sinh ra: bo
+                if ev.type == pygame.KEYDOWN and ev.key == getattr(pygame, 'K_AC_BACK', -1):
+                    ev = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, mod=0,
+                                            unicode="", scancode=0)
             if dang_go:                          # dang go chu: phim la chu, khong phai lenh
                 if ev.type == pygame.TEXTINPUT:
                     chu_go += ev.text
@@ -23801,6 +24041,25 @@ def run(scene, screen, ui, audio, clock, chapter=False):
         rel = pygame.mouse.get_rel()
         if first:
             rel, first = (0, 0), False
+        hold_e = bool(k[pygame.K_e])
+        hold_click = bool(pygame.mouse.get_pressed()[0])
+        rmb = bool(pygame.mouse.get_pressed()[2])
+        if cu is not None:                       # dien thoai: lay tu nut cam ung
+            gx, gz, chay = cu.di()
+            mx, mz = gx or mx, gz or mz
+            sprint = sprint or chay
+            crouch = crouch or cu.ngoi
+            rel = cu.lay_nhin()
+            hold_e = hold_e or cu.dung_giu
+            hold_click = cu.ban_giu or cu.giu_cham
+            rmb = cu.thoat
+            cu.thoat = False
+            if cu.bam:
+                shoot = True
+                cu.bam = False
+        click = shoot
+        if cu is not None and cu.go_nhe:
+            click, cu.go_nhe = True, False
 
         scene.opt['fog'] = OPT['fog']
         scene.opt['volume'] = OPT['volume']
@@ -23833,19 +24092,21 @@ def run(scene, screen, ui, audio, clock, chapter=False):
             pygame.mouse.get_rel()
             rel = (0, 0)
         cmx, cmy = pygame.mouse.get_pos()
+        if cu is not None and cu.cham:
+            cmx, cmy = int(cu.cham[0]), int(cu.cham[1])
         chuot = ((cmx - W / 2) / H, (cmy - H * .47) / H)
         scene.update(dt, {'move': (mx, mz), 'look': rel, 'interact': interact,
                           'chuot': chuot,
                           'jump': jump, 'crouch': crouch, 'sprint': sprint,
-                          'shoot': shoot, 'click': shoot, 'torch': torch,
+                          'shoot': shoot, 'click': click, 'torch': torch,
                           'battery': battery, 'scroll': scroll, 'slot': slot,
                           'swap': swap, 'hand_l': hand_l, 'reload': reload_,
                           'zoom': zoom,
                           'mpos': (cmx / W, cmy / H), 'text': chu_go,
                           'bksp': bksp, 'enter': enter_go,
-                          'hold': bool(k[pygame.K_e]),
-                          'hold_click': bool(pygame.mouse.get_pressed()[0]),
-                          'rmb': bool(pygame.mouse.get_pressed()[2])})
+                          'hold': hold_e,
+                          'hold_click': hold_click,
+                          'rmb': rmb})
         for e in scene.events:
             if isinstance(e, tuple):
                 audio.play(e[0], e[1])
@@ -23859,6 +24120,7 @@ def run(scene, screen, ui, audio, clock, chapter=False):
         img = scene.frame()
         surf = pygame.surfarray.make_surface(np.ascontiguousarray(img.swapaxes(0, 1)))
         pygame.transform.scale(surf, (W, H), screen)
+        ui.o_thanh_do = None
         if hasattr(scene, 'draw_hud'):
             if OPT['scanline']:
                 screen.blit(ui.scan, (0, 0))
@@ -23875,6 +24137,8 @@ def run(scene, screen, ui, audio, clock, chapter=False):
             col = (150, 220, 150) if f >= 45 else ((226, 210, 120) if f >= 28 else (226, 120, 110))
             text_out(screen, ui.f_small, f"{f:.0f} FPS · {DO_NET[net_now][0]}p", col,
                      int(W * .94), int(H * .035))
+        if cu is not None:
+            cu.ve(screen, ui, bool(getattr(scene, 'zoom', None)), dang_go)
         pygame.display.flip()
     return 'xong'
 
@@ -24000,15 +24264,26 @@ def main():
     except Exception:
         nen_menu = None
 
+    if DIEN_THOAI and OPT.get('may') not in CAU_HINH_MAY:
+        if man_chon_may(screen, ui, clock, bg=nen_menu) == -2:
+            luu_cai_dat()
+            pygame.quit()
+            return
     while True:
         pygame.event.set_grab(False)
         pygame.mouse.set_visible(True)
         muc = [("Tiếp tục", co_ban_luu()), ("Chơi mới", True),
                ("Cài đặt", True), ("Thoát", True)]
+        if DIEN_THOAI:
+            muc.insert(3, ("Máy của bạn", True))
         ch = menu_loop(screen, ui, clock, "SINH NHẬT THỨ 18",
                        muc, phu="một đêm sinh nhật không ai chúc mừng",
                        cho_thoat=False, bg=nen_menu, tac_gia=True)
-        if ch in (-2, 3):
+        if DIEN_THOAI and ch == 3:
+            if man_chon_may(screen, ui, clock, bg=nen_menu) == -2:
+                break
+            continue
+        if ch == -2 or ch == len(muc) - 1:
             break
         if ch == 2:
             if man_cai_dat(screen, ui, clock, audio, bg=nen_menu) == -2:
