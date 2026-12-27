@@ -126,9 +126,10 @@ jobs:
           script: |
             adb shell settings put secure immersive_mode_confirmations confirmed
             adb install -r SinhNhat18-Godot.apk
+            adb logcat -c
             adb shell monkey -p site.khoidoan.sinhnhat18godot -c android.intent.category.LAUNCHER 1
             sleep 25 ; adb exec-out screencap -p > s1.png ; echo "ANH1 $(base64 -w0 s1.png)"
             adb shell input swipe 360 756 360 560 5000 ; adb exec-out screencap -p > s2.png ; echo "ANH2 $(base64 -w0 s2.png)"
             adb shell input swipe 1700 500 1500 500 800 ; sleep 2 ; adb exec-out screencap -p > s3.png ; echo "ANH3 $(base64 -w0 s3.png)"
             sleep 8 ; adb exec-out screencap -p > s4.png ; echo "ANH4 $(base64 -w0 s4.png)"
-            adb logcat -d | grep -i "godot\|fatal" | grep -v "avc:" | tail -80
+            adb logcat -d | grep -iE "godot|fatal|AndroidRuntime|libc|Start proc|has died|Displayed" | grep -v "avc:" | head -120
