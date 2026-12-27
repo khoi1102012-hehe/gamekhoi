@@ -484,6 +484,50 @@ func doi_tay() -> void:
 
 # ------------------------------------------------------------------ vong lap
 var _chup_i := 0
+var _thu_i := 0
+
+
+func _nhin_vao(p: Vector3) -> void:
+	var v := p - eye_pos()
+	yaw = atan2(-v.x, -v.z)
+	pitch = atan2(v.y, Vector2(v.x, v.z).length())
+
+
+func _thu() -> void:
+	# thu tu dong: di bo, mo cua, mo tu, nhat pin; in ket qua va chup anh
+	var S := OS.get_environment("SN18_THU")
+	_thu_i += 1
+	var f := _thu_i
+	if f == 5:
+		print("[thu] dung o ", pos)
+	if f >= 10 and f < 70:
+		go["move"] = Vector2(0, 1)             # di thang 1 giay
+	if f == 70:
+		go["move"] = Vector2.ZERO
+		print("[thu] di toi ", pos)
+		pos = Vector3(-5.4, 0, 0.0)
+		_nhin_vao(Vector3(-5.4, 1.0, 1.2))
+	if f == 75:
+		print("[thu] nhac: ", prompt)
+		go["dung"] = true
+	if f == 120:
+		get_viewport().get_texture().get_image().save_png(S + "_cua.png")
+		print("[thu] cua khach mo: ", cua[1]["open"])
+		pos = Vector3(-4.0, 0, 5.3)
+		_nhin_vao(Vector3(-4.0, 0.8, 6.77))
+	if f == 125:
+		print("[thu] nhac: ", prompt)
+		go["dung"] = true
+	if f == 180:
+		print("[thu] tu sach mo: ", cont[0]["open"], "  nhac: ", prompt)
+		get_viewport().get_texture().get_image().save_png(S + "_tu.png")
+		_nhin_vao(Vector3(-4.0, 0.6, 6.77))
+	if f == 185:
+		print("[thu] nhac: ", prompt)
+		go["dung"] = true
+	if f == 200:
+		print("[thu] pin: ", batt)
+		get_tree().quit()
 
 
 func _chup() -> void:
@@ -511,6 +555,8 @@ func _process(dt: float) -> void:
 		print("[fps] ", Engine.get_frames_per_second())
 	if OS.get_environment("SN18_CHUP") != "":
 		_chup()
+	if OS.get_environment("SN18_THU") != "":
+		_thu()
 	dt = minf(dt, 0.1)
 	t_tong += dt
 	toast_t -= dt
