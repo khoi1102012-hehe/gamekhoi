@@ -523,3 +523,10 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
   - Chạm lại vào ô đèn đang cầm: bật / tắt (gần hết pin mà còn pin dự phòng thì thay pin). Chạm lại vào ô súng đang cầm: nạp đạn.
   - Ô **xanh** có hai mũi tên xoay vòng (`ve_mui_xoay`) nằm cuối thanh đồ: đổi đồ giữa hai tay (phím C).
   - Thanh đồ tự **tụt xuống** sau `THANH_DO_AN` = 4 giây không chạm. Thay vào đó là mũi tên đôi nhấp nháy ở giữa đáy màn hình. **Vuốt lên** hoặc **chạm** vào mũi tên thì thanh hiện lại. Nhặt được đồ mới hay đổi tay thì thanh cũng tự hiện lên.
+
+## §51. Điện thoại chạy bằng card đồ hoạ (OpenGL ES)
+
+- Khôi thử trên điện thoại thật: dưới 5 FPS ngay đoạn đầu. Lý do: trên Android không có moderngl, nên game tô từng tam giác bằng vòng lặp Python (`Renderer.raster`), chiếm khoảng 70% thời gian mỗi khung.
+- Thêm `_Gles` + `_KhungGles`: gọi thẳng `libEGL.so` / `libGLESv2.so` của điện thoại bằng `ctypes`. Game tạo một context riêng (pbuffer 1x1), tô vào khung ẩn có bộ đệm độ sâu, rồi đọc ảnh về. Vẽ xong thì trả context lại cho SDL. Ánh sáng vẫn tính bằng numpy như cũ.
+- Chỉ bật trên Android (hoặc khi đặt `SN18_GLES=1` để thử). Nếu lỗi thì tự quay về cách vẽ cũ.
+- Thử ở máy dựng (EGL_PLATFORM=surfaceless, card giả llvmpipe): 22 → 145 FPS ở 352x198, ảnh gần như y hệt cách cũ.

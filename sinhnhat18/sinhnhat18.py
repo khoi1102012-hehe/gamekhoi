@@ -348,6 +348,239 @@ class _KhungCard:
         return img[::-1]
 
 
+# ------------------------------------------------- Card do hoa tren dien thoai
+# Dien thoai Android khong co moderngl. Goi thang thu vien OpenGL ES cua may
+# (libEGL + libGLESv2) bang ctypes: tao mot context rieng (pbuffer), to tam
+# giac vao khung an co bo dem do sau, roi doc anh ve - y nhu _KhungCard.
+# Moi lan ve xong tra lai context cu cho SDL (SDL cung dung OpenGL ES de dua
+# man hinh len).
+def _dien_thoai():
+    return hasattr(sys, 'getandroidapilevel') or 'ANDROID_ARGUMENT' in os.environ
+
+
+class _Gles:
+    ok = None           # None: chua thu; False: hong; True: dung duoc
+    VS = b"""
+attribute vec3 p;
+attribute vec3 c;
+uniform vec4 pr;
+varying vec3 vc;
+void main() {
+    gl_Position = vec4(p.x * pr.x, p.y * pr.y, pr.z * p.z + pr.w, -p.z);
+    vc = c;
+}
+"""
+    FS = b"""
+precision mediump float;
+varying vec3 vc;
+void main() { gl_FragColor = vec4(vc, 1.0); }
+"""
+
+    @classmethod
+    def mo(cls):
+        if cls.ok is not None:
+            return cls.ok
+        cls.ok = False
+        try:
+            cls._mo()
+            cls.ok = True
+        except Exception as e:
+            print("[gles] khong dung duoc:", e)
+            try:
+                cls.tra_lai()
+            except Exception:
+                pass
+        return cls.ok
+
+    @classmethod
+    def _lib(cls, ten):
+        import ctypes
+        for t in ten:
+            try:
+                return ctypes.CDLL(t)
+            except OSError:
+                continue
+        raise OSError("khong thay " + ten[0])
+
+    @classmethod
+    def _mo(cls):
+        import ctypes as C
+        egl = cls._lib(("libEGL.so", "libEGL.so.1"))
+        gl = cls._lib(("libGLESv2.so", "libGLESv2.so.2"))
+        cls.C, cls.egl, cls.gl = C, egl, gl
+        vp = C.c_void_p
+        for f in ("eglGetDisplay", "eglGetCurrentDisplay", "eglGetCurrentContext",
+                  "eglGetCurrentSurface", "eglCreateContext", "eglCreatePbufferSurface"):
+            getattr(egl, f).restype = vp
+        egl.eglGetDisplay.argtypes = [vp]
+        egl.eglGetCurrentSurface.argtypes = [C.c_int]
+        egl.eglInitialize.argtypes = [vp, vp, vp]
+        egl.eglChooseConfig.argtypes = [vp, vp, vp, C.c_int, vp]
+        egl.eglCreateContext.argtypes = [vp, vp, vp, vp]
+        egl.eglCreatePbufferSurface.argtypes = [vp, vp, vp]
+        egl.eglMakeCurrent.argtypes = [vp, vp, vp, vp]
+        egl.eglBindAPI.argtypes = [C.c_uint]
+        cls.dpy = egl.eglGetCurrentDisplay() or egl.eglGetDisplay(None)
+        if not cls.dpy or not egl.eglInitialize(cls.dpy, None, None):
+            raise RuntimeError("eglInitialize")
+        egl.eglBindAPI(0x30A0)                                   # EGL_OPENGL_ES_API
+        thuoc = (C.c_int * 15)(0x3033, 0x0001,                    # SURFACE_TYPE: PBUFFER
+                                0x3040, 0x0004,                   # RENDERABLE: ES2
+                                0x3024, 8, 0x3023, 8, 0x3022, 8,  # R G B
+                                0x3025, 16, 0x3038, 0, 0)         # DEPTH, NONE
+        cfg = vp()
+        n = C.c_int(0)
+        if not egl.eglChooseConfig(cls.dpy, thuoc, C.byref(cfg), 1, C.byref(n)) or n.value < 1:
+            raise RuntimeError("eglChooseConfig")
+        cls.ctx = None
+        for ver in (3, 2):
+            ca = (C.c_int * 3)(0x3098, ver, 0x3038)               # CLIENT_VERSION
+            cls.ctx = egl.eglCreateContext(cls.dpy, cfg, None, ca)
+            if cls.ctx:
+                cls.es3 = ver == 3
+                break
+        if not cls.ctx:
+            raise RuntimeError("eglCreateContext")
+        sa = (C.c_int * 5)(0x3057, 1, 0x3056, 1, 0x3038)          # WIDTH HEIGHT
+        cls.surf = egl.eglCreatePbufferSurface(cls.dpy, cfg, sa)
+        if not cls.surf:
+            raise RuntimeError("eglCreatePbufferSurface")
+        cls.lay()
+        try:
+            cls._mo_gl()
+        finally:
+            cls.tra_lai()
+
+    @classmethod
+    def lay(cls):
+        """Luu context dang dung (cua SDL) roi chuyen sang context cua minh."""
+        egl = cls.egl
+        cls.cu = (egl.eglGetCurrentDisplay(), egl.eglGetCurrentSurface(0x3059),
+                  egl.eglGetCurrentSurface(0x305A), egl.eglGetCurrentContext())
+        if not egl.eglMakeCurrent(cls.dpy, cls.surf, cls.surf, cls.ctx):
+            raise RuntimeError("eglMakeCurrent")
+
+    @classmethod
+    def tra_lai(cls):
+        cu = getattr(cls, 'cu', None)
+        if cu and cu[3]:
+            cls.egl.eglMakeCurrent(cu[0], cu[1], cu[2], cu[3])
+        elif getattr(cls, 'dpy', None):
+            cls.egl.eglMakeCurrent(cls.dpy, None, None, None)
+        cls.cu = None
+
+    @classmethod
+    def _mo_gl(cls):
+        C, gl = cls.C, cls.gl
+        vp = C.c_void_p
+        gl.glCreateShader.restype = C.c_uint
+        gl.glCreateProgram.restype = C.c_uint
+        gl.glGetUniformLocation.restype = C.c_int
+        gl.glShaderSource.argtypes = [C.c_uint, C.c_int, vp, vp]
+        gl.glVertexAttribPointer.argtypes = [C.c_uint, C.c_int, C.c_uint, C.c_ubyte, C.c_int, vp]
+        gl.glBufferData.argtypes = [C.c_uint, C.c_ssize_t, vp, C.c_uint]
+        gl.glReadPixels.argtypes = [C.c_int, C.c_int, C.c_int, C.c_int, C.c_uint, C.c_uint, vp]
+        gl.glUniform4f.argtypes = [C.c_int, C.c_float, C.c_float, C.c_float, C.c_float]
+        gl.glClearColor.argtypes = [C.c_float] * 4
+        gl.glClearDepthf.argtypes = [C.c_float]
+        gl.glTexImage2D.argtypes = [C.c_uint, C.c_int, C.c_int, C.c_int, C.c_int, C.c_int,
+                                    C.c_uint, C.c_uint, vp]
+
+        def shader(kieu, src):
+            s = gl.glCreateShader(kieu)
+            buf = C.c_char_p(src)
+            gl.glShaderSource(s, 1, C.cast(C.pointer(buf), vp), None)
+            gl.glCompileShader(s)
+            ok = C.c_int(0)
+            gl.glGetShaderiv(s, 0x8B81, C.byref(ok))              # COMPILE_STATUS
+            if not ok.value:
+                raise RuntimeError("shader")
+            return s
+        pr = gl.glCreateProgram()
+        gl.glAttachShader(pr, shader(0x8B31, cls.VS))             # VERTEX
+        gl.glAttachShader(pr, shader(0x8B30, cls.FS))             # FRAGMENT
+        gl.glBindAttribLocation(pr, 0, b"p")
+        gl.glBindAttribLocation(pr, 1, b"c")
+        gl.glLinkProgram(pr)
+        ok = C.c_int(0)
+        gl.glGetProgramiv(pr, 0x8B82, C.byref(ok))                # LINK_STATUS
+        if not ok.value:
+            raise RuntimeError("link")
+        cls.prog = pr
+        cls.u_pr = gl.glGetUniformLocation(pr, b"pr")
+        b = C.c_uint(0)
+        gl.glGenBuffers(1, C.byref(b))
+        cls.vbo = b.value
+
+
+class _KhungGles:
+    """Khung ve (mau + do sau) tren card do hoa dien thoai, mot kich thuoc."""
+
+    def __init__(self, w, h):
+        G = _Gles
+        C, gl = G.C, G.gl
+        self.w, self.h = w, h
+        G.lay()
+        try:
+            t, d, fb = C.c_uint(0), C.c_uint(0), C.c_uint(0)
+            gl.glGenTextures(1, C.byref(t))
+            gl.glBindTexture(0x0DE1, t)                           # TEXTURE_2D
+            gl.glTexImage2D(0x0DE1, 0, 0x1908, w, h, 0, 0x1908, 0x1401, None)  # RGBA UBYTE
+            gl.glGenRenderbuffers(1, C.byref(d))
+            gl.glBindRenderbuffer(0x8D41, d)
+            gl.glGenFramebuffers(1, C.byref(fb))
+            gl.glBindFramebuffer(0x8D40, fb)
+            gl.glFramebufferTexture2D(0x8D40, 0x8CE0, 0x0DE1, t, 0)  # COLOR_ATTACHMENT0
+            ok = False
+            for fmt in ((0x81A6, 0x81A5) if G.es3 else (0x81A5,)):   # DEPTH24 / DEPTH16
+                gl.glRenderbufferStorage(0x8D41, fmt, w, h)
+                gl.glFramebufferRenderbuffer(0x8D40, 0x8D00, 0x8D41, d)  # DEPTH_ATTACHMENT
+                if gl.glCheckFramebufferStatus(0x8D40) == 0x8CD5:     # COMPLETE
+                    ok = True
+                    break
+            if not ok:
+                raise RuntimeError("framebuffer")
+            self.tex, self.dep, self.fbo = t.value, d.value, fb.value
+            self.anh = np.empty((h, w, 4), np.uint8)
+        finally:
+            G.tra_lai()
+
+    def ve(self, P, col, f, nen):
+        G = _Gles
+        C, gl = G.C, G.gl
+        n = len(P)
+        du = np.empty((n, 3, 6), np.float32)
+        du[:, :, :3] = P
+        du[:, :, 3:] = (col / 255.0)[:, None, :]
+        near, far = NEAR, 600.0
+        A = -(far + near) / (far - near)
+        B = -2.0 * far * near / (far - near)
+        G.lay()
+        try:
+            gl.glBindFramebuffer(0x8D40, self.fbo)
+            gl.glViewport(0, 0, self.w, self.h)
+            gl.glEnable(0x0B71)                                    # DEPTH_TEST
+            gl.glDisable(0x0B44)                                   # CULL_FACE
+            gl.glClearColor(nen[0] / 255.0, nen[1] / 255.0, nen[2] / 255.0, 1.0)
+            gl.glClearDepthf(1.0)
+            gl.glClear(0x4100)                                     # COLOR | DEPTH
+            if n:
+                gl.glUseProgram(G.prog)
+                gl.glUniform4f(G.u_pr, f / (self.w / 2), f / (self.h / 2), A, B)
+                gl.glBindBuffer(0x8892, G.vbo)                     # ARRAY_BUFFER
+                gl.glBufferData(0x8892, du.nbytes, du.ctypes.data, 0x88E0)  # STREAM_DRAW
+                gl.glEnableVertexAttribArray(0)
+                gl.glEnableVertexAttribArray(1)
+                gl.glVertexAttribPointer(0, 3, 0x1406, 0, 24, None)
+                gl.glVertexAttribPointer(1, 3, 0x1406, 0, 24, C.c_void_p(12))
+                gl.glDrawArrays(0x0004, 0, n * 3)                  # TRIANGLES
+            gl.glReadPixels(0, 0, self.w, self.h, 0x1908, 0x1401, self.anh.ctypes.data)
+            gl.glBindFramebuffer(0x8D40, 0)
+        finally:
+            G.tra_lai()
+        return self.anh[::-1, :, :3]
+
+
 # ----------------------------------------------------------------- Renderer
 class Renderer:
     def __init__(self, w, h, fov=72.0):
@@ -370,6 +603,13 @@ class Renderer:
             try:
                 self.card = _KhungCard(w, h)
             except Exception:
+                self.card = None
+        elif (_dien_thoai() or os.environ.get('SN18_GLES')) and _Gles.mo():
+            try:
+                self.card = _KhungGles(w, h)          # dien thoai: OpenGL ES
+                print("[gles] ve bang card do hoa", w, h)
+            except Exception as e:
+                print("[gles] khung:", e)
                 self.card = None
 
     # ---- noi cac node thanh 1 mang
