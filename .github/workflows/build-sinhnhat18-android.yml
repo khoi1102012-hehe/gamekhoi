@@ -57,10 +57,8 @@ jobs:
 
       - name: Dong goi .apk
         working-directory: sinhnhat18/android
-        env:
-          APP_ANDROID_SKIP_UPDATE: "True"
         run: |
-          export APP_ANDROID_SDK_PATH=$HOME/sdk
+          sed -i "/^\[app\]/a android.sdk_path = $HOME/sdk\nandroid.skip_update = True" buildozer.spec
           buildozer android debug
 
       - name: Upload file .apk
