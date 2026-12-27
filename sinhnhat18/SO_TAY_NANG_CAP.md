@@ -473,3 +473,8 @@ Khôi chưa ưng con mắt cũ (một nhãn cầu tròn), muốn 2 mắt dạng 
 - **Cửa 3, ký ức đi dạo:** người mặc váy ngắn (`KuNguoi.co_vay`) bước ngắn lại (đùi đánh 42%). Váy xoè rộng hơn phía trước và sau, nên đùi không còn đâm xuyên qua váy.
 
 - **Mặt không còn trắng như đánh phấn:** da mặt trước tự sáng `em=.60`, nên trong cảnh tối mặt trắng bệch, nổi hẳn so với người. Đã giảm xuống `NK_DA_EM = .34` (vẫn giữ phần bù `deu` để không lại hiện vệt tối dưới cằm). Má hồng của nhân vật nữ đổi sang màu gần màu da (212, 154, 128).
+- **Dáng đi người mặc váy, sửa lần 2** (Khôi chê lần 1 vẫn chưa ổn):
+  - đùi đánh 50%, đầu gối chỉ gập .38 (trước là .7, nên cẳng chân đá hất ra sau);
+  - bước mau hơn ×1.35 và theo nhịp riêng (trước bị ép cùng nhịp chàng trai, nên chân như trượt trên đất);
+  - tay dang ra thêm .13 để bàn tay không chìm vào váy;
+  - đùi bắt đầu thấp hơn và thon hơn (`nk_dui(..., tren=-.07, r=.068)`), đầu đùi không còn lòi ra ở hai bên hông.

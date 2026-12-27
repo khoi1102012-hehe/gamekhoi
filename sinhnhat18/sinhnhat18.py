@@ -1077,9 +1077,11 @@ def nk_tay(ao, da=NK_DA, L=.58, ngan=False):
     return m
 
 
-def nk_dui(quan, L=.44):
+def nk_dui(quan, L=.44, tren=.03, r=.082):
+    """Dui, goc o khop hong. Mac vay thi bat dau thap hon, thon hon (tren < 0)
+    de dau dui khong lo ra ngoai vay o hai ben hong."""
     m = Mesh()
-    nk_lt(m, (0, .03, 0), (0, -L, -.006), .082, .060, quan)
+    nk_lt(m, (0, tren, 0), (0, -L, -.006), r, .060, quan)
     return m
 
 
@@ -11165,7 +11167,7 @@ def ku_build_nguoi(kieu, seed=0):
     m['tay'] = nk_tay(ao, L=KU_TAY, ngan=(kieu == 'nu'))
     # --- dui (goc o khop hong) va cang chan (goc o dau goi)
     chan = KU_DA if (vay is not None or dai is not None) else quan
-    m['dui'] = nk_dui(chan, KU_DUI)
+    m['dui'] = nk_dui(chan, KU_DUI, -.07, .068) if vay is not None else nk_dui(chan, KU_DUI)
     m['cang'] = nk_cang(chan, giay, .44)
     m['co_vay'] = vay is not None
     NK_THO[0] = False
@@ -11260,12 +11262,13 @@ class KuNguoi:
                 nd.Rm = (Ra_w * c).astype(np.float32)
                 self._tay[k] = (nd.pos.copy(), Ra_w)
             else:
-                Ra = Rt @ rot_y(ty) @ rot_x(tx + vung) @ rot_z(s * tz)
+                Ra = Rt @ rot_y(ty) @ rot_x(tx + vung) @ rot_z(s * (tz + (.13 if self.co_vay else 0.0)))
                 dat(nd, vai, Ra)
                 self._tay[k] = (nd.pos.copy(), Rr @ Ra)
-            sd = sw * (.42 if self.co_vay else 1.0)
+            sd = sw * (.50 if self.co_vay else 1.0)
             du = self.dui[k] + (sd if k == 'R' else -sd) + ngoi * math.pi / 2 + quy * .15
-            ca = self.cang[k] - max(0.0, math.sin(w + (0 if k == 'R' else math.pi))) * .7 * a \
+            ca = self.cang[k] - max(0.0, math.sin(w + (0 if k == 'R' else math.pi))) \
+                * (.38 if self.co_vay else .7) * a \
                 - ngoi * math.pi / 2 - quy * 1.72
             hj = np.array([s * .11 * c, KU_HIP * c + bob, 0.0], np.float32)
             R1 = rot_x(du)
@@ -11289,7 +11292,8 @@ class KuNguoi:
 
     def buoc_di(self, dt, toc=1.0):
         self.di = min(1.0, self.di + dt * 4) if toc > 0 else max(0.0, self.di - dt * 4)
-        self.buoc += dt * (5.2 * max(toc, .3))
+        # mac vay buoc ngan nen buoc mau hon cho kip nguoi di cung
+        self.buoc += dt * (5.2 * max(toc, .3)) * (1.35 if self.co_vay else 1.0)
 
 
 # ------------------------------------------------------------- do vat ki uc
@@ -11844,7 +11848,7 @@ class KiUc:
         for p, z in ((self.nam, .40), (self.nu, -.40)):
             p.pos[:] = (x, 0, z)
             p.buoc_di(dt, 1.0)
-            p.buoc = self.nam.buoc + (math.pi if p is self.nu else 0)
+            # co ay mac vay: buoc ngan, mau hon, theo nhip rieng (khong ep theo anh)
         self.nam.tay['L'] = [.05, 0, .22]           # hai ban tay vua cham nhau o giua
         self.nu.tay['R'] = [.05, 0, .26]
         self.nam.vung_tay = self.nu.vung_tay = True
