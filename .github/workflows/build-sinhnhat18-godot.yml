@@ -1,6 +1,6 @@
-# Ban thu "Sinh nhat thu 18" lam bang Godot (cua 1 - can nha) cho Android.
-# - Day len nhanh nao cung build, tai o tab Actions (SinhNhat18-Godot-android).
-# - Nhanh main: dang SinhNhat18-Godot.apk len Release "sinhnhat18-godot".
+# "Sinh nhat thu 18" ban Godot: dien thoai Android (.apk) + may tinh Windows (.exe).
+# - Day len nhanh nao cung build, tai o tab Actions (SinhNhat18-Godot-android / -windows).
+# - Nhanh main: dang SinhNhat18-Godot.apk + SinhNhat18-Godot.exe len Release "sinhnhat18-godot".
 name: Build Sinh nhat thu 18 (Godot Android)
 
 on:
@@ -79,23 +79,33 @@ jobs:
           mkdir -p build
           ~/godot/godot --headless --import || true
           ~/godot/godot --headless --export-debug "Android" build/SinhNhat18-Godot.apk
+          ~/godot/godot --headless --export-release "Windows" build/SinhNhat18-Godot.exe
           ls -la build
+          test -s build/SinhNhat18-Godot.apk && test -s build/SinhNhat18-Godot.exe
 
       - uses: actions/upload-artifact@v4
         with:
           name: SinhNhat18-Godot-android
           path: sinhnhat18_godot/build/SinhNhat18-Godot.apk
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SinhNhat18-Godot-windows
+          path: sinhnhat18_godot/build/SinhNhat18-Godot.exe
+
       - name: Dang len Releases (chi nhanh main)
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: sinhnhat18-godot
-          name: "Sinh nhật thứ 18 — bản thử Godot (cửa 1)"
+          name: "Sinh nhật thứ 18 — bản Godot"
           body: |
-            Bản thử làm bằng Godot: căn nhà cửa 1, đi lại, đèn pin, mở cửa / tủ, nhặt pin.
-            Tải **SinhNhat18-Godot.apk** trên điện thoại Android rồi bấm vào để cài.
-          files: sinhnhat18_godot/build/SinhNhat18-Godot.apk
+            Bản làm lại bằng Godot: đẹp hơn, mượt hơn, chạy được trên điện thoại.
+            - Điện thoại Android: tải **SinhNhat18-Godot.apk** rồi bấm vào để cài.
+            - Máy tính Windows: tải **SinhNhat18-Godot.exe** rồi bấm đúp là chơi (không cần cài).
+          files: |
+            sinhnhat18_godot/build/SinhNhat18-Godot.apk
+            sinhnhat18_godot/build/SinhNhat18-Godot.exe
           make_latest: false
 
   # Chay thu tren dien thoai ao: mo game, di thu, chup man hinh in ra log
@@ -129,7 +139,8 @@ jobs:
             adb logcat -c
             adb shell monkey -p site.khoidoan.sinhnhat18godot -c android.intent.category.LAUNCHER 1
             sleep 25 ; adb exec-out screencap -p > s1.png ; echo "ANH1 $(base64 -w0 s1.png)"
-            adb shell input swipe 360 756 360 560 5000 ; adb exec-out screencap -p > s2.png ; echo "ANH2 $(base64 -w0 s2.png)"
+            adb shell input tap 1200 543 ; sleep 14
+            adb shell input swipe 360 756 360 560 3000 ; adb exec-out screencap -p > s2.png ; echo "ANH2 $(base64 -w0 s2.png)"
             adb shell input swipe 1700 500 1500 500 800 ; sleep 2 ; adb exec-out screencap -p > s3.png ; echo "ANH3 $(base64 -w0 s3.png)"
             sleep 8 ; adb exec-out screencap -p > s4.png ; echo "ANH4 $(base64 -w0 s4.png)"
             adb logcat -d | grep -iE "godot|fatal|AndroidRuntime|libc|Start proc|has died|Displayed" | grep -v "avc:" | head -120
