@@ -1,5 +1,6 @@
 # Cong thuc rieng: dung pygame-ce (ban game dang dung) thay cho pygame 2.1.0
 # cu cua python-for-android (khong dich duoc voi Python moi).
+import os
 from os.path import join
 
 from pythonforandroid.recipe import CompiledComponentsPythonRecipe
@@ -43,6 +44,11 @@ class PygameCeRecipe(CompiledComponentsPythonRecipe):
                 png_includes="",
             )
             open("Setup", "w").write(setup_file)
+            # pygame-ce moi dung meson (pyproject.toml): khi cai, pip se goi meson
+            # va meson khong biet dang dich cheo cho Android. Bo file do di de
+            # pip quay ve setup.py, dung cai Setup o tren.
+            if os.path.exists("pyproject.toml"):
+                os.rename("pyproject.toml", "pyproject.toml.meson")
 
     def get_recipe_env(self, arch):
         env = super().get_recipe_env(arch)
