@@ -42,9 +42,26 @@ jobs:
           cp sinhnhat18/sinhnhat18.py sinhnhat18/android/main.py
           cp -r sinhnhat18/am sinhnhat18/android/am
 
+      - name: Chuan bi Android SDK co san tren may GitHub
+        run: |
+          SM=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
+          yes | $SM --licenses > /dev/null || true
+          $SM "platforms;android-34" "build-tools;34.0.0" "platform-tools" > /dev/null
+          # buildozer tim sdkmanager o tools/bin: lam mot thu muc SDK tro toi cai co san
+          mkdir -p $HOME/sdk/tools/bin
+          for d in platforms build-tools platform-tools cmdline-tools licenses; do
+            ln -sfn $ANDROID_HOME/$d $HOME/sdk/$d
+          done
+          ln -sf $SM $HOME/sdk/tools/bin/sdkmanager
+          ls $HOME/sdk/build-tools $HOME/sdk/platforms
+
       - name: Dong goi .apk
         working-directory: sinhnhat18/android
-        run: yes | buildozer android debug
+        env:
+          APP_ANDROID_SKIP_UPDATE: "True"
+        run: |
+          export APP_ANDROID_SDK_PATH=$HOME/sdk
+          buildozer android debug
 
       - name: Upload file .apk
         uses: actions/upload-artifact@v4
