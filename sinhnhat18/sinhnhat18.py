@@ -22610,6 +22610,7 @@ def pick_font(size, bold=False):
 
 
 def wrap(text, font, maxw):
+    text = doi_phim(text)
     words, lines, cur = text.split(" "), [], ""
     for w in words:
         t = (cur + " " + w).strip()
@@ -22672,7 +22673,21 @@ def go_hien_het():
     _GO['het'] = True
 
 
+# Tren dien thoai: chu nhac phim may tinh doi thanh ten nut cam ung
+PHIM_DT = (("[E] / chuột", "[Dùng]"), ("[E]", "[Dùng]"), ("[F]", "[Đèn]"), ("[G]", "[Pin]"),
+           ("[R]", "[Pin]"), ("[Shift]", "[Ngồi]"), ("[Space]", "[Nhảy]"), ("[C]", "[Đổi]"),
+           ("[B]", "[Túi]"), ("chuột trái", "chạm"), ("chuột để", "chạm để"))
+
+
+def doi_phim(txt):
+    if DIEN_THOAI and txt and ('[' in txt or 'chuột' in txt):
+        for a, b in PHIM_DT:
+            txt = txt.replace(a, b)
+    return txt
+
+
 def text_out(surf, font, txt, col, cx, y, shadow=(0, 0, 0), center=True):
+    txt = doi_phim(txt)
     sh = font.render(txt, True, shadow)
     im = font.render(txt, True, col)
     x = cx - im.get_width() // 2 if center else cx

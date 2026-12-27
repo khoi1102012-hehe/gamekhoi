@@ -487,3 +487,32 @@ Khôi thấy nhiều người không biết phải bấm chuột vào ô ghi ch�
   1. Chưa cắm chìa: "Cắm chìa khoá vào mới mở được két sắt (bấm vào ổ khoá)".
   2. Cắm chìa xong, dòng trên mất và thay bằng: "Xoay núm bằng A / D hoặc bấm vào hai bên núm — đúng số thì bấm nút ở giữa".
   - Nút giữa núm xoay có chữ mờ "Bấm" (chỉ hiện sau khi đã cắm chìa).
+
+## 50. Bản điện thoại Android (.apk)
+Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói chính game này thành app Android".
+
+**Đóng gói** (`.github/workflows/build-sinhnhat18-android.yml`, thư mục `sinhnhat18/android/`):
+- Dùng buildozer + python-for-android: Python 3.14, numpy, pygame-ce.
+- Công thức riêng `android/recipes/pygame`:
+  - dùng **pygame-ce 2.5.6**, vì pygame 2.1.0 có sẵn của p4a không dịch được với Python mới;
+  - sửa `pyproject.toml` sang setuptools để pip không gọi meson.
+- Dùng Android SDK có sẵn trên máy GitHub (`android.skip_update`), vì buildozer tự tải build-tools bản thử nghiệm và hỏng.
+- Bản có cả arm64-v8a (điện thoại thật) và x86_64 (điện thoại ảo).
+- Job `thu` chạy app trên điện thoại ảo Pixel 6: chạm menu, đẩy cần gạt, chụp màn hình in ra log (base64), FPS ghi vào log (`[fps]`).
+- Đẩy lên `main` thì đăng `SinhNhat18.apk` lên Release cố định `sinhnhat18-android`. Trang web trỏ vào `releases/download/sinhnhat18-android/SinhNhat18.apk`.
+- Khoá ký (debug keystore) được giữ trong cache, để bản mới cài đè được lên bản cũ.
+
+**Trong game** (`DIEN_THOAI`: chạy trên Android, hoặc đặt `SN18_DT=1` để thử trên máy tính):
+- Lần đầu mở game: màn **MÁY CỦA BẠN** (`man_chon_may`):
+  - "Máy tôi yếu" → hiện chữ **"Nhịn."** rồi quay lại chọn;
+  - "Máy tôi bình thường" → net "Hơi thấp", tắt vạch quét, tự giảm khi giật;
+  - "Máy tôi khoẻ" → net "Rất cao", không tự giảm;
+  - đổi lại được ở mục "Máy của bạn" trong menu chính.
+- Nút cảm ứng `CamUng`:
+  - nửa trái màn hình là cần gạt (đẩy sát mép trên = chạy), nửa phải vuốt để nhìn, gõ nhẹ = bấm chuột (lật trang, qua thoại), không bắn;
+  - nút Bắn, Dùng (E), Nhảy, Ngồi (bật/tắt), Đèn, Pin, Đổi, Túi, II (tạm dừng); chạm ô thanh đồ để cầm;
+  - lúc ở ổ khoá / két: chạm thẳng vào chỗ cần bấm, có nút Thoát;
+  - nút Back của Android = ESC.
+- Chữ nhắc phím đổi thành tên nút (`doi_phim`): "[E]" → "[Dùng]", "chuột trái" → "chạm"…
+- Font: dùng Roboto của Android, có đủ dấu tiếng Việt.
+- Trên điện thoại ảo (máy GitHub, không có card đồ hoạ) chỉ được khoảng 3–14 FPS ở độ nét thấp nhất. Điện thoại thật thường mạnh hơn, nhưng chưa đo.
