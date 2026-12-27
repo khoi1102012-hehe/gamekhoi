@@ -564,3 +564,10 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
   - `SN18_CHET=/duong/dan` : vào thẳng nhà cho quái lao tới, chụp màn hù + màn chết;
   - thêm `SN18_DT=1` để chạy giao diện điện thoại.
 - Chưa có: cảnh mở đầu sinh nhật, menu, lưu game, bản Windows, cửa 2–5.
+
+## 54. Giữ bản Python làm kỷ niệm (Khôi dặn)
+
+- KHÔNG xoá bản Python (`sinhnhat18/sinhnhat18.py`, bản .exe, bản APK Python). Cứ giữ nguyên ở đó.
+- Sau này khi bản Godot đã xịn hơn và thay hẳn, trang web phải có một phần kiểu
+  "Bạn có muốn chơi thử bản 1.8 không?" để tải bản Python cũ:
+  kỷ niệm đẹp và khó khăn của Khôi sau rất nhiều tháng làm game.
