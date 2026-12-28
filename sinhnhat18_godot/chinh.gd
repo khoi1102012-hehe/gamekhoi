@@ -63,6 +63,8 @@ var mau_cd := 0.0
 
 # ------------------------------------------------------------------ bat dau
 func bat_dau() -> void:
+	# cong o san: chi noi gon mot cau (Khoi bo doan noi dua dai)
+	H["CONG_THOAI"] = [["Cổng", "Ta cần trái tim của hắn."]]
 	vuc = Khu.new()
 	add_child(vuc)
 	vuc.nap("vuc", sh)
@@ -743,17 +745,18 @@ func dat_tay_tran(e: Vector3) -> void:
 	if area != "chasm":
 		return
 	var k := nhin_tay if phase == "WAKE" else 0.0
-	for tag in ["L", "R"]:
+	N["vm_tay_tran_L"].visible = false          # chi gio mot ban tay (tay phai), khong run
+	for tag in ["R"]:
 		var nd: NutP = N["vm_tay_tran_" + tag]
 		var sd := -1.0 if tag == "L" else 1.0
 		nd.visible = k > .01
 		if not nd.visible:
 			continue
 		var R := Rcam()
-		var run := sin(total * 23.0 + sd) * .004
-		var o := Vector3(sd * (.15 - .03 * k), -.52 + .38 * k + run, -.40 + .02 * sd * run)
+		var run := 0.0
+		var o := Vector3(sd * (.10 - .03 * k), -.52 + .38 * k + run, -.40)
 		var lat := PI * .92 * lat_tay * sd
-		var cupv := .12 * sin(total * 1.7 + sd)
+		var cupv := 0.0
 		var L := Basis(Vector3.RIGHT, -.55 + .25 * k + cupv * .3) \
 				* Basis(Vector3(0, 0, 1), -sd * (.30 - .10 * k)) * Basis(Vector3.UP, lat - sd * .25)
 		nd.Rm = (R * L) * Basis.from_scale(Vector3(.86, .86, .86))
@@ -1718,10 +1721,10 @@ func ham_mo(m: Quai) -> float:
 			return .35
 		if st < H["HU_DUNG"]:
 			var k: float = (st - H["HU_LUI"]) / (H["HU_DUNG"] - H["HU_LUI"])
-			return .35 + .75 * k + .03 * sin(total * 31)
+			return .35 + .25 * k + .03 * sin(total * 31)
 		if st < H["HU_LAO"]:
-			return 1.10 + .05 * sin(total * 23)
-		return 1.00 + .08 * sin(total * 40)
+			return .60 + .04 * sin(total * 23)       # (truoc 1.10: ham cam xuong dinh vao than)
+		return .56 + .05 * sin(total * 40)
 	if xac != null:
 		return .80
 	if m.state == "sleep":
@@ -2301,7 +2304,10 @@ func _thu() -> void:
 				chup.call("01_nam")
 				sang.call()
 		1:
-			if phase == "WAKE" and t > 6.0:
+			if phase == "WAKE" and t > 5.0 and not fired.has("thu_tay0"):
+				fired["thu_tay0"] = true
+				chup.call("02a_tay_up")
+			if phase == "WAKE" and t > 6.6:
 				chup.call("02_tay")
 				sang.call()
 		2:

@@ -409,6 +409,8 @@ func _ve_theo_muc(W: float, Hh: float, items: Array) -> void:
 					draw_rect(Rect2(i * 3, i * 2, W - i * 6, Hh - i * 4), Color(90 / 255.0, 0, 0, a), false, 4.0)
 			"red":
 				draw_rect(Rect2(0, 0, W, Hh), Color8(150, 8, 8, int(235 * minf(1.0, it[1]))))
+			"vien_quy":
+				_ve_vien_quy(W, Hh, it[1][0], it[1][1], it[1][2])
 	if g.fade > 0.001:
 		draw_rect(Rect2(0, 0, W, Hh), Color(0, 0, 0, minf(1.0, g.fade)))
 	for it in items:
@@ -453,6 +455,142 @@ func _ve_theo_muc(W: float, Hh: float, items: Array) -> void:
 				_chu_mau(W, Hh, v, "", 0, .40, sz_big)
 			"msg_mau":
 				_chu_mau(W, Hh, v[0], v[0], v[1], .44, sz_msg)
+
+
+# ---- vien kinh di o man "MAY LA VAT HIEN TE": mau chay tu tren xuong, hai ban tay vuot
+# bam vao hai mep man hinh bop lai, man hinh nut ra o dau mong.
+var _vq_rng := RandomNumberGenerator.new()
+var _vq_giot := []
+var _vq_nut := []
+var _vq_toa := GradientTexture2D.new()
+
+
+func _vq_chuan_bi() -> void:
+	_vq_rng.seed = 18181818
+	for i in 34:
+		_vq_giot.append([_vq_rng.randf(), _vq_rng.randf_range(.04, .62), _vq_rng.randf_range(2.5, 11.0),
+				_vq_rng.randf_range(0.0, 2.6), _vq_rng.randf_range(.25, .9)])
+	for i in 8:                              # vet nut: moi mong tay mot chum
+		var nhanh := []
+		for j in 4:
+			var duong := [Vector2.ZERO]
+			var g := _vq_rng.randf_range(0, TAU)
+			var p := Vector2.ZERO
+			for _k in 6:
+				g += _vq_rng.randf_range(-.7, .7)
+				p += Vector2(cos(g), sin(g)) * _vq_rng.randf_range(.012, .03)
+				duong.append(p)
+			nhanh.append(duong)
+		_vq_nut.append(nhanh)
+	var gr := Gradient.new()
+	gr.set_color(0, Color(0, 0, 0, 0))
+	gr.set_color(1, Color(.32, 0, 0, .95))
+	gr.add_point(.55, Color(.18, 0, 0, 0))
+	_vq_toa.gradient = gr
+	_vq_toa.fill = GradientTexture2D.FILL_RADIAL
+	_vq_toa.fill_from = Vector2(.5, .5)
+	_vq_toa.fill_to = Vector2(1.08, 1.08)
+	_vq_toa.width = 256
+	_vq_toa.height = 144
+
+
+func _ve_vien_quy(W: float, Hh: float, v: float, tt: float, rung: float) -> void:
+	if _vq_giot.is_empty():
+		_vq_chuan_bi()
+	var k := clampf(tt / 2.4, 0, 1)                   # ban tay bo vao trong 2,4 s dau
+	k = k * k * (3 - 2 * k)
+	var bop := clampf(v, 0, 1)
+	var j := Vector2(sin(tt * 53) * 5, sin(tt * 41) * 3) * rung * Hh / 720.0
+	# 1) toi do o bon goc
+	draw_texture_rect(_vq_toa, Rect2(0, 0, W, Hh), false, Color(1, 1, 1, .55 + .45 * bop))
+	# 2) mau chay tu mep tren
+	var mau := Color8(96, 2, 6)
+	var mau2 := Color8(130, 6, 10)
+	var day := Hh * (.018 + .022 * k)
+	var song := PackedVector2Array([Vector2(0, 0)])
+	for i in 25:
+		var x := W * i / 24.0
+		song.append(Vector2(x, day * (1.0 + .6 * sin(i * 1.7 + 0.3) * sin(i * .45))))
+	song.append(Vector2(W, 0))
+	draw_colored_polygon(song, mau)
+	for g in _vq_giot:
+		var lo: float = clampf((tt - g[3]) * g[4] * .5, 0, 1)
+		if lo <= 0:
+			continue
+		var x: float = g[0] * W
+		var w: float = g[2] * Hh / 720.0
+		var h: float = g[1] * Hh * lo
+		draw_rect(Rect2(x - w / 2, 0, w, day + h), mau)
+		draw_rect(Rect2(x - w * .15, 0, w * .3, day + h * .96), mau2)
+		draw_circle(Vector2(x, day + h), w * .85, mau2)
+	# 3) hai ban tay vuot bam vao hai mep
+	var moc := []
+	var da := Color8(104, 90, 84)
+	var da_toi := Color8(58, 44, 42)
+	var vien := Color8(26, 8, 8)
+	var lo := W * .055 * (.4 + .6 * k)                  # mu ban tay lo vao bao nhieu
+	for s: float in [-1.0, 1.0]:
+		var x0: float = (0.0 if s < 0 else W)
+		var xm := x0 - s * lo                            # mep trong cua long ban tay
+		var yc := Hh * .52 + j.y
+		var cao := Hh * .34
+		# long ban tay (hinh thang bo goc, phan lon nam ngoai man hinh)
+		var lb := PackedVector2Array([Vector2(x0 + s * W * .05, yc - cao * .55), Vector2(xm, yc - cao * .5),
+				Vector2(xm - s * W * .008, yc + cao * .5), Vector2(x0 + s * W * .05, yc + cao * .62)])
+		draw_colored_polygon(lb, da_toi)
+		draw_polyline(lb, vien, 3.0 * Hh / 720.0)
+		for f in 4:
+			var y0 := yc - cao * .42 + cao * .28 * f
+			var dai := W * (.12 + .035 * sin(f * 2.3 + 1)) * (.3 + .7 * k)
+			if f == 3:
+				dai *= .8
+			var cong := (.2 + .6 * bop)
+			var huong := (-.22 + .15 * f)
+			var pts := [Vector2(xm + s * W * .006, y0)]
+			var p: Vector2 = pts[0]
+			for d in 3:
+				var l: float = dai * [.46, .32, .22][d]
+				p += Vector2(-s * cos(huong), sin(huong)) * l
+				pts.append(p + j * (d + 1) / 3.0)
+				huong += cong * (1.0 if f < 2 else -1.0) * .75
+			var day0 := Hh * (.05 - .005 * f)
+			var trai := PackedVector2Array()
+			var phai := PackedVector2Array()
+			for i in pts.size():
+				var a: Vector2 = pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]
+				var nv := Vector2(-a.y, a.x).normalized()
+				var r := day0 * (1.0 - .45 * i / float(pts.size() - 1)) / 2
+				trai.append(pts[i] + nv * r)
+				phai.append(pts[i] - nv * r)
+			phai.reverse()
+			var ngon := trai + phai
+			draw_colored_polygon(ngon, da)
+			draw_polyline(ngon + PackedVector2Array([ngon[0]]), vien, 3.0 * Hh / 720.0)
+			for i in range(1, pts.size() - 1):            # nep khop ngon
+				var a2: Vector2 = (pts[i + 1] - pts[i - 1]).normalized()
+				var nv3 := Vector2(-a2.y, a2.x) * day0 * .32
+				draw_line(pts[i] - nv3, pts[i] + nv3, da_toi, 2.0 * Hh / 720.0)
+			# vet mau tren ngon
+			draw_line(pts[0], pts[1].lerp(pts[2], .5), Color8(120, 10, 14, 200), day0 * .18)
+			# mong vuot dai, vang ngà
+			var cuoi: Vector2 = pts[pts.size() - 1]
+			var hu: Vector2 = (cuoi - pts[pts.size() - 2]).normalized()
+			var nv2 := Vector2(-hu.y, hu.x)
+			var rv := day0 * .3
+			var dinh := cuoi + hu * day0 * 1.5 + nv2 * day0 * .35 * (1.0 if f < 2 else -1.0)
+			draw_colored_polygon(PackedVector2Array([cuoi + nv2 * rv, dinh, cuoi - nv2 * rv]), Color8(206, 190, 150))
+			draw_polyline(PackedVector2Array([cuoi + nv2 * rv, dinh, cuoi - nv2 * rv]), vien, 1.5 * Hh / 720.0)
+			moc.append(dinh)
+	# 4) man hinh nut ra o dau mong khi bop chat
+	if bop > .75:
+		var nut := clampf((bop - .75) / .25, 0, 1)
+		for i in mini(moc.size(), _vq_nut.size()):
+			for duong in _vq_nut[i]:
+				var pl := PackedVector2Array()
+				var n := maxi(2, int(duong.size() * nut))
+				for q in n:
+					pl.append(moc[i] + duong[q] * Hh * 1.6)
+				draw_polyline(pl, Color(1, .9, .9, .55 * nut), 1.6 * Hh / 720.0)
 
 
 func _chu_mau(W: float, Hh: float, full: String, _x: String, n: int, yk: float, sz: int) -> void:

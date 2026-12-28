@@ -596,3 +596,11 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
 - Logo: chữ 十 + 八 ghép làm một, lộn ngược, khắc trên ấn đỏ (mẫu 2). Nguồn vẽ: `sinhnhat18_godot/logo/nguon_logo.html` + `chu_ghep.svgpart`.
 - Android: icon thường + thích ứng (lớp trước/nền) + đơn sắc (Android 13+). Màn khởi động: `logo/khoi_dong.png`.
 - Exe Windows: Godot trên Linux cần rcedit + wine mới đổi icon → CI chạy `cong_cu/doi_icon_exe.py` ghi đè thẳng icon có sẵn trong exe (cùng cỡ, không xê dịch .pck). CI in màu icon trong apk/exe để kiểm tra.
+
+## §58. Sửa mở đầu + cửa 1 theo Khôi (bản 1.96, chỉ bản Godot)
+- Mở đầu: đứng trong phòng ngủ nhìn ra không còn ẩn phòng khách (bỏ `in_br`).
+- Lên giường: câu "Sinh nhật 18 này… không khác gì mỗi năm." (ph_lie, t = 2,6 s).
+- Màn "MÀY LÀ VẬT HIẾN TẾ CỦA TA": thay viền đỏ ô vuông bằng `vien_quy` (hud.gd `_ve_vien_quy`): máu chảy từ mép trên, hai bàn tay vuốt bám mép màn hình bóp lại, màn hình nứt ở đầu móng khi bóp chặt.
+- Cửa 1 tỉnh dậy: chỉ giơ tay phải, không run; giơ lên → lật → lật lại → cất xuống.
+- Cổng ở sân: chỉ còn một câu "Ta cần trái tim của hắn." (ghi đè `H["CONG_THOAI"]` trong chinh.gd bat_dau; json gốc vẫn giữ 4 câu cũ).
+- Quái mù lúc hù giết: hàm há tối đa ~0,6 rad (trước 1,1–1,18) để không cắm xuống dính vào thân.

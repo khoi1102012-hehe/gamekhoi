@@ -62,7 +62,9 @@ func hud_items() -> Array:
 		out.append(["prompt", prompt])
 	if sub != null:
 		out.append(["sub", [sub[0], sub[1]]])
-	if dread > 0.01:
+	if phase == "MESSAGE":
+		out.append(["vien_quy", [dread, t, shake]])
+	elif dread > 0.01:
 		out.append(["dread", dread])
 	if phase == "MESSAGE" and msg_i >= 0 and msg_chars > 0:
 		out.append(["msg_mau", [K["MSG_NGU"][msg_i], msg_chars]])
@@ -133,7 +135,8 @@ func update(dt: float) -> void:
 	lamp["it"] = 2.45 * lamp_on
 	N["lamp"].dat_em(1.5 * lamp_on + 0.02, true)
 	N["door"].yaw = door_yaw
-	var in_br := pos.x < -4.4
+	# (truoc day dung trong phong ngu thi an het phong khach cho nhe may -> nhin ra cua thay trong tron)
+	var in_br := false
 	N["bedroom"].gone = not (pos.x < -1.6)
 	for k in ["decor", "clock", "party", "candles", "door"]:
 		N[k].gone = in_br
@@ -365,6 +368,9 @@ func ph_dark(_dt: float) -> void:
 
 func ph_lie(_dt: float) -> void:
 	locked = true
+	if t > 2.6 and not fired.has("lie_noi"):
+		fired["lie_noi"] = true
+		noi("", "Sinh nhật 18 này… không khác gì mỗi năm.", 4.2)
 	var k := minf(1.0, t / 2.4)
 	k = k * k * (3 - 2 * k)
 	var p0: Vector3 = lie_from[0]
@@ -476,6 +482,17 @@ func thu_tu_dong() -> void:
 			if phase == "PARTY" and t > 1.5:
 				chup.call("1_tiec")
 				_tb = 1
+				if OS.get_environment("SN18_MD_PK") != "":   # dung trong phong ngu nhin ra phong khach
+					pos = Vector3(-5.6, K["EYE_H"], -0.6)
+					yaw = -PI / 2
+					pitch = -0.08
+					_tb = 20
+		20:
+			if t > 2.2:
+				chup.call("1b_tu_phong_ngu")
+				pos = Vector3(0.0, K["EYE_H"], 3.2)
+				yaw = 0.0
+				_tb = 1
 		1:
 			if t > 5.2:
 				pos = Vector3(0.0, K["EYE_H"], 0.6)
@@ -515,6 +532,18 @@ func thu_tu_dong() -> void:
 				chup.call("6_giuong")
 				_tb = 8
 		8:
-			if phase == "MESSAGE" and t > 4.0:
-				chup.call("7_chu_mau")
+			if phase == "MESSAGE" and t > 1.2:
+				chup.call("7a_vien")
 				_tb = 9
+		9:
+			if t > 3.6:
+				chup.call("7b_chu")
+				_tb = 10
+		10:
+			if t > 5.2:
+				chup.call("7c_bop")
+				_tb = 11
+		11:
+			if t > 7.6:
+				chup.call("7d_nut")
+				_tb = 12
