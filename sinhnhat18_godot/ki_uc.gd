@@ -169,9 +169,11 @@ func sang_canh_moi(i: int) -> void:
 		"le_cuoi":
 			play("chuong", .9)
 		"duong":
-			g.am.vong("kiuc", .55 * .35)
+			g.am.vong("kiuc", 0.0)               # (Khoi) bi phuc kich ma nhac vui -> doi sang nhac cang
+			_nhac_cang(.40)
 		"giam":
 			g.am.vong("kiuc", 0.0)
+			_nhac_cang(0.0)
 			N["chia"].visible = false
 		"nghi_le":
 			N["tim"].Rm = Basis.from_scale(Vector3.ONE * 1.8)
@@ -180,6 +182,15 @@ func sang_canh_moi(i: int) -> void:
 		"cv_qua":
 			for k in ["qua.do", "qua.xanh"]:
 				N[k].visible = false
+
+
+var _cang := -1.0
+
+
+func _nhac_cang(v: float) -> void:
+	if absf(v - _cang) > .02:
+		_cang = v
+		g.am.vong("cang", v)
 
 
 # ------------------------------------------------------------ chay canh
@@ -332,6 +343,7 @@ func chay_duong(dt: float) -> void:
 		nam.tay["L"] = [.05, 0.0, .30]
 		nu.tay["R"] = [.05, 0.0, .30]
 	var cx := (nam.pos.x + nu.pos.x) / 2
+	_nhac_cang(.40 if t < 4.6 else (.62 if t < 10.2 else .85))
 	if t < 4.6:
 		cam_muot(Vector3(2.4, MAT, z + 5.0), Vector3(cx, 1.25, z), dt, 2.0)
 	elif t < 8.6:
@@ -348,54 +360,64 @@ func chay_duong(dt: float) -> void:
 			vay_o = []
 			for i in ac.size():
 				var a := float(i) / ac.size() * 6.283 + .4
-				vay_o.append(Vector2(cos(a) * 1.35 + cx, sin(a) * 1.35 + z))
+				vay_o.append(a)
 			play("vut", .8)
+		# (Khoi) vay xong khong dung im: thu hep vong roi xong vao bat hai nguoi
+		var r := 1.35 - .55 * e((t - 11.2) / 1.2)
 		for i in ac.size():
 			var p: KuNguoi = ac[i]
-			var vo: Vector2 = vay_o[i]
+			var a: float = vay_o[i]
+			var tx := cos(a) * r + cx
+			var tz := sin(a) * r + z
+			var dich: KuNguoi = null
+			if t >= 12.0 and i < 4:
+				dich = nam if i < 2 else nu
+				var ben := 1.0 if dich == nam else -1.0
+				if i % 2 == 0:
+					tx = dich.pos.x + ben * .46          # ben ngoai, nam canh tay
+					tz = dich.pos.z + .05
+				else:
+					tx = dich.pos.x + ben * .12          # dang truoc, tum vai
+					tz = dich.pos.z - .48
 			p.quy = maxf(0.0, p.quy - dt * 4)
 			p.than_x = minf(0.0, p.than_x + dt * 3)
-			var dx := vo.x - p.pos.x
-			var dz := vo.y - p.pos.z
-			var d := Vector2(dx, dz).length()
-			if d > .08:
-				var b := minf(d, 4.2 * dt)
-				p.pos.x += dx / d * b
-				p.pos.z += dz / d * b
-				p.huong_ve(vo.x, vo.y, dt, 8)
-				p.buoc_di(dt, 1.7)
-				p.vung_tay = true
-			else:
-				p.buoc_di(dt, 0.0)
-				p.huong_ve(cx, z, dt, 6)
-		var nhin := sin((t - 10.2) * 3.2) * .7
-		nam.dau_y = nhin
-		nu.dau_y = -nhin
-		nam.tay["L"] = [.2, 0.0, .6]
-		nu.tay["R"] = [.3, 0.0, .3]
-		nu.tay["L"] = [.9, 0.0, -.1]
-		cam_muot(Vector3(2.6, MAT, z + 4.2), Vector3(cx, 1.2, z), dt, 2.0)
-	if t >= 13.0:
-		if t - dt < 13.0:
-			play("dap", .7)
-			lac = .05
-		for i in mini(4, ac.size()):
-			var p: KuNguoi = ac[i]
-			var dich: KuNguoi = nam if i < 2 else nu
-			var ox := -.45 if i % 2 else .45
-			var tx := dich.pos.x + ox
-			var tz := dich.pos.z + .15
 			var dx := tx - p.pos.x
 			var dz := tz - p.pos.z
 			var d := Vector2(dx, dz).length()
-			if d > .05:
-				var b := minf(d, 3.0 * dt)
+			if d > .06:
+				var b := minf(d, (4.2 if t < 11.2 else 2.4) * dt)
 				p.pos.x += dx / d * b
 				p.pos.z += dz / d * b
-			p.huong_ve(dich.pos.x, dich.pos.z, dt, 8)
-			p.tay["L"] = [1.25, 0.0, -.2]
-			p.tay["R"] = [1.25, 0.0, -.2]
-			p.vung_tay = false
+				p.buoc_di(dt, 1.7 if t < 11.2 else 1.0)
+				p.vung_tay = true
+			else:
+				p.buoc_di(dt, 0.0)
+			if t < 11.2 and d > .3:
+				p.huong_ve(tx, tz, dt, 8)
+			else:
+				p.huong_ve(dich.pos.x if dich else cx, dich.pos.z if dich else z, dt, 7)
+			if dich != null:
+				p.vung_tay = false
+				var k := e((t - 12.3) / .5)
+				var vai := dich.pos + Vector3((.20 if dich == nam else -.20) * (1.0 if i % 2 == 0 else .3), 1.28, 0)
+				for h in ["L", "R"]:
+					var o := Vector3(.05 if h == "R" else -.05, -.04 if h == "R" else .04, 0)
+					var nghi: Vector3 = p._tay[h][0] + Vector3(0, -.55, 0)
+					p.tay_huong[h] = (nghi + (vai + o - nghi) * k) - p._tay[h][0]
+			elif t >= 11.2:
+				p.tay["L"] = [.5, 0.0, -.15]           # khong bat duoc thi gio tay chan duong
+				p.tay["R"] = [.5, 0.0, -.15]
+		var nhin := sin((t - 10.2) * 3.2) * .7
+		nam.dau_y = nhin
+		nu.dau_y = -nhin
+		if t < 12.6:
+			nam.tay["L"] = [.2, 0.0, .6]
+			nu.tay["R"] = [.3, 0.0, .3]
+			nu.tay["L"] = [.9, 0.0, -.1]
+		cam_muot(Vector3(2.6, MAT, z + 4.2), Vector3(cx, 1.2, z), dt, 2.0)
+	if t >= 12.6:
+		if t - dt < 12.6:
+			play("dap", .7)
 		var gg := sin(t * 17) * .2
 		nam.tay["L"] = [-.35 + gg, 0.0, .2]
 		nam.tay["R"] = [-.35 - gg, 0.0, .2]
@@ -403,7 +425,6 @@ func chay_duong(dt: float) -> void:
 		nu.tay["R"] = [-.3 + gg, 0.0, .15]
 		nam.than_x = .08 * sin(t * 11)
 		nu.than_z = .10 * sin(t * 13)
-		lac = maxf(lac, .012)
 
 
 func chay_giam(dt: float) -> void:
@@ -413,20 +434,26 @@ func chay_giam(dt: float) -> void:
 	nam.yaw = PI
 	var nghe := t - dt
 	if t < 12.4:
-		nam.pos = Vector3(.1, 0, -1.30)
-		nam.tay["L"] = [1.32, 0.0, -.06]
-		nam.tay["R"] = [1.32, 0.0, -.06]
-		if 1.6 < t and t < 6.6:
+		# (Khoi) lao toi dap hai tay vao song sat truoc, roi moi noi
+		var lao := e((t - .55) / .35)
+		var dap := e((t - 1.2) / .15) * (1.0 - e((t - 1.35) / .15)) # rut ra dap lan hai
+		nam.pos = Vector3(.1, 0, -1.10 - .20 * lao + .05 * dap)
+		var a := 1.32 * lao - .25 * dap
+		nam.tay["L"] = [a, 0.0, -.06]
+		nam.tay["R"] = [a, 0.0, -.06]
+		nam.than_x = -.10 * lao * (1.0 - e((t - 1.8) / .4))
+		if (nghe < .9 and .9 <= t) or (nghe < 1.5 and 1.5 <= t):
+			play("cong", .9)
+			play("dap", .5)
+		if 2.0 < t and t < 6.6:
 			nam.pos.x += sin(t * 23) * .015
 			nam.dau_x = -.1 + sin(t * 9) * .05
-			if int(t * 3) != int(nghe * 3) and t < 3.2:
-				play("cong", .35)
 		elif t >= 7.0:
 			var k := e((t - 7.0) / .8)
 			nam.pos.z = -1.30 + .06 * k
 			nam.dau_z = .12 * k
 			nam.dau_x = .06 * k
-	if nghe < 1.8 and 1.8 <= t:
+	if nghe < 2.0 and 2.0 <= t:
 		noi("Chàng trai", "Chúng mày làm gì thì làm chứ chúng mày đụng đến người tao yêu là chúng mày chết rồi.", 4.8)
 	if nghe < 7.4 and 7.4 <= t:
 		noi("Chàng trai", "Tao có mẹo cho mày kiếm được nhiều hơn cả công việc này gấp ba lần cơ.", 4.2)
@@ -469,7 +496,6 @@ func chay_giam(dt: float) -> void:
 	if nghe < 13.9 and 13.9 <= t:
 		play("cong", 1.0)
 		play("dap", .7)
-		lac = .05
 	if t >= 14.0:
 		var k := e((t - 14.0) / 1.2)
 		gac.yaw = 0.0
@@ -483,20 +509,24 @@ func chay_giam(dt: float) -> void:
 		gac.tay["R"] = [.15 + .2 * (1 - k), 0.0, .12]
 	var chia: NutP = N["chia"]
 	gac.sync()
+	var dz_dau := -.78 - gac.dau().z                # song sat o z ~ -0.89..-1.04, cai nguc o ngoai
+	if dz_dau > 0:
+		gac.pos.z += dz_dau
+		gac.sync()
 	var that: NutP = gac.n["than"]
 	var that_hong: Vector3 = that.pos + that.Rm * Vector3(.30, .04, 0) / gac.c
 	if t < 16.4:
 		chia.pos = that_hong
 		chia.yaw = gac.yaw
 		chia.visible = false
-	elif t < 21.0:
+	elif t < 20.0:
 		chia.visible = true
-	if 14.6 <= t and t < 17.6:
+	if 14.6 <= t and t < 17.4:
 		nam.tay_huong["L"] = null
 		nam.tay_huong["R"] = null
 		var k := e((t - 14.6) / 1.0)
-		nam.quy = .85 * k * (1 - e((t - 16.9) / .7))
-		nam.than_x = -.18 * k * (1 - e((t - 16.9) / .7))
+		nam.quy = .85 * k * (1 - e((t - 16.7) / .6))
+		nam.than_x = -.18 * k * (1 - e((t - 16.7) / .6))
 		nam.pos = Vector3(.10, 0, -1.32)
 		nam.sync()
 		var p: Vector3 = nam._tay["R"][0]
@@ -512,42 +542,27 @@ func chay_giam(dt: float) -> void:
 			chia.yaw = sin(t * 11) * .6
 		if nghe < 16.4 and 16.4 <= t:
 			play("leng", 1.0)
-	if 17.2 <= t and t < 18.4:
-		nam.pos = Vector3(.10, 0, -1.20)
-		nam.quy = 0.0
-		nam.sync()
-		var p: Vector3 = nam._tay["R"][0]
-		var kk := e((t - 17.2) / .6)
-		var truoc := Vector3(.02, 1.36, -.93)
-		var nghi := p + Vector3(0, -.58, 0)
-		nam.tay_huong["R"] = (nghi + (truoc - nghi) * kk) - p
-		nam.dau_x = .35 * kk
-		nam.sync()
-		chia.pos = nam.ban_tay("R") + Vector3(0, -.07 + .03 * sin(t * 16) * kk, 0)
-		chia.yaw = sin(t * 9) * .5
-		if nghe < 17.7 and 17.7 <= t:
-			play("leng", .8)
-	if 18.4 <= t and t < 21.0:
+	if 17.4 <= t and t < 20.0:                # (Khoi) bo doan gio chia len xem: cam chia mo khoa luon
 		nam.pos = Vector3(.30, 0, -1.30)
 		nam.sync()
 		var khoa := Vector3(.52, 1.05, -.88)
 		var p: Vector3 = nam._tay["R"][0]
-		var kk := e((t - 18.4) / 1.0)
+		var kk := e((t - 17.4) / 1.0)
 		var nghi := p + Vector3(0, -.58, 0)
 		nam.tay_huong["R"] = (nghi + (khoa - nghi) * kk) - p
 		nam.sync()
 		chia.pos = nam.ban_tay("R")
 		chia.yaw = 0.0
-		if nghe < 19.4 and 19.4 <= t:
+		if nghe < 18.4 and 18.4 <= t:
 			play("gat", 1.0)
-		if nghe < 20.0 and 20.0 <= t:
+		if nghe < 19.0 and 19.0 <= t:
 			play("cua", .7)
-	var mo_ := e((t - 20.0) / 1.2)
+	var mo_ := e((t - 19.0) / 1.2)
 	N["cua"].yaw = -1.75 * mo_
-	if t >= 21.0:
+	if t >= 20.0:
 		nam.tay_huong["R"] = null
 		chia.visible = false
-		var k := t - 21.0
+		var k := t - 20.0
 		if k < .7:
 			nam.pos = Vector3(lerp_(.30, 0.0, k / .7), 0, lerp_(-1.30, .2, k / .7))
 			nam.huong_ve(0, 1.0)
@@ -566,12 +581,7 @@ func chay_giam(dt: float) -> void:
 		cam_muot(Vector3(2.1, 1.3, 1.3), Vector3(-.1, 1.15, -.8), dt, 2.0)
 	elif t < 17.2:
 		cam_muot(Vector3(1.75, 1.25, .45), Vector3(.05, .60, -.80), dt, 2.2)
-	elif t < 18.4:
-		if t < 17.45:
-			cam_muot(Vector3(.95, 1.50, -.05), Vector3(.20, 1.45, -.95), dt, 3.0)
-		else:
-			cam(Vector3(.42, 1.36, -.12), Vector3(.02, 1.22, -.95))
-	elif t < 21.0:
+	elif t < 20.0:
 		cam_muot(Vector3(2.3, 1.4, 1.4), Vector3(.4, 1.1, -1.0), dt, 2.0)
 	else:
 		cam_muot(Vector3(2.6, 1.55, 1.9), Vector3(nam.pos.x, 1.3, nam.pos.z), dt, 3.0)

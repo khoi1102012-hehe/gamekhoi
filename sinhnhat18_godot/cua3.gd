@@ -2328,6 +2328,8 @@ func thu_ki_uc(S: String) -> void:
 		phase = "KIUC"
 		zone = "den"
 		ku = KiUc.new(self)
+		if OS.get_environment("SN18_KU_TU") != "":     # vao thang mot canh ki uc (de quay video)
+			ku.sang_canh_moi(int(OS.get_environment("SN18_KU_TU")))
 		_tb = 1
 		return
 	if ku == null:
