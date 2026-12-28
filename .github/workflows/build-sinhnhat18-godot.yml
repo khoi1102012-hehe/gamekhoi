@@ -82,6 +82,9 @@ jobs:
           ~/godot/godot --headless --export-release "Windows" build/SinhNhat18-Godot.exe
           ls -la build
           test -s build/SinhNhat18-Godot.apk && test -s build/SinhNhat18-Godot.exe
+          # doi icon exe sang logo game (Godot tren Linux can rcedit+wine, o day ghi de thang)
+          pip install -q pefile pillow
+          python3 cong_cu/doi_icon_exe.py build/SinhNhat18-Godot.exe logo/icon.png
 
       - name: Kiem tra logo trong .apk va .exe
         working-directory: sinhnhat18_godot
