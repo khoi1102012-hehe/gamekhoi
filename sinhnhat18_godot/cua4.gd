@@ -98,7 +98,7 @@ func bat_dau() -> void:
 		khoi4.append(N["khoi4.%d" % i])
 	for i in 3:
 		vach.append(N["vach.%d" % i])
-	pet = Ghep4.new(N, K, Vector2(K["C4_SAN_CX"], K["C4_SAN_CZ"] + 12.0))
+	pet = Ghep4.new(N, K, Vector2(K["C4_SAN_CX"], K["C4_SAN_CZ"] + 12.0), c4)
 	mau = int(K["C4_MAU_NG"])
 	inv = {"torch": false, "batt": 0, "sung_phep": false, "sg": false, "khoa": false}
 	var s = Luu.snap
@@ -771,7 +771,6 @@ func vao_duong(dich_chuyen := true) -> void:
 	N["vong_phep"].dat_em(.25)
 	objective = "Đi hết con đường đỏ"
 	play("rumble", .7)
-	noi("Bộ Xương", "Đường này ta đi một lần rồi. Lần đó ta không quay về được.", 4.6, 1.0)
 
 
 func vao_san() -> void:
@@ -1246,6 +1245,7 @@ func update(dt: float) -> void:
 		shake = maxf(shake, .035)
 		mau_man = maxf(mau_man, .45)
 	if phase == "DANH":
+		P.py_ng = pos.y
 		var trung = P.update(dt, px, pz, events)
 		if trung != null:
 			dinh_don(trung)
@@ -1278,7 +1278,7 @@ func update(dt: float) -> void:
 			vq.dat_em(1.4 + 2.4 * nhay * P.quat_k)
 		for i in vach.size():
 			var nd: NutP = vach[i]
-			var hien: bool = P.state in ["dam_bao", "dam"] and i < P.huong_dam.size()
+			var hien: bool = P.state in ["dam_bao", "dam", "lao_bao"] and i < P.huong_dam.size()
 			nd.visible = hien
 			if hien:
 				var hd: Array = P.huong_dam[i]
@@ -1597,10 +1597,18 @@ func ve_hud(h, Wd: float, Hd: float) -> void:
 				goi = ["NÉ KHỎI VỆT ĐỎ", Color8(255, 80, 56)]
 			"cao_bao":
 				goi = ["NÓ SẮP CÀO", Color8(255, 196, 70)]
+			"lao_bao", "lao":
+				goi = ["NÓ SẮP LAO TỚI — NÉ SANG BÊN", Color8(255, 80, 56)]
+			"phun_bao", "phun":
+				goi = ["NÓ PHUN MÁU — CHẠY KHỎI VÒNG ĐỎ", Color8(255, 110, 60)]
+			"dap_bao", "dap":
+				goi = ["NÓ SẮP DẬM ĐẤT — NHẢY QUA SÓNG", Color8(255, 150, 60)]
 			"ngua":
 				goi = ["BẮN VÀO CÁI LỖ Ở BỤNG NÓ", Color8(255, 230, 120)]
 			"ket":
 				goi = ["XÚC TU BỊ KẸT — BẮN NGAY", Color8(255, 230, 120)]
+		if goi == null and P.song_r >= 0:
+			goi = ["NHẢY QUA SÓNG ĐỎ", Color8(255, 150, 60)]
 		if goi != null:
 			var szo := int(maxf(16, Hd / 34))
 			h._chu(goi[0], Vector2(Wd / 2 + randi_range(-1, 1), Hd * .15 + dy + szo * .35), szo, goi[1])
@@ -1687,6 +1695,9 @@ var _tb_cu := -1
 var _chup := {}
 
 
+var _st_cu := ""
+
+
 func thu_tu_dong() -> void:
 	var S := OS.get_environment("SN18_C4")
 	if S == "":
@@ -1707,6 +1718,18 @@ func thu_tu_dong() -> void:
 		_tt = 0.0
 		print("[c4] buoc ", _tb, " phase=", phase, " pos=", pos)
 	go["move"] = Vector2.ZERO
+	if _tb == 0 and OS.get_environment("SN18_C4_DANH") != "":   # vao thang tran danh (quay video)
+		inv["sung_phep"] = true
+		inv["sg"] = true
+		hR = "sung"
+		vao_san()
+		seq = []
+		skel_gone = true
+		for nd in skel_nodes():
+			nd.visible = false
+		bat_dau_danh()
+		_tb = 4
+		return
 	if _tb == 0 and OS.get_environment("SN18_C4_TAN") != "":
 		inv["sung_phep"] = true
 		inv["sg"] = true
@@ -1767,6 +1790,9 @@ func thu_tu_dong() -> void:
 			pitch = atan2(tm.y - eye_h, Vector2(dx, dz).length())
 			if _tt > 1.0:
 				chup.call("12_danh")
+			if pet.state != _st_cu:
+				_st_cu = pet.state
+				print("[c4] quai ", Engine.get_process_frames(), " ", pet.state, " gd=", pet.gd)
 			if Vector2(dx, dz).length() < 7.0:
 				go["move"] = Vector2(0, -1)
 			if fmod(_tt, .12) < dt:

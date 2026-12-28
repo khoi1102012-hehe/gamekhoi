@@ -74,10 +74,30 @@ var _sinh := 0                  # dem so lan bay_ra (thay random.Random)
 var _B := Basis.IDENTITY
 var _G := Vector3.ZERO
 var _kt := 1.0
+# --- nang cap (Khoi: quai cung nhac, it chieu, xau) ---
+const TO := 1.25                # to hon 25%
+var mat_de: Array = []          # 2 mat do tren dau de
+var mat_co: Array = []          # chum mat moc o vet cut co (giai doan 2, 3)
+var gai: Array = []             # gai xuong tren lung
+var cuc: Array = []             # cuc mau phun: {nd, vung, p0, p1, k, bay}
+var song_nd: NutP = null        # song chan dong khi dam dat
+var song_r := -1.0
+var song_trung := false
+var py_ng := 0.0                # do cao nguoi choi (de nhay qua song)
+var lao_dir := Vector2.ZERO
+var lao_trung := false
+var _giat := 0.0
+var _giat_t := 1.0
+var _lac := 0.0
+var _vong := 1.0
+var _vong_t := 2.0
+var _cu := ""
+var _chop := 0.0
 
 
-func _init(N: Dictionary, k: Dictionary, at: Vector2) -> void:
+func _init(N: Dictionary, k: Dictionary, at: Vector2, kh = null) -> void:
 	K = k
+	K["C4G_DON"].merge({"lao": 24, "phun": 14, "song": 18})
 	than = N["pet.than"]
 	dau = N["pet.dau"]
 	ham = N["pet.ham"]
@@ -99,6 +119,23 @@ func _init(N: Dictionary, k: Dictionary, at: Vector2) -> void:
 		nodes += c
 	for x in xuc + xchan:
 		nodes += x.nodes
+	if kh != null:
+		var vat: Material = kh.vats[0]
+		var mm := Quai4Them.mesh_mat(vat)
+		for i in 2:
+			mat_de.append(Quai4Them.them(kh, "pet4.mat_de.%d" % i, mm))
+		for i in 7:
+			mat_co.append(Quai4Them.them(kh, "pet4.mat_co.%d" % i, mm))
+		var mg := Quai4Them.mesh_gai(vat)
+		for i in 7:
+			gai.append(Quai4Them.them(kh, "pet4.gai.%d" % i, mg))
+		var mc := Quai4Them.mesh_cuc(vat)
+		var mv := Quai4Them.mesh_vong(vat, .16, .02, Color(1.0, .16, .06), 2.2)
+		for i in 3:
+			cuc.append({"nd": Quai4Them.them(kh, "pet4.cuc.%d" % i, mc),
+					"vung": Quai4Them.them(kh, "pet4.vung.%d" % i, mv), "k": -1.0})
+		song_nd = Quai4Them.them(kh, "pet4.song", Quai4Them.mesh_vong(vat, .10, .45, Color(1.0, .35, .10), 2.8))
+		nodes += mat_de + mat_co + gai
 	pos = Vector3(at.x, 0, at.y)
 	hp = K["C4G_HP"]
 	hide()
@@ -162,7 +199,7 @@ static func rx(a: float) -> Basis:
 	return Basis(Vector3.RIGHT, a)
 
 
-func dang_yeu() -> bool:
+func dang_yeu() -> bool:  # (ngua = lat ngua phoi bung, ket = xuc tu ket, ca khi lao dam vao rao)
 	return state in ["ngua", "ket"]
 
 
@@ -181,20 +218,21 @@ func quay_ve(p: Vector2, dt: float, toc := 3.0) -> void:
 
 
 func cao_than() -> float:
-	return [.85, .95, 1.55][gd - 1]
+	return [.85, .95, 1.55][gd - 1] * TO
 
 
 func B() -> Basis:
-	return ry(yaw) * rx(-ngua)
+	return ry(yaw + _giat) * rx(-ngua) * Basis(Vector3.BACK, _lac)
 
 
 func goc() -> Vector3:
 	var h: float = cao_ep if cao_ep != null else cao_than()
-	return Vector3(pos.x, h + y - lun * .35, pos.z) + _j
+	var tho := .045 * sin(t * 2.3 + walk * .2) if state in ["ngam", "cho"] else 0.0
+	return Vector3(pos.x, h + y - lun * .35 + tho, pos.z) + _j
 
 
 func diem(o: Vector3) -> Vector3:
-	return goc() + B() * o
+	return goc() + B() * (o * TO)
 
 
 func tam() -> Vector3:
@@ -241,6 +279,17 @@ func hide() -> void:
 		nd.visible = false
 	for v in vang:
 		v[0].visible = false
+	an_dan()
+
+
+func an_dan() -> void:
+	for c in cuc:
+		c["k"] = -1.0
+		c["nd"].visible = false
+		c["vung"].visible = false
+	song_r = -1.0
+	if song_nd != null:
+		song_nd.visible = false
 
 
 # -------------------------------------------------------------- nao
@@ -256,6 +305,23 @@ func update(dt: float, px: float, pz: float, ev: Array):
 	var g := gd - 1
 	var nhanh: float = [1.0, 1.25, 1.55][g]
 	var CD: Array = K["C4G_CD"]
+	if s in ["an", "chet", "bien"]:
+		an_dan()
+	else:
+		var tr2 = dan_tick(dt, p)
+		if tr2 != null:
+			trung = tr2
+	# giat cuc kieu xac song (khong cung nhac)
+	_giat_t -= dt
+	if _giat_t <= 0 and s in ["ngam", "cho"]:
+		_giat_t = randf_range(.45, 1.6)
+		_giat = randf_range(-.38, .38)
+		if randf() < .3:
+			ev.append(["ru", .35])
+	_giat += (0.0 - _giat) * minf(1.0, dt * 5.0)
+	_chop = maxf(0.0, _chop - dt)
+	if randf() < dt * .5:
+		_chop = .12
 	if s in ["an", "chet", "cho"]:
 		if s == "chet":
 			ngua = maxf(0.0, ngua - dt * 2)
@@ -362,16 +428,115 @@ func update(dt: float, px: float, pz: float, ev: Array):
 			huong_dam = []
 			cd = CD[g]
 			doi("ngam")
+	elif s == "lao_bao":
+		# chum nguoi, cao dat, gao -> lao thang mot mach
+		quay_ve(p, dt, 7.0)
+		lun = minf(1.0, lun + dt * 3)
+		mom = minf(1.0, mom + dt * 3)
+		_lac = .06 * sin(t * 40)
+		walk += dt * 3.0
+		var f := truoc_mat()
+		huong_dam = [[pos.x, pos.z, f.x, f.y]]
+		if qua(.05):
+			ev.append(["roar", .8])
+		if t >= [.95, .8, .65][g]:
+			lao_dir = f
+			lao_trung = false
+			lun = 0.0
+			ev.append(["ru", 1.0])
+			doi("lao")
+	elif s == "lao":
+		var v := 15.0 + 2.0 * g
+		pos.x += lao_dir.x * v * dt
+		pos.z += lao_dir.y * v * dt
+		walk += dt * 16.0
+		_lac = .10 * sin(t * 30)
+		var gan_ := Vector2(px - pos.x, pz - pos.z)
+		if not lao_trung and gan_.length() < 1.6 * TO:
+			lao_trung = true
+			trung = "lao"
+		var CX0: float = K["C4_SAN_CX"]
+		var CZ0: float = K["C4_SAN_CZ"]
+		var R0: float = K["C4_SAN_R"] - 2.0
+		var ra := Vector2(pos.x - CX0, pos.z - CZ0)
+		if t > .12 and ra.length() > R0 - .1 and lao_dir.dot(ra.normalized()) > .3:
+			# dam sam vao rao: choang, lat ngua -> co hoi ban vao bung
+			ev.append(["dam", 1.0])
+			ev.append(["crack", .9])
+			ev.append(["trung", .8])
+			huong_dam = []
+			_lac = 0.0
+			doi("ngua")
+		elif t >= .85:
+			huong_dam = []
+			_lac = 0.0
+			cd = CD[g] * .8
+			doi("ngam")
+	elif s == "phun_bao":
+		quay_ve(p, dt, 5.0)
+		ngua = minf(.45, ngua + dt * 2.0)
+		mom = minf(1.0, mom + dt * 3)
+		if qua(.05):
+			ev.append(["growl", .9])
+		if t >= [.9, .8, .65][g]:
+			ban_cuc(p, 1 if gd < 3 else 3)
+			ev.append(["toe", .8])
+			ev.append(["ru", .7])
+			doi("phun")
+	elif s == "phun":
+		ngua = maxf(0.0, ngua - dt * 2.5)
+		mom = maxf(0.0, mom - dt * 2)
+		if t >= .45:
+			cd = CD[g]
+			doi("ngam")
+	elif s == "dap_bao":
+		# nhay vot len cao roi dam xuong -> song chan dong lan ra, phai nhay qua
+		var k := minf(1.0, t / .75)
+		y = sin(k * PI * .5) * 3.2
+		var f := Vector2(px - pos.x, pz - pos.z)
+		if f.length() > 3.0:
+			f = f.normalized()
+			pos.x += f.x * 2.5 * dt
+			pos.z += f.y * 2.5 * dt
+		mom = 1.0
+		if qua(.05):
+			ev.append(["jump", 1.0])
+			ev.append(["roar", .7])
+		if t >= .95:
+			y = 0.0
+			lun = 1.0
+			song_r = .6
+			song_trung = false
+			ev.append(["dam", 1.0])
+			ev.append(["rumble", 1.0])
+			ev.append(["no", .55])
+			doi("dap")
+	elif s == "dap":
+		lun = maxf(0.0, 1.0 - t / .5)
+		if t >= .7:
+			cd = CD[g]
+			doi("ngam")
 	else:
 		quay_ve(p, dt, 3.5)
 		mom = maxf(0.0, mom - dt)
 		cd -= dt
-		if d > 2.2:
-			var f := truoc_mat()
-			var v: float = K["C4G_SPD"][g]
-			pos.x += f.x * v * dt
-			pos.z += f.y * v * dt
-			walk += dt * 5.5 * nhanh
+		# di vong quanh nguoi choi, doi huong bat chot, buoc giat giat (khong lui thang mot duong)
+		_vong_t -= dt
+		if _vong_t <= 0:
+			_vong_t = randf_range(1.0, 2.6)
+			if randf() < .6:
+				_vong = -_vong
+		var f := truoc_mat()
+		var ngang := Vector2(f.y, -f.x) * _vong
+		var muon := 3.5 if gd == 1 else 5.5
+		var tien := 1.0 if d > muon + 1.0 else (-.6 if d < 2.4 else .15)
+		var mv := f * tien + ngang * .8
+		var v: float = K["C4G_SPD"][g] * (.55 + .45 * absf(sin(t * 2.7)))
+		mv = mv.normalized()
+		pos.x += mv.x * v * dt
+		pos.z += mv.y * v * dt
+		walk += dt * 5.5 * nhanh
+		_lac += (_vong * .14 - _lac) * minf(1.0, dt * 3)
 		if cd <= 0:
 			chon_don(d, p)
 	var CX: float = K["C4_SAN_CX"]
@@ -396,23 +561,106 @@ func dat_dam(p: Vector2) -> void:
 
 
 func chon_don(d: float, p: Vector2) -> void:
-	var r := randf()
 	dich = p
+	_lac = 0.0
+	var ds := []        # [ten, trong so]
 	if gd == 1:
-		if d < 3.0 and r < .6:
-			tay_cao = 0.0
-			doi("cao_bao")
-		else:
-			doi("vo_bao")
+		ds = [["vo_bao", 3.0], ["lao_bao", 2.0 if d > 5.0 else .6]]
+		if d < 3.0:
+			ds.append(["cao_bao", 4.0])
 	else:
-		if d < 4.0 and r < .55:
-			doi("quat_bao")
-		elif d > 5.0 and r < .65:
-			doi("dam_bao")
-		elif r < .5:
-			doi("vo_bao")
+		ds = [["dam_bao", 2.0 if d > 5.0 else 1.0], ["vo_bao", 1.0], ["phun_bao", 2.2], ["lao_bao", 1.6 if d > 5.0 else .5]]
+		if d < 4.5:
+			ds.append(["quat_bao", 3.0])
+		if gd >= 3:
+			ds.append(["dap_bao", 3.2])
+	var tong := 0.0
+	for x in ds:
+		if x[0] == _cu:
+			x[1] *= .25          # it khi lap lai mot chieu hai lan lien
+		tong += x[1]
+	var r := randf() * tong
+	var chon: String = ds[0][0]
+	for x in ds:
+		r -= x[1]
+		if r <= 0:
+			chon = x[0]
+			break
+	_cu = chon
+	if chon == "cao_bao":
+		tay_cao = 0.0
+	doi(chon)
+
+
+func ban_cuc(p: Vector2, n: int) -> void:
+	var f := Vector2(p.x - pos.x, p.y - pos.z).normalized()
+	var ngang := Vector2(f.y, -f.x)
+	var m := mieng()
+	for i in n:
+		var c: Dictionary = cuc[i] if i < cuc.size() else {}
+		if c.is_empty():
+			continue
+		var lech := 0.0 if n == 1 else (i - 1) * 2.4
+		var dx := p + ngang * lech + Vector2(randf_range(-.4, .4), randf_range(-.4, .4))
+		c["p0"] = m
+		c["p1"] = Vector3(dx.x, 0.05, dx.y)
+		c["k"] = 0.0
+		c["bay"] = .95 + .12 * i
+
+
+func dan_tick(dt: float, p: Vector2):
+	var trung = null
+	for c in cuc:
+		var nd: NutP = c["nd"]
+		var vg: NutP = c["vung"]
+		var k: float = c["k"]
+		if k < 0:
+			nd.visible = false
+			vg.visible = false
+			continue
+		k += dt / c["bay"]
+		c["k"] = k
+		var p1: Vector3 = c["p1"]
+		if k < 1.0:
+			var p0: Vector3 = c["p0"]
+			nd.visible = true
+			nd.pos = p0 + (p1 - p0) * k + Vector3(0, sin(k * PI) * 3.4, 0)
+			nd.Rm = ry(k * 9.0) * rx(k * 7.0) * (1.0 + .25 * sin(k * 30))
+			vg.visible = true
+			vg.pos = p1
+			vg.Rm = Basis.from_scale(Vector3.ONE * (1.4 * (.6 + .4 * k)))
+			vg.dat_em(1.2 + 2.0 * absf(sin(k * 14)))
 		else:
-			doi("dam_bao")
+			nd.visible = false
+			if k - dt / c["bay"] < 1.0:
+				if Vector2(p.x - p1.x, p.y - p1.z).length() < 1.45:
+					trung = "phun"
+			# vet mau toe ra roi tat
+			var kk := (k - 1.0) * 2.5
+			vg.pos = p1
+			vg.Rm = Basis.from_scale(Vector3(1.4 + kk * .8, 1.0, 1.4 + kk * .8))
+			vg.dat_em(2.4 * (1.0 - kk))
+			if kk >= 1.0:
+				c["k"] = -1.0
+				vg.visible = false
+	if song_nd != null:
+		if song_r >= 0:
+			song_r += dt * 8.5
+			song_nd.visible = true
+			song_nd.pos = Vector3(pos.x, 0.0, pos.z)
+			var a := 1.0 - song_r / 12.0
+			song_nd.Rm = Basis.from_scale(Vector3(song_r, .3 + .7 * a, song_r))
+			song_nd.dat_em(3.0 * a)
+			var dd := Vector2(p.x - pos.x, p.y - pos.z).length()
+			if not song_trung and absf(dd - song_r) < .5 and py_ng < .35:
+				song_trung = true
+				trung = "song"
+			if song_r > 12.0:
+				song_r = -1.0
+				song_nd.visible = false
+		else:
+			song_nd.visible = false
+	return trung
 
 
 # -------------------------------------------------------------- xac roi ra
@@ -550,7 +798,7 @@ func sync() -> void:
 		return
 	_B = B()
 	_G = goc()
-	_kt = 1.0 - tan
+	_kt = (1.0 - tan) * TO
 	var k_tan := _kt
 	if k_tan <= .02:
 		for nd in nodes:
@@ -575,7 +823,9 @@ func sync() -> void:
 		var gat := .25 * sin(walk * .5) - (.5 if state == "ngua" else 0.0)
 		if k > 0:
 			gat += .25 * sin(t * 37) * k - .3 * k
-		var Rh := _B * rx(gat) * Basis(Vector3.BACK, .35 * sin(t * 23) * k)
+		# dau nghieng ngoeo kieu xac song + giat bat chot
+		var nghieng := .32 * sin(total_t() * 1.1) + _giat * 1.4
+		var Rh := _B * rx(gat) * Basis(Vector3.BACK, .35 * sin(t * 23) * k + nghieng)
 		_co = co
 		if k > .02:
 			gan.dat(cong(co0, co, gan.nodes.size(), t, 0.0, .04 + .05 * k, 0.0))
@@ -586,13 +836,47 @@ func sync() -> void:
 		ham.pos = co + Rh * Vector3(0, -.02, .18) * k_tan
 		ham.Rm = Rh * rx(.9 * mom) * k_tan
 		cut.visible = false
+		var chop := .15 if _chop > 0 else 1.0
+		for i in mat_de.size():
+			var e: NutP = mat_de[i]
+			e.visible = true
+			e.pos = co + Rh * Vector3((-.17 if i == 0 else .17), .21, .34) * k_tan
+			e.Rm = Rh * Basis.from_scale(Vector3(1.0, chop, 1.0)) * k_tan
+		for e in mat_co:
+			e.visible = false
 	else:
+		for e in mat_de:
+			e.visible = false
+		# chum mat moc ra tu vet cut co, dao lien hoi
+		var OM := [Vector2(-.12, .07), Vector2(.12, .09), Vector2(0, -.05), Vector2(-.05, .19),
+				Vector2(.09, -.14), Vector2(-.15, -.10), Vector2(.17, -.02)]
+		for i in mat_co.size():
+			var e: NutP = mat_co[i]
+			var o: Vector2 = OM[i]
+			e.visible = true
+			var nhay := 1.0 + .25 * sin(t * (7.0 + i) + i)
+			var chop := .15 if (_chop > 0 and i % 2 == 0) else 1.0
+			e.pos = w(Vector3(o.x, .20 + o.y, 1.60))
+			e.Rm = _B * ry(.4 * sin(t * 3.0 + i * 1.7)) * Basis.from_scale(Vector3(nhay, nhay * chop, 1.0) * (.8 + .1 * (i % 3))) * k_tan
 		if not con_dinh(dau):
 			dau.visible = false
 			ham.visible = false
 		cut.visible = true
 		cut.pos = w(Vector3(0, .20, 1.48))
 		cut.Rm = _B * k_tan
+	# --- gai xuong dam xuyen lung
+	for i in gai.size():
+		var gn: NutP = gai[i]
+		gn.visible = true
+		var sxg := -1.0 if i % 2 else 1.0
+		var zg := .10 + i * .21
+		var goc_g := w(Vector3(sxg * .14, .40, zg))
+		var dai_g := (.42 + .18 * ((i * 7) % 3)) * k_tan
+		var huong_g := _B * Vector3(sxg * .35, 1.0, -.45 - .1 * i).normalized()
+		var Rg := rm(huong_g * dai_g)
+		var day_g := .14 * k_tan
+		gn.pos = goc_g
+		gn.Rm = Basis(Rg.x * day_g, Rg.y * day_g, Rg.z)
 	# --- bon tay nguoi bo nhu nhen (giai doan 1, 2)
 	if gd <= 2:
 		for i in tay.size():
