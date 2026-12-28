@@ -282,9 +282,9 @@ func mo_dau(dt: float) -> void:
 		pitch = -.72 * (1 - k) - .04 * k
 		bob = 1.0
 		step_t += dt
-		step_cd -= dt
-		if step_cd <= 0:
-			step_cd = .55
+		var buoc := int((tt - 12.6) / .6)        # 3 buoc cho 2 m
+		if buoc > int(mo_noi.get("buoc", -1)):
+			mo_noi["buoc"] = buoc
 			play("step", .5)
 	if 14.4 <= tt and tt < 16.6:
 		yaw = .62 * sin((tt - 14.4) / 2.2 * TAU)
@@ -602,10 +602,11 @@ func ban_dat():
 
 
 func xep_bat_dau(b: Dictionary, p0: Vector3, y0: float, s0: float, dich: Array, xong_cb: Callable,
-		x0: float = 0.0) -> void:
+		x0: float = 0.0, dai0: float = 1.0, dai1: float = 1.0) -> void:
+	# dai0/dai1: do dai khuc xuong (theo truc z) luc dau / luc dat xong (dat nham chi con nua khuc)
 	var y1 := y0 + quay(0.0 - y0)
 	xep_anim = {"b": b, "t": 0.0, "dur": 1.5, "p0": p0, "p1": Vector3(dich[0], .03, dich[1]),
-			"y0": y0, "y1": y1, "s0": s0, "x0": x0, "xong": xong_cb}
+			"y0": y0, "y1": y1, "s0": s0, "x0": x0, "xong": xong_cb, "dai0": dai0, "dai1": dai1}
 	prompt = ""
 
 
@@ -624,10 +625,11 @@ func xep_tick(dt: float, click: bool) -> void:
 		var p: Vector3 = A["p0"] * (1 - e) + A["p1"] * e
 		p.y += sin(PI * e) * .10
 		nd.pos = p
+		var dai: float = A["dai0"] * (1 - e) + A["dai1"] * e
 		nd.Rm = (Basis(Vector3.UP, A["y0"] * (1 - e) + A["y1"] * e) * Basis(Vector3.RIGHT, A["x0"] * (1 - e))) \
-				* (A["s0"] * (1 - e) + e)
+				* (A["s0"] * (1 - e) + e) * Basis.from_scale(Vector3(1, 1, dai))
 		if k >= 1.0:
-			nd.Rm = null
+			nd.Rm = null if A["dai1"] == 1.0 else Basis.from_scale(Vector3(1, 1, A["dai1"]))
 			nd.yaw = 0.0
 			nd.pitch = 0.0
 			nd.pos = A["p1"]
@@ -684,14 +686,18 @@ func xep_tick(dt: float, click: bool) -> void:
 			xep_nham = 2
 			xep_nham_t = total + 2.4
 			say_timed("Đầu Lâu", "Ể. Đặt nhầm rồi kìa. Chân giữa?", 3.6)
-		xep_bat_dau(b, p0, y0, s0, K["NG_CHAN_GIUA"], nham, pitch)
+		# chi cam nua khuc, sat xuong chau (Khoi: dai qua thi khong ao)
+		var CG: Array = K["NG_CHAN_GIUA"]
+		var l_x: float = K["NG_XEP_KT"][bid][1]
+		var dich := [CG[0], float(K["NG_XEP_O"]["pelvis"][1]) + float(K["NG_XEP_KT"]["pelvis"][1]) * .5 + l_x * .25]
+		xep_bat_dau(b, p0, y0, s0, dich, nham, pitch, 1.0, .5)
 		return
 	var dung := func() -> void:
 		xep_i += 1
 		xep_nham = 0 if cuoi else xep_nham
 		if xep_i >= XT.size():
 			bat_dau_lui()
-	xep_bat_dau(b, p0, y0, s0, [sx, sz], dung, 0.0 if xep_nham == 2 else pitch)
+	xep_bat_dau(b, p0, y0, s0, [sx, sz], dung, 0.0 if xep_nham == 2 else pitch, .5 if xep_nham == 2 else 1.0)
 
 
 func bat_dau_lui() -> void:
@@ -1007,7 +1013,8 @@ func update(dt: float) -> void:
 		coyote = K["NG_COYOTE"]
 	else:
 		on_ground = false
-	step_cd -= dt
+	if not (phase in ["INTRO", "LUI"]):      # canh dien tu dem buoc rieng (truoc day tru 2 lan -> tieng buoc dồn dap)
+		step_cd -= dt
 	if moving and on_ground and step_cd <= 0 and not crouch:
 		step_cd = .33 if run else .55
 		play("step", .8 if run else .5)
@@ -1367,6 +1374,15 @@ func thu_tu_dong() -> void:
 			var bid: String = XT[xep_i]
 			var o: Array = K["NG_XEP_O"][bid]
 			if xep_nham == 2 and total < xep_nham_t:
+				if not fired.has("nham") and total > xep_nham_t - 1.2:
+					fired["nham"] = true
+					var cg: Array = K["NG_CHAN_GIUA"]
+					pos = Vector3(cg[0] + .3, 0, cg[1] + 1.5)
+					yaw = atan2(-(cg[0] - pos.x), -(cg[1] - .2 - pos.z))
+					pitch = -.75
+				elif fired.has("nham") and not fired.has("nham_chup") and total > xep_nham_t - .6:
+					fired["nham_chup"] = true
+					chup.call("5b_dat_nham")
 				return
 			pos = Vector3(o[0] + 1.6, 0, o[1] + 1.6)
 			var e := Vector3(pos.x, eye_h, pos.z)
