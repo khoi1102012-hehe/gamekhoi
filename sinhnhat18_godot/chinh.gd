@@ -92,6 +92,10 @@ func thu_tu_dong() -> void:
 		_thu_chet()
 	if OS.get_environment("SN18_CHAI") != "":
 		_thu_chai()
+	if OS.get_environment("SN18_DO_NEM") != "":
+		_do_nem()
+	if OS.get_environment("SN18_QUAY_CHAI") != "":
+		_quay_chai()
 
 
 # ------------------------------------------------------------------ khu vuc
@@ -2280,7 +2284,7 @@ func sync_viewmodel(e: Vector3) -> void:
 			var sc := 1.0 if hc == "R" else -1.0
 			var lac := sin(step_t * 9.0) * .012 * bob
 			chai_tay.Rm = R * Basis(Vector3.RIGHT, -.25) * Basis(Vector3(0, 0, 1), -.18 * sc)
-			chai_tay.pos = e + R * Vector3(sc * .15 + lac, -.27 + absf(lac), -.46)
+			chai_tay.pos = e + R * Vector3(sc * .17 + lac, -.33 + absf(lac), -.52)
 	var h = "R" if holding("R") == "tim" else ("L" if holding("L") == "tim" else null)
 	vt.gone = h == null
 	if h != null:
@@ -2463,6 +2467,108 @@ func _thu_chet() -> void:
 
 var _moc_chet := 0.0
 var _moc_xong := 0.0
+
+
+var _qb := 0
+var _qt := 0.0
+
+
+func _quay_chai() -> void:
+	# quay video gioi thieu chai thuy tinh (chay voi --write-movie)
+	_qt += get_process_delta_time()
+	var e := func(a: float, b: float, k: float) -> float:
+		k = clampf(k, 0.0, 1.0)
+		return a + (b - a) * (k * k * (3.0 - 2.0 * k))
+	match _qb:
+		0:
+			load_house()
+			phase = "HOUSE"
+			t = 2.0
+			locked = false
+			fade = 0.0
+			cong_i = 99
+			inv["torch"] = true
+			torch_batt = 150.0
+			torch_on = true
+			equip("den")
+			da_nhac["den"] = true
+			da_nhac["pin"] = true
+			var c0: Array = ChaiNem.CHO[0]
+			for k in 24:
+				var a := TAU * k / 24.0
+				var q := Vector3(c0[0] + cos(a) * 1.1, 0, c0[2] + sin(a) * 1.1)
+				if not blocked(q.x, q.z, 0.0):
+					pos = q
+					break
+			yaw = atan2(-(c0[0] - pos.x), -(c0[2] - pos.z)) + .5
+			pitch = -.1
+			mon_wake = 999.0
+			_qb = 1
+			_qt = 0.0
+		1:   # nhin quanh roi thay chai, nhat
+			var c0: Array = ChaiNem.CHO[0]
+			var y_c := atan2(-(c0[0] - pos.x), -(c0[2] - pos.z))
+			var p_c := atan2(c0[1] + .1 - (pos.y + 1.6), 1.1)
+			yaw = e.call(y_c + .5, y_c, (_qt - .4) / 1.4)
+			pitch = e.call(-.1, p_c, (_qt - .4) / 1.4)
+			if _qt > 2.6:
+				bam_phim("interact")
+				_qb = 2
+				_qt = 0.0
+		2:
+			pitch = e.call(pitch, -.05, _qt / 1.2)
+			if _qt > 3.2:
+				fade = 0.0
+				# canh 2: dung o hanh lang, quai dang mo toi
+				pos = Vector3(-4.0, 0, 0.0)
+				yaw = PI / 2 + .15
+				pitch = -.02
+				mon.state = "hunt"
+				mon_wake = 0.0
+				mon.pos = Vector3(-12.3, 0, 0.6)
+				mon.target = Vector2(-7.6, 0.0)
+				mon.target_tang = 0
+				mon.path = null
+				mon.alert = 9.0
+				_qb = 3
+				_qt = 0.0
+		3:
+			yaw = e.call(PI / 2 + .15, PI / 2, _qt / 1.0)
+			pitch = e.call(-.02, .3, (_qt - .9) / .4)
+			if _qt > 1.4:
+				bam_phim("shoot")
+				_qb = 4
+				_qt = 0.0
+		4:
+			pitch = e.call(.3, .02, (_qt - .4) / 1.0)
+			if _qt > 7.5:
+				get_tree().quit()
+	if _qt > 30:
+		get_tree().quit()
+
+
+func _do_nem() -> void:
+	# do thu chai roi o dau voi nhieu huong nem (chi de chon canh quay)
+	load_house()
+	var goc := OS.get_environment("SN18_DO_NEM").split(",")
+	pos = Vector3(float(goc[0]), 0, float(goc[1]))
+	inv["chai"] = 99
+	for yi in range(-6, 7):
+		for pi_ in [-.1, .1, .3]:
+			yaw = PI / 2 + yi * .2
+			pitch = pi_
+			equip("chai")
+			chai_cd = 0
+			nem_chai()
+			var b: Dictionary = chai_bay[0]
+			var n := 0
+			while not chai_bay.is_empty() and n < 400:
+				chai_tick(1.0 / 60)
+				n += 1
+			var m: NutP = chai_manh[chai_manh.size() - 1]
+			print("[do] yaw %+.1f pitch %+.1f -> (%.1f, %.2f, %.1f) xa %.1f" % [yi * .2, pi_, m.pos.x, m.pos.y, m.pos.z,
+					Vector2(m.pos.x - pos.x, m.pos.z - pos.z).length()])
+	get_tree().quit()
 
 
 var _cb := 0
