@@ -617,3 +617,14 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
 - Cửa 1 tỉnh dậy ở đường đỏ: tay phải giơ lên gần giữa màn hình, đứng thẳng (bỏ nghiêng), lật nửa vòng quanh trục cổ tay rồi lật lại.
 - Chai thủy tinh cầm trên tay hạ thấp và đẩy xa hơn chút cho đỡ che màn hình.
 - Quay video kiểm tra: `SN18_QUAY_CHAI=1` + `--write-movie x.avi --fixed-fps 30` (cảnh nhặt chai, ném lừa quái). `SN18_DO_NEM=x,z` in chỗ chai rơi theo nhiều hướng ném.
+
+## §61. Bản 1.99: sửa nghĩa trang, đền, kí ức (chỉ bản Godot)
+- Nghĩa trang mở đầu: bộ đếm bước bị trừ 2 lần mỗi khung (cảnh diễn + vòng đi chung) → tiếng bước dồn dập. Giờ cảnh INTRO/LUI tự đếm; đi 2 m kêu đúng 3 bước.
+- Xếp xương đặt nhầm "chân giữa": chỉ còn nửa khúc, sát xương chậu (`xep_bat_dau` thêm `dai0/dai1` co theo trục z). Đặt lại đúng thì dài lại.
+- Đền: bị ném vào cột, đứng dậy là tự điều khiển (bỏ đoạn tự chạy tới DN_CHAY_TOI), con mụ đứng thêm 1,2 s.
+- Đền: cái xác nói thì tự quay mặt vào xác (`nhin_xac`).
+- Đền: ghế con mụ thêm khối chặn (bệ + hai cột hai bên) – trước đi xuyên được, quái cũng vậy. Dò bằng cách so tam giác tường với `W.boxes`.
+- Đền: cổng không nhận chìa chỉ hiện chữ LỖI (bỏ rung, đèn đỏ nháy, tiếng cồng).
+- Kí ức "đường": nhạc `kiuc` → `cang` to dần; bọn cướp vây rồi siết vòng, 4 đứa tóm vai hai người; bỏ rung màn hình ở các cảnh đứng xem.
+- Kí ức "giam": lao tới đập hai tay vào song sắt 2 lần rồi mới nói; đầu cai ngục bị giữ ngoài song (z ≥ -0,78); bỏ đoạn giơ chìa lên xem (leng keng lần 2), cảnh mở khoá dời sớm 1 s.
+- Thử: `SN18_C3_QUAY=1` (quay lưng với xác trước khi nói), `SN18_KU_TU=<số cảnh>` vào thẳng một cảnh kí ức.
