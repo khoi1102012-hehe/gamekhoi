@@ -2214,6 +2214,10 @@ func _thu_chet() -> void:
 	var S := OS.get_environment("SN18_CHET")
 	var lan := _ct
 	_ct += get_process_delta_time()
+	if lan == 0.0 and Engine.has_meta("da_bam_lai"):
+		print("[chet] DA CHOI LAI sau khi bam")
+		get_tree().quit()
+		return
 	if lan == 0.0:
 		load_house()
 		phase = "HOUSE"
@@ -2241,9 +2245,28 @@ func _thu_chet() -> void:
 	if xong != "" and not fired.has("chet_xong"):
 		fired["chet_xong"] = true
 		_moc_xong = _ct
-	if fired.has("chet_xong") and _ct > _moc_xong + 0.3:
+	if fired.has("chet_xong") and _ct > _moc_xong + 0.3 and not fired.has("chup_chet"):
+		fired["chup_chet"] = true
 		get_viewport().get_texture().get_image().save_png(S + "_man_chet.png")
 		print("[chet] xong=", xong)
+		if OS.get_environment("SN18_CHET_BAM") == "":
+			get_tree().quit()
+	if fired.has("chet_xong") and _ct > _moc_xong + 1.5 and not fired.has("bam_lai"):
+		# bam nhu nguoi choi: cham man hinh (dien thoai) / bam phim (PC)
+		fired["bam_lai"] = true
+		Engine.set_meta("da_bam_lai", true)
+		var ev
+		if dien_thoai:
+			ev = InputEventScreenTouch.new()
+			ev.position = Vector2(500, 300)
+		else:
+			ev = InputEventKey.new()
+			ev.keycode = KEY_E
+		ev.pressed = true
+		Input.parse_input_event(ev)
+		print("[chet] da bam choi lai")
+	if fired.has("bam_lai") and _ct > _moc_xong + 4.0:
+		print("[chet] LOI: bam roi ma khong choi lai")
 		get_tree().quit()
 	if _ct > 30:
 		print("[chet] LOI: khong bi tom, quai ", mon.state, " ", mon.pos)

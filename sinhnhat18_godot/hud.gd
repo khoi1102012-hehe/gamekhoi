@@ -124,7 +124,7 @@ func _vi_tri_nut(n) -> Array:
 func _input(ev: InputEvent) -> void:
 	if game.xong != "":
 		if (ev is InputEventScreenTouch or ev is InputEventMouseButton or ev is InputEventKey) \
-				and ev.pressed and game.total > _xong_t + 0.8:
+				and ev.pressed and Time.get_ticks_msec() / 1000.0 > _xong_t + 0.8:
 			if game.xong == "chet":
 				game.lam_lai()
 			else:
@@ -275,7 +275,7 @@ func _draw() -> void:
 	if g.xong != "":
 		_ve_xong(W, Hh)
 		return
-	_xong_t = g.total
+	_xong_t = Time.get_ticks_msec() / 1000.0   # (game.total dung lai khi da chet / het cua)
 	if g.has_method("hud_items"):          # canh moi (mo dau, cua 2..5): ve theo danh sach nhu ban Python
 		_ve_theo_muc(W, Hh, g.hud_items())
 		if g.has_method("ve_hud"):
