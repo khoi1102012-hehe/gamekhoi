@@ -101,7 +101,18 @@ jobs:
               if e.id == 3:   # RT_ICON
                   for d in e.directory.entries:
                       for l in d.directory.entries:
-                          print("[exe] icon", d.id, "kich thuoc du lieu", l.data.struct.Size)
+                          b = pe.get_data(l.data.struct.OffsetToData, l.data.struct.Size)
+                          if b[:4] == b"\x89PNG":
+                              im = Image.open(io.BytesIO(b)).convert("RGB")
+                              tb = im.resize((1, 1), Image.BOX).getpixel((0, 0))
+                              print("[exe] icon", d.id, "png", im.size, "mau trung binh", tb)
+                          else:
+                              import struct
+                              w = struct.unpack("<i", b[4:8])[0]
+                              px = b[40:40 + w * w * 4]
+                              n = len(px) // 4
+                              tb = tuple(sum(px[i::4]) // n for i in (2, 1, 0))
+                              print("[exe] icon", d.id, "bmp", w, "mau trung binh RGB", tb)
           PY
 
       - uses: actions/upload-artifact@v4
