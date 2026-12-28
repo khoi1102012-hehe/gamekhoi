@@ -65,6 +65,10 @@ func bat_dau() -> void:
 		L[k] = den_tu(c3.D["lights"][k])
 	W = giai(c3.D["W"])
 	phong = W["phong"]
+	# (Khoi) ghe cua con mu: khoi chan cu chi phu phan giua -> mep be va hai cot hai ben di xuyen duoc
+	solid(-2.7, 2.7, -39.4, -33.6, 3.0)
+	solid(3.45, 4.55, -38.35, -34.65, 9.0)
+	solid(-4.55, -3.45, -38.35, -34.65, 9.0)
 	nav = Quai.Luoi.new([K["DN_X0"], K["DN_X1"], K["DN_Z0"], K["DN_Z1"]], W["blockers"], 0.40, 0.46)
 	lord = DnMu.new(N, nav, k2("DN_MU_HOME"), K)
 	lord.state = "dung"

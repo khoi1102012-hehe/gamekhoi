@@ -10,6 +10,7 @@ var hp_lac := 0.0
 var p_xac = null
 var xac_o := Vector2.ZERO
 var xac_noi := false
+var nhin_xac := false      # dang noi chuyen voi cai xac: tu quay mat vao xac
 var xac_lat_t := -1.0
 var sg_san := false
 var sg_nap_t := 0.0
@@ -448,27 +449,7 @@ func keo_tick(dt: float) -> void:
 		choang = .60 * (1.0 - k) + .15
 		ngoanh(Hd, dt, 3.0)
 		pos.y = 0.0
-	elif tt < 20.4:
-		var u := tt - 18.9
-		var ct := k2("DN_CHAY_TOI")
-		var want := atan2(-(ct.x - pos.x), -(ct.y - pos.z))
-		yaw += quay(want - yaw) * minf(1.0, dt * 7.0)
-		pitch += (-.05 - pitch) * minf(1.0, dt * 5)
-		if u > .3:
-			var v := 5.2 * minf(1.0, (u - .3) / .3)
-			var dx := ct.x - pos.x
-			var dz := ct.y - pos.z
-			var l_ := Vector2(dx, dz).length()
-			if l_ > .05:
-				var st := minf(l_, v * dt)
-				pos.x += dx / l_ * st
-				pos.z += dz / l_ * st
-			var b0 := bob
-			bob += dt * 12.0
-			eye_h = es + .05 * sin(bob)
-			if int(bob / PI) != int(b0 / PI):
-				play("step", .8)
-		choang = maxf(0.0, .15 - u * .12)
+	# (Khoi) bo doan tu chay mot mach sau khi choang: dung day xong la nguoi choi tu xoay so
 	else:
 		eye_h = es
 		choang = 0.0
@@ -478,7 +459,7 @@ func keo_tick(dt: float) -> void:
 		vel_y = 0.0
 		hp_hien = true
 		Lr.state = "dung"
-		mu_cho = .6
+		mu_cho = 1.2                           # cho nguoi choi mot nhip de chay
 		luu_moc("A")
 		objective = obj_text()
 	Lr.sync()
@@ -618,6 +599,7 @@ func phong_tick(dt: float, px: float, pz: float) -> void:
 		if ph["dong"] and ph["cua_y"] > -.3 and phong_cua(px, pz) == p_xac \
 				and Vector2(px - xac_o.x, pz - xac_o.y).length() < 2.6:
 			xac_noi = true
+			nhin_xac = true
 			start_dialog([["Cái xác", "Cậu trai trẻ. May ta đã đặt niềm tin vào người đến sau."]], xac_lat)
 	if xac_lat_t >= 0:
 		xac_lat_t += dt
@@ -644,6 +626,7 @@ func xac_lat() -> void:
 
 
 func xac_xong() -> void:
+	nhin_xac = false
 	sg_san = true
 	objective = obj_text()
 
@@ -1237,10 +1220,9 @@ func nhat_chia() -> void:
 
 func cong_loi() -> void:
 	loi_cong = true
-	loi_t = 1.2
+	loi_t = 0.0
 	play("gat", 1.0)
-	play("cong", .6)
-	shake = maxf(shake, .02)
+	# (Khoi) chi bao loi, khong rung man hinh / khong nhay den do
 	toast("LỖI. Cánh cổng không nhận chìa.", 3.2)
 	objective = obj_text()
 
@@ -1913,6 +1895,8 @@ func update(dt: float) -> void:
 		door_y = maxf(-8.6, door_y - dt * 1.8)
 		N["cua_ra"].pos.y = door_y
 		L["exit_light"]["it"] = minf(2.6, L["exit_light"]["it"] + dt * .9)
+	if nhin_xac and p_xac != null:
+		ngoanh(W["xac"].pos + Vector3(0, .25, 0), dt, 3.0)
 	locked = dlg != null or phase in ["INTRO", "END"] or (phase == "CAU" and t < 1.0)
 	if not locked:
 		look(inp["look"])
@@ -2402,7 +2386,7 @@ func thu_tu_dong() -> void:
 			return
 		_chup[ten] = true
 		get_viewport().get_texture().get_image().save_png(S + "_" + ten + ".png")
-		print("[c3] chup ", ten, " phase=", phase, " fps=", Engine.get_frames_per_second(), " obj=", objective)
+		print("[c3] chup ", ten, " phase=", phase, " fps=", Engine.get_frames_per_second(), " obj=", objective, " khung=", Engine.get_process_frames())
 	var den := func(x: float, z: float, nx: float, ny: float, nz: float) -> void:
 		pos = Vector3(x, 0, z)
 		vel_y = 0.0
@@ -2472,8 +2456,17 @@ func thu_tu_dong() -> void:
 			if _tt > 1.0 and p_xac != null:
 				var ph: Dictionary = phong[p_xac]
 				den.call(xac_o.x - ph["sx"] * 1.6, xac_o.y, xac_o.x, .2, xac_o.y)
+				if OS.get_environment("SN18_C3_QUAY") != "":
+					yaw += PI * .8                 # thu: dang quay mat di cho khac luc cai xac noi
+					pitch = .3
 				_tb = 6
 		6:
+			if dlg != null and not fired.has("xac_noi_chup") and _tt > 1.2:
+				fired["xac_noi_chup"] = true
+				chup.call("10a_xac_noi")
+				var xp: Vector3 = W["xac"].pos
+				var want := atan2(-(xp.x - pos.x), -(xp.z - pos.z))
+				print("[c3] lech goc nhin voi cai xac (do): ", rad_to_deg(absf(quay(want - yaw))))
 			if xac_lat_t > 1.0:
 				chup.call("10_xac_lat")
 			if sg_san:
