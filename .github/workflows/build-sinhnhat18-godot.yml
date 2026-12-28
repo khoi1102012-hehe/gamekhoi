@@ -92,7 +92,7 @@ jobs:
           from PIL import Image
           z = zipfile.ZipFile("build/SinhNhat18-Godot.apk")
           for n in z.namelist():
-              if "mipmap" in n or n.endswith("icon.png"):
+              if n.endswith(".png") and ("mipmap" in n or n.endswith("icon.png")):
                   im = Image.open(io.BytesIO(z.read(n))).convert("RGB")
                   print("[apk]", n, im.size, "mau giua", im.getpixel((im.width // 2, int(im.height * .45))))
           pe = pefile.PE("build/SinhNhat18-Godot.exe", fast_load=True)
