@@ -612,3 +612,8 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
 - Cầm chai: PC bấm chuột trái, điện thoại nút "Bắn" đổi thành "Ném". Chai bay vòng cung, đập tường/sàn/mặt bàn thì vỡ: tiếng kính vỡ + quái nghe trong bán kính 24 (súng 30), chạy tới chỗ vỡ. Mảnh vỡ nằm lại trên sàn (giữ tối đa 6 đống).
 - Mỗi chai dùng 1 lần. Ném gần mình thì quái vẫn tới chỗ mình. Quái đã lao vào hù giết thì chai vô dụng.
 - Thử tự động: `SN18_CHAI=/duong/dan` (nhặt chai, ném, xem quái đổi hướng).
+
+## §60. Bản 1.98 (chỉ bản Godot)
+- Cửa 1 tỉnh dậy ở đường đỏ: tay phải giơ lên gần giữa màn hình, đứng thẳng (bỏ nghiêng), lật nửa vòng quanh trục cổ tay rồi lật lại.
+- Chai thủy tinh cầm trên tay hạ thấp và đẩy xa hơn chút cho đỡ che màn hình.
+- Quay video kiểm tra: `SN18_QUAY_CHAI=1` + `--write-movie x.avi --fixed-fps 30` (cảnh nhặt chai, ném lừa quái). `SN18_DO_NEM=x,z` in chỗ chai rơi theo nhiều hướng ném.
