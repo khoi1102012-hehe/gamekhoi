@@ -430,7 +430,7 @@ func ph_message(dt: float) -> void:
 				ev("heart")
 				shake = 0.55
 	shake = maxf(0.0, shake - dt * 1.4)
-	if t > L[L.size() - 1][2] + 1.2 and not _xong_md:
+	if t > L[L.size() - 1][2] and not _xong_md:          # chu vua tat la sang cua 1 luon
 		_xong_md = true
 		Luu.vao("chasm")
 
