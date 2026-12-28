@@ -83,6 +83,27 @@ jobs:
           ls -la build
           test -s build/SinhNhat18-Godot.apk && test -s build/SinhNhat18-Godot.exe
 
+      - name: Kiem tra logo trong .apk va .exe
+        working-directory: sinhnhat18_godot
+        run: |
+          pip install -q pefile pillow
+          python3 - <<'PY'
+          import zipfile, io, pefile
+          from PIL import Image
+          z = zipfile.ZipFile("build/SinhNhat18-Godot.apk")
+          for n in z.namelist():
+              if "mipmap" in n or n.endswith("icon.png"):
+                  im = Image.open(io.BytesIO(z.read(n))).convert("RGB")
+                  print("[apk]", n, im.size, "mau giua", im.getpixel((im.width // 2, int(im.height * .45))))
+          pe = pefile.PE("build/SinhNhat18-Godot.exe", fast_load=True)
+          pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_RESOURCE"]])
+          for e in pe.DIRECTORY_ENTRY_RESOURCE.entries:
+              if e.id == 3:   # RT_ICON
+                  for d in e.directory.entries:
+                      for l in d.directory.entries:
+                          print("[exe] icon", d.id, "kich thuoc du lieu", l.data.struct.Size)
+          PY
+
       - uses: actions/upload-artifact@v4
         with:
           name: SinhNhat18-Godot-android
