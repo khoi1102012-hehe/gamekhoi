@@ -54,6 +54,8 @@ var sv := {}                    # 'luc'/'sg' -> NutP khau sung dang dung (nguyen
 var sk_khoanh: NutP
 var manh_xuong: Array = []
 var khoi4: Array = []
+var _khoi_to := 1.0
+var choang4 := 0.0
 var vach: Array = []
 var _am_c := -1.0
 
@@ -584,7 +586,7 @@ func phep_tick(dt: float, bam: bool) -> void:
 		ngoanh(Vector3(cx, .6, cz), dt, 1.5)
 		if tt > 4.6:
 			sang_buoc("doc")
-			noi("Bộ Xương", "{CHU}", 4.6)
+			noi("Bộ Xương", "{CHU}", 4.0)
 			play("rumble", .6)
 	elif pb == "doc":
 		tu = quy(1.0)
@@ -594,19 +596,30 @@ func phep_tick(dt: float, bam: bool) -> void:
 		phep_e = 1.0 + 4.0 * k
 		L["phep_light"]["pos"] = Vector3(cx, .6, cz)
 		L["phep_light"]["it"] = 3.2 * k * (1 + .25 * sin(total * 23))
-		shake = maxf(shake, .012 * k)
+		# (Khoi) doc phep thi man hinh khong rung
 		ngoanh(Vector3(cx, .5, cz), dt, 1.5)
 		if t_qua(2.4):
 			play("rumble", .9)
-		if tt > 4.7:
+		if tt > 3.9:                              # gan doc xong thi no tung nhu bom
 			sang_buoc("no")
 			no_tu = [pos, skel_root]
 			play("no", 1.0)
 			play("rumble", 1.0)
+			play("crack", 1.0)
+			play("dam", 1.0)
+			play("u_tai", .8)
 			flash = 1.0
-			white = .85
-			shake = .06
+			white = .45
+			red = maxf(red, .25)
+			shake = .10
+			choang4 = 1.0
 			phep_e = 0.0
+			L["phep_light"]["col"] = Vector3(1.0, .62, .25)
+			for nd in khoi4:
+				nd.zone = ""
+			khoi_t = 0.0
+			_khoi_o = Vector3(cx, 0, cz)
+			_khoi_to = 1.45
 			for ten in ["luc", "sg"]:
 				var cu: NutP = sv[ten]
 				var moi: NutP = N["sung_vo." + ten]
@@ -626,24 +639,40 @@ func phep_tick(dt: float, bam: bool) -> void:
 			var q := p0 + (dich - p0) * k
 			pos.x = q.x
 			pos.z = q.z
-		var dung := sm((tt - 3.0) / 1.2)
+		var dung := sm((tt - 4.2) / 1.4)
 		var ES: float = K["C4_EYE_STAND"]
 		eye_ep = ES + (.32 - ES) * sm(tt / .5) * (1 - dung)
-		if tt < 3.0:
-			pitch += (.85 - pitch) * minf(1.0, dt * 4)
-			fade = .45 + .25 * sin(tt * 2.4)
+		# lua bung roi tat dan
+		L["phep_light"]["pos"] = Vector3(cx, 1.0 + tt * .8, cz)
+		L["phep_light"]["it"] = 14.0 * exp(-tt * 2.2) * (1.0 + .3 * sin(total * 31))
+		# choang giong bi nem vao cot
+		if tt < 4.2:
+			choang4 = maxf(choang4 - dt * .03, .9 - .1 * tt / 4.2)
+			pitch += (.85 - .3 * sm(tt / 3.0) + .05 * sin(total * 1.1) - pitch) * minf(1.0, dt * 4)
+			yaw += dt * .10 * sin(total * .7)
+			fade = (.16 + .12 * sin(tt * 2.4)) * (1.0 - sm(tt / 4.0))
+			if t_qua(1.0):
+				play("heart", .7)
+			if t_qua(2.6):
+				play("heart", .5)
 		else:
+			choang4 = .75 * (1.0 - sm((tt - 4.2) / 2.0)) + .0
 			ngoanh(Vector3(cx, .4, cz), dt, 1.6)
+			if t_qua(4.4):
+				play("breath", .7)
 		var sdv := Vector3(s0.x - cx, 0, s0.z - cz)
 		sdv = sdv / maxf(1e-3, sdv.length())
 		var ks := sm(tt / .5)
-		var day := sm((tt - 3.5) / 1.0)
+		var day := sm((tt - 4.6) / 1.0)
 		skel_root.x = s0.x + sdv.x * .75 * ks
 		skel_root.z = s0.z + sdv.z * .75 * ks
 		skel_root.y = .02 * (1 - day)
 		tu = {"nghieng": -1.45 * ks * (1 - day), "chan": 0.0, "khoanh": false}
-		if tt > 4.8:
+		if tt > 6.2:
 			eye_ep = null
+			choang4 = 0.0
+			fade = 0.0
+			L["phep_light"]["it"] = 0.0
 			sang_buoc("nhat")
 	elif pb == "nhat":
 		var g_l: Vector3 = sv["luc"].pos
@@ -717,6 +746,11 @@ func nhan_sung() -> void:
 	play("chime", .9)
 	toast("Súng lục bạc + shotgun đã phù phép. Không bao giờ hết đạn.", 4.5)
 	L["phep_light"]["it"] = 0.0
+	L["phep_light"]["col"] = Vector3(1.0, .19608, .14118)
+	_khoi_to = 1.0
+	for nd in khoi4:
+		nd.bo_em()
+		nd._vat_rieng().set_shader_parameter("nhan_mau", Vector3.ONE)
 	eye_ep = null
 	vao_duong(false)
 
@@ -906,14 +940,20 @@ func khoi4_tick(dt: float) -> void:
 	var tan := maxf(0.0, (tt - 1.6) / 2.6)
 	for i in khoi4.size():
 		var nd: NutP = khoi4[i]
-		var sc := lon * (1.0 - minf(1.0, tan)) * (1.1 + .45 * (i % 3))
+		var sc := lon * (1.0 - minf(1.0, tan)) * (1.1 + .45 * (i % 3)) * _khoi_to
 		nd.visible = sc > .02
 		if not nd.visible:
 			continue
 		var a := i * 2.39996 + tt * .5
-		var r := .55 + .35 * (i % 4) / 3.0 + tan * .8
-		nd.pos = Vector3(o.x + cos(a) * r, .35 + (i % 6) * .38 + tan * 1.4, o.z + sin(a) * r * .6)
+		var r := (.55 + .35 * (i % 4) / 3.0 + tan * .8) * _khoi_to
+		nd.pos = Vector3(o.x + cos(a) * r, .35 + (i % 6) * .38 * _khoi_to + tan * 1.4 * _khoi_to, o.z + sin(a) * r * .6)
 		nd.Rm = rot_y(yaw) * sc
+		if _khoi_to > 1.0:                        # khoi vu no: luc dau ruc lua cam roi nguoi thanh khoi
+			var lua := exp(-tt * 1.6)
+			nd.dat_em(.35 + 2.6 * lua)
+			var xam := Vector3(.42, .40, .40)
+			var cam_ := Vector3(2.4, 1.35, .45) if i % 3 else Vector3(2.6, 2.1, 1.0)
+			nd._vat_rieng().set_shader_parameter("nhan_mau", xam + (cam_ - xam) * lua)
 	if tan >= 1.0:
 		khoi_t = null
 
@@ -1124,6 +1164,7 @@ func update(dt: float) -> void:
 	if phase == "PHEP":
 		var bam := (co_phim("interact") or co_phim("shoot")) and not vua_bam
 		phep_tick(dt, bam)
+		khoi4_tick(dt)
 	elif phase == "DUONG":
 		var di = null
 		if pz > skel_root.z - 6:
@@ -1430,6 +1471,8 @@ func lights_ds(e: Vector3) -> Array:
 
 func frame() -> void:
 	c4.zone_hien = zone
+	mo_v = choang4 if choang4 > .01 else 0.0
+	mo_kieu = "choang"
 	var e := eye_pos()
 	sync_hands(e)
 	var y := yaw

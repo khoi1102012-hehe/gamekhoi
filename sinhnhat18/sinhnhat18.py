@@ -16742,7 +16742,7 @@ C4_NAP_LAU = 1.15               # nap xong het bao nhieu giay (phep nen nhanh ho
 C4_MAU = 3                      # chiu duoc ba don
 C4_BAT_TU = 1.35                # sau khi dinh don thi mien thuong bao lau
 C4_BAN_CD = 0.20                # ban nhanh nhat bao nhieu giay mot phat
-C4_BAN_CD_BAC = 0.06            # sung luc bac: bam nhanh bao nhieu ban nhanh bay nhieu
+C4_BAN_CD_BAC = 0.12            # sung luc bac: bam nhanh bao nhieu ban nhanh bay nhieu
 
 C4_NHAY_R = 4.6                 # ban kinh vong do mac dinh
 
