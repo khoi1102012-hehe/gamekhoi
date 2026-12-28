@@ -921,12 +921,10 @@ func dat_tay_tran(e: Vector3) -> void:
 		if not nd.visible:
 			continue
 		var R := Rcam()
-		var run := 0.0
-		var o := Vector3(sd * (.10 - .03 * k), -.52 + .38 * k + run, -.40)
-		var lat := PI * .92 * lat_tay * sd
-		var cupv := 0.0
-		var L := Basis(Vector3.RIGHT, -.55 + .25 * k + cupv * .3) \
-				* Basis(Vector3(0, 0, 1), -sd * (.30 - .10 * k)) * Basis(Vector3.UP, lat - sd * .25)
+		# giua man hinh, dung thang, lat quanh truc co tay (Khoi che lech + xau)
+		var o := Vector3(sd * .035, -.62 + .47 * k, -.42)
+		var lat := PI * lat_tay * sd
+		var L := Basis(Vector3.RIGHT, -.45 + .30 * k) * Basis(Vector3.UP, lat - sd * .22)
 		nd.Rm = (R * L) * Basis.from_scale(Vector3(.86, .86, .86))
 		nd.pos = e + R * o
 
