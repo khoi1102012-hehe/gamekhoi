@@ -30,6 +30,7 @@ var locked := true
 var dead_t := 0.0
 var scare_t := 0.0
 var xong := ""                    # "chet" / "het_cua"
+var vua_cham := false             # dien thoai: co ngon cham xuong tu khung truoc (hud dat)
 var da_nhac := {}
 var pos := Vector3.ZERO
 var yaw := 0.0
@@ -136,9 +137,22 @@ func _ready() -> void:
 	mo_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	lop.add_child(hud)
 	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
+	get_tree().set_quit_on_go_back(false)    # nut Quay lai tren dien thoai: tam dung, khong thoat
 	bat_dau()
 	if not dien_thoai and not an_hud:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if an_hud:                         # dang o menu chinh: thoat game nhu binh thuong
+			Luu.thoat()
+		elif Luu._menu == null and xong == "":
+			tam_dung()
+	elif what == NOTIFICATION_APPLICATION_PAUSED:
+		# bi chuyen sang app khac / tat man hinh: tam dung + luu, quay lai khong bi quai giet
+		if not an_hud and Luu._menu == null and xong == "":
+			tam_dung()
 
 
 # ------------------------------------------------------------------ canh con viet lai
@@ -337,6 +351,7 @@ func _process(dt: float) -> void:
 	for k in ["interact", "jump", "shoot", "torch", "battery", "reload", "swap", "hand_l", "slot", "scroll"]:
 		_phim.erase(k)
 	update(dt)
+	vua_cham = false
 	inp = {}
 	for e in events:
 		am.play(e[0], e[1])

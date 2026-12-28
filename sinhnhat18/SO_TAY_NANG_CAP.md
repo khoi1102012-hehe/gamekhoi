@@ -584,3 +584,10 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
 - Sửa chung: lớp làm mờ màn hình (choáng, kí ức, bóp cổ) trước đây kích thước 0 nên không hiện; điện thoại ở cửa 3, 4 hiện lại nút cảm ứng.
 - Thử tự động: `SN18_C5=/duong/dan` (thêm `SN18_C5_NGUC=1` để thử nhánh ngục, `SN18_C5_VAO=noi|chon|duoc|nguc|cui|bay|hoi` để nhảy vào giữa). Cửa 1: `SN18_LUU_O=buoc:file.json` lưu ở một bước, `SN18_NAP=file.json` nạp lại.
 - Giữ nguyên như Python (chưa sửa): đoạn cúi đầu xin lỗi và đoạn cổng mở chạy nhanh gấp đôi vì đồng hồ cộng hai lần; sau khi bị bóp cổ mắt vẫn hơi mờ tới cuối.
+
+## §56. Godot: rà lỗi trước bản 1.94
+- Màn BẠN ĐÃ CHẾT / HẾT CỬA bấm không ăn: hud dùng `game.total` (dừng khi đã chết) để chờ 0,8 s → đổi sang đồng hồ thật `Time.get_ticks_msec()`.
+- Điện thoại: lúc bị khoá (thoại, cảnh diễn) vẫn hiện nút II để tạm dừng.
+- Điện thoại: nút Quay lại của máy = tạm dừng (ở menu chính thì thoát); chuyển app / tắt màn hình thì tự tạm dừng + lưu.
+- Cửa 5 màn CÒN TIẾP: chạm nhanh cũng ra menu (`vua_cham` do hud đặt, xoá sau mỗi khung).
+- Chạy thử tự động cả game ở chế độ điện thoại (mở đầu, cửa 1→5, kí ức, nhánh ngục): không lỗi script.

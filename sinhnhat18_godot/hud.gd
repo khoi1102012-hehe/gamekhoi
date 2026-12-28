@@ -158,6 +158,7 @@ func _input(ev: InputEvent) -> void:
 
 
 func _cham_xuong(i: int, p: Vector2) -> void:
+	game.vua_cham = true
 	for n in NUT:
 		if not _nut_co(n[0]):
 			continue
@@ -285,6 +286,8 @@ func _draw() -> void:
 					Color(.6, .9, .6, .6), false)
 		if g.dien_thoai and (not g.locked or g.zoom != null):
 			_ve_cam_ung(W, Hh)
+		elif g.dien_thoai:
+			_ve_cam_ung(W, Hh, false, true)
 		return
 	if g.eyelid > 0:
 		var h: float = g.eyelid * (Hh / 2 + 2)
@@ -339,6 +342,8 @@ func _draw() -> void:
 	if g.area != "house":
 		if g.dien_thoai and not g.locked:
 			_ve_cam_ung(W, Hh)
+		elif g.dien_thoai:
+			_ve_cam_ung(W, Hh, false, true)
 		return
 	if g.phase == "CONG":                   # canh cong noi: chi can nut Dung de noi tiep
 		if g.dien_thoai and g.prompt != "":
@@ -370,6 +375,8 @@ func _draw() -> void:
 		_ve_thanh_do(W, Hh)
 	if g.dien_thoai and (not g.locked or g.zoom != null):
 		_ve_cam_ung(W, Hh)
+	elif g.dien_thoai:
+		_ve_cam_ung(W, Hh, false, true)
 
 
 func _nut_co(id: String) -> bool:
@@ -754,7 +761,15 @@ func _ve_mui_xoay(c: Vector2, r: float, col: Color) -> void:
 		draw_colored_polygon([e + tg * k, e + nm * k * .6, e - nm * k * .6], col)
 
 
-func _ve_cam_ung(W: float, Hh: float, chi_dung := false) -> void:
+func _ve_cam_ung(W: float, Hh: float, chi_dung := false, chi_ii := false) -> void:
+	if chi_ii:                              # dang bi khoa (thoai, canh dien): van hien nut II de tam dung
+		for n in NUT:
+			if n[0] == "dung2" and _nut_co("dung2"):
+				var vt := _vi_tri_nut(n)
+				draw_circle(vt[0], vt[1], Color(1, 1, 1, .08))
+				draw_arc(vt[0], vt[1], 0, TAU, 40, Color(1, 1, 1, .3), 2)
+				_chu(n[4], vt[0] + Vector2(0, Hh * .01), int(Hh * .026), Color(1, 1, 1, .8), true, null, false)
+		return
 	var gc := Vector2(W * GAT[0], Hh * GAT[1])
 	var gr := Hh * GAT[2]
 	if game.zoom == null and not chi_dung:

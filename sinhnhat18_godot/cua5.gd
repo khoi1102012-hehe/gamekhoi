@@ -1103,7 +1103,8 @@ func update(dt: float) -> void:
 	locked = giu or dlg != null or not (phase in K["C5_PHASE_DI"])
 	if phase == "END":
 		toi = minf(1.0, toi + dt * .5)
-		if toi >= 1.0 and (co_phim("interact") or co_phim("shoot")) and not _het:
+		if toi >= 1.0 and (co_phim("interact") or co_phim("shoot") or (dien_thoai and vua_cham)) \
+				and not _het:
 			_het = true
 			Luu.xoa_luu()                   # het game: bo ban luu, ve menu (nhu ban Python)
 			if OS.get_environment("SN18_C5") == "":
@@ -1504,7 +1505,14 @@ func thu_tu_dong() -> void:
 		"END":
 			if toi > .9:
 				chup.call("20_het")
-				bam_phim("interact")
+				if dien_thoai:                  # cham man hinh that (nhanh: xuong + len cung khung)
+					for nhan in [true, false]:
+						var ev := InputEventScreenTouch.new()
+						ev.position = Vector2(300, 300)
+						ev.pressed = nhan
+						Input.parse_input_event(ev)
+				else:
+					bam_phim("interact")
 			if _het:
 				print("[c5] XONG het game")
 				get_tree().quit()
