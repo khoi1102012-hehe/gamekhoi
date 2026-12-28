@@ -591,3 +591,8 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
 - Điện thoại: nút Quay lại của máy = tạm dừng (ở menu chính thì thoát); chuyển app / tắt màn hình thì tự tạm dừng + lưu.
 - Cửa 5 màn CÒN TIẾP: chạm nhanh cũng ra menu (`vua_cham` do hud đặt, xoá sau mỗi khung).
 - Chạy thử tự động cả game ở chế độ điện thoại (mở đầu, cửa 1→5, kí ức, nhánh ngục): không lỗi script.
+
+## §57. Logo game (bản 1.95)
+- Logo: chữ 十 + 八 ghép làm một, lộn ngược, khắc trên ấn đỏ (mẫu 2). Nguồn vẽ: `sinhnhat18_godot/logo/nguon_logo.html` + `chu_ghep.svgpart`.
+- Android: icon thường + thích ứng (lớp trước/nền) + đơn sắc (Android 13+). Màn khởi động: `logo/khoi_dong.png`.
+- Exe Windows: Godot trên Linux cần rcedit + wine mới đổi icon → CI chạy `cong_cu/doi_icon_exe.py` ghi đè thẳng icon có sẵn trong exe (cùng cỡ, không xê dịch .pck). CI in màu icon trong apk/exe để kiểm tra.
