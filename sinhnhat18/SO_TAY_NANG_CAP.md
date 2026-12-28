@@ -604,3 +604,11 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
 - Cửa 1 tỉnh dậy: chỉ giơ tay phải, không run; giơ lên → lật → lật lại → cất xuống.
 - Cổng ở sân: chỉ còn một câu "Ta cần trái tim của hắn." (ghi đè `H["CONG_THOAI"]` trong chinh.gd bat_dau; json gốc vẫn giữ 4 câu cũ).
 - Quái mù lúc hù giết: hàm há tối đa ~0,6 rad (trước 1,1–1,18) để không cắm xuống dính vào thân.
+
+## §59. Chai thủy tinh lừa quái mù (bản 1.97, chỉ bản Godot)
+- Màn "MÀY LÀ VẬT HIẾN TẾ CỦA TA": chữ tan hết là sang cảnh luôn (bỏ 1,2 s chờ thêm).
+- Cửa 1 có 4 chai thủy tinh (`chai.gd`: hình chai, mảnh vỡ, chỗ đặt `CHO`): bàn bếp, bàn phòng ăn, bàn trà phòng khách, tầng 2.
+- Nhặt vào ô mới cuối thanh đồ (ô "chai", có đếm số chai). Đang cầm đèn thì chai lên tay phải, đèn sang tay trái.
+- Cầm chai: PC bấm chuột trái, điện thoại nút "Bắn" đổi thành "Ném". Chai bay vòng cung, đập tường/sàn/mặt bàn thì vỡ: tiếng kính vỡ + quái nghe trong bán kính 24 (súng 30), chạy tới chỗ vỡ. Mảnh vỡ nằm lại trên sàn (giữ tối đa 6 đống).
+- Mỗi chai dùng 1 lần. Ném gần mình thì quái vẫn tới chỗ mình. Quái đã lao vào hù giết thì chai vô dụng.
+- Thử tự động: `SN18_CHAI=/duong/dan` (nhặt chai, ném, xem quái đổi hướng).

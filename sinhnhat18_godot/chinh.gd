@@ -62,7 +62,16 @@ var vung: Array = []
 var mau_cd := 0.0
 
 # ------------------------------------------------------------------ bat dau
+# ---- chai thuy tinh nem (chi ban Godot)
+var chai_bay := []          # chai dang bay: {n, p, v}
+var chai_manh := []         # manh vo da nam tren san (NutP)
+var chai_tay: NutP = null   # chai cam tren tay
+var chai_cd := 0.0          # vua nem xong: tay trong mot chut
+
+
 func bat_dau() -> void:
+	inv["chai"] = 0
+	slots.append({"id": "chai", "label": "Chai thủy tinh", "have": false, "so": 0})
 	# cong o san: chi noi gon mot cau (Khoi bo doan noi dua dai)
 	H["CONG_THOAI"] = [["Cổng", "Ta cần trái tim của hắn."]]
 	vuc = Khu.new()
@@ -81,6 +90,8 @@ func thu_tu_dong() -> void:
 		_thu()
 	if OS.get_environment("SN18_CHET") != "":
 		_thu_chet()
+	if OS.get_environment("SN18_CHAI") != "":
+		_thu_chai()
 
 
 # ------------------------------------------------------------------ khu vuc
@@ -127,6 +138,7 @@ func load_house() -> void:
 	items = D["items"].duplicate(true)
 	for it in items:
 		it["pos"] = v3(it["pos"])
+	tao_chai()
 	noisy = D["noisy"].duplicate(true)
 	cont = D["containers"].duplicate(true)
 	in_safe = D["in_safe"].duplicate(true)
@@ -181,6 +193,157 @@ func load_house() -> void:
 	rung_cam = 0.0
 	var fc: Array = D["fog"][1]
 	env.background_color = Color(fc[0] / 255.0, fc[1] / 255.0, fc[2] / 255.0) * 0.55
+
+
+# ------------------------------------------------------------------ chai thuy tinh nem
+func tao_chai() -> void:
+	if not nha.N.has("it_chai0"):
+		var vat: Material = nha.vats[0]
+		var mc := ChaiNem.mesh_chai(vat)
+		var mm := ChaiNem.mesh_manh(vat)
+		for ten in ["it_chai0", "it_chai1", "it_chai2", "it_chai3", "chai_tay", "chai_manh"]:
+			var mi := MeshInstance3D.new()
+			mi.mesh = mm if ten == "chai_manh" else mc
+			mi.name = ten
+			nha.add_child(mi)
+			var p := NutP.new()
+			p.mi = mi
+			p.khu = nha
+			p.ten = ten
+			p.bc = Vector3(0, .15, 0)
+			p.br = .2
+			p.gone = ten == "chai_manh" or ten == "chai_tay"
+			nha.N[ten] = p
+			p.ap()
+	chai_tay = N["chai_tay"]
+	for i in ChaiNem.CHO.size():
+		var c: Array = ChaiNem.CHO[i]
+		var nd: NutP = N["it_chai%d" % i]
+		nd.pos = Vector3(c[0], c[1], c[2])
+		nd.yaw = c[3]
+		nd.Rm = null
+		nd.gone = false
+		items.append({"id": "chai%d" % i, "kind": "chai", "pos": nd.pos, "label": "chai thủy tinh"})
+	for m in chai_manh:
+		nha.bo_ban(m)
+	chai_manh = []
+	for b in chai_bay:
+		nha.bo_ban(b["n"])
+	chai_bay = []
+
+
+func cap_chai() -> void:
+	for st in slots:
+		if st["id"] == "chai":
+			st["so"] = int(inv.get("chai", 0))
+	co_do("chai", int(inv.get("chai", 0)) > 0)
+
+
+func chai_hand():
+	if int(inv.get("chai", 0)) <= 0:
+		return null
+	for h in ["R", "L"]:
+		if holding(h) == "chai":
+			return h
+	return null
+
+
+func nhan_nut_ban() -> String:
+	var ch = chai_hand()
+	if ch == "R" or (ch != null and gun_hand() == null):
+		return "Ném"
+	return "Bắn"
+
+
+func nem_chai() -> void:
+	if chai_cd > 0 or zoom != null:
+		return
+	var R := Rcam()
+	var e := eye_pos()
+	var n := nha.nhan_ban("it_chai0")
+	var hc = chai_hand()
+	var sc := 1.0 if hc == "R" else -1.0
+	var p0 := e + R * Vector3(sc * .18, -.12, -.35)
+	var huong := (R * Vector3(0, 0, -1)).normalized()
+	var v := huong * ChaiNem.TOC + Vector3(0, 2.4, 0)
+	chai_bay.append({"n": n, "p": p0, "v": v, "xoay": 0.0})
+	inv["chai"] -= 1
+	cap_chai()
+	chai_cd = .45
+	ev("blow", .35)
+
+
+func _chai_dam(x: float, z: float, y: float) -> Array:
+	# tra ve khoi chan ma chai dam vao (rong neu khong dam)
+	for b in blockers:
+		if x > b[0] - .04 and x < b[1] + .04 and z > b[2] - .04 and z < b[3] + .04 and y > b[4] and y < b[5]:
+			return b
+	return []
+
+
+func chai_tick(dt: float) -> void:
+	for b in chai_bay.duplicate():
+		var p: Vector3 = b["p"]
+		var v: Vector3 = b["v"]
+		var vo := false
+		var cham := p
+		var buoc := 3
+		for _k in buoc:
+			var h := dt / buoc
+			v.y -= ChaiNem.G * h
+			var q := p + v * h
+			var san = ground_at(q.x, q.z, p.y + .05, .05)
+			var tr = tran_at(q.x, q.z, p.y)
+			var kb := _chai_dam(q.x, q.z, q.y)
+			if not kb.is_empty() or (tr != null and q.y > tr - .05):
+				vo = true
+				if not kb.is_empty() and p.y >= kb[5] - .03:
+					cham = Vector3(q.x, kb[5], q.z)  # roi trung mat ban / ke: vo tren do
+					b["tren"] = kb[5]
+				else:
+					var lui := Vector3(v.x, 0, v.z).normalized() * .18
+					cham = p - lui                   # dap tuong / tran: vo tai cho, manh roi xuong san (lui ra khoi tuong)
+				break
+			if san != null and q.y <= san:
+				vo = true
+				cham = Vector3(q.x, san, q.z)
+				break
+			if q.y < -3.0:
+				vo = true
+				cham = q
+				break
+			p = q
+		b["p"] = p
+		b["v"] = v
+		b["xoay"] += dt * 11.0
+		var n: NutP = b["n"]
+		n.Rm = Basis(Vector3.UP, b["xoay"] * .3) * Basis(Vector3.RIGHT, b["xoay"])
+		n.pos = p
+		n.ap()
+		if vo:
+			chai_bay.erase(b)
+			nha.bo_ban(n)
+			vo_chai(cham, b.get("tren"))
+
+
+func vo_chai(at: Vector3, tren = null) -> void:
+	var san = ground_at(at.x, at.z, at.y + .05, .05)
+	var y: float = san if san != null else at.y
+	if tren != null:
+		y = tren
+	var d := Vector2(at.x - pos.x, at.z - pos.z).length()
+	ev("glass", clampf(1.15 - d / 22.0, .25, 1.0))
+	if mon != null and dead_t <= 0:            # quai da lao vao nguoi thi chai vo cung vo ich
+		var tang := 1 if y > H["FLOOR2_Y"] - .5 else 0
+		mon.hear(Vector2(at.x, at.z), ChaiNem.TIENG, tang)
+	if y > -2.0:
+		var m := nha.nhan_ban("chai_manh")
+		m.pos = Vector3(at.x, y, at.z)
+		m.yaw = randf() * TAU
+		m.ap()
+		chai_manh.append(m)
+		if chai_manh.size() > 6:
+			nha.bo_ban(chai_manh.pop_front())
 
 
 # ------------------------------------------------------------------ luu / nap giua cua (giong ban Python)
@@ -319,6 +482,7 @@ func restore(sn: Dictionary) -> void:
 			else:
 				mon.hide()
 	mon_wake = 6.0
+	cap_chai()
 
 
 func lam_nav() -> void:
@@ -973,6 +1137,7 @@ func ph_sang2(_dt: float) -> void:
 # ------------------------------------------------------------------ can nha
 func house_tick(dt: float) -> void:
 	nem_tick(dt)
+	chai_tick(dt)
 	bao_dong_tick(dt)
 	if not khoa_xac:
 		var muc := .40 if (zoom != null and zoom["kind"] == "ket") else 0.0
@@ -1047,7 +1212,11 @@ func house_tick(dt: float) -> void:
 	elif inp.get("reload", false) and gh != null and dead_t <= 0:
 		nap_dan()
 	gi = giay_hand()
-	if inp.get("shoot", false) and gi != null and (gi == "R" or gh == null):
+	var ch = chai_hand()
+	chai_cd = maxf(0.0, chai_cd - dt)
+	if inp.get("shoot", false) and ch != null and (ch == "R" or (gh == null and gi == null)) and dead_t <= 0:
+		nem_chai()
+	elif inp.get("shoot", false) and gi != null and (gi == "R" or gh == null):
 		doc_mo = not doc_mo
 	elif inp.get("shoot", false) and gh != null and dead_t <= 0:
 		shoot()
@@ -1448,6 +1617,12 @@ func pickup(it: Dictionary) -> void:
 	elif k == "ammo":
 		inv["box"] += 1
 		toast("Hộp đạn dự phòng  (%d)" % inv["box"])
+	elif k == "chai":
+		inv["chai"] += 1
+		cap_chai()
+		if holding("R") in ["tay", "den"] and holding("L") in ["tay", "den"]:
+			equip("chai")                        # chai len tay phai, den don sang tay trai
+		nhac_phim("chai", "Chai thủy tinh  (%d).  Cầm trên tay, bấm chuột để ném — vỡ ở đâu, nó mò tới đó." % inv["chai"])
 	elif k == "battery":
 		inv["batt"] += 1
 		toast("Viên pin  (đang có %d)" % inv["batt"])
@@ -2094,8 +2269,18 @@ func sync_viewmodel(e: Vector3) -> void:
 		for k in vms:
 			N[k].visible = false
 		vt.gone = true
+		if chai_tay != null:
+			chai_tay.gone = true
 		return
 	var R := Rcam()
+	if chai_tay != null:
+		var hc = chai_hand()
+		chai_tay.gone = hc == null or chai_cd > 0
+		if not chai_tay.gone:
+			var sc := 1.0 if hc == "R" else -1.0
+			var lac := sin(step_t * 9.0) * .012 * bob
+			chai_tay.Rm = R * Basis(Vector3.RIGHT, -.25) * Basis(Vector3(0, 0, 1), -.18 * sc)
+			chai_tay.pos = e + R * Vector3(sc * .15 + lac, -.27 + absf(lac), -.46)
 	var h = "R" if holding("R") == "tim" else ("L" if holding("L") == "tim" else null)
 	vt.gone = h == null
 	if h != null:
@@ -2278,6 +2463,114 @@ func _thu_chet() -> void:
 
 var _moc_chet := 0.0
 var _moc_xong := 0.0
+
+
+var _cb := 0
+var _ct2 := 0.0
+
+
+func _thu_chai() -> void:
+	# SN18_CHAI=tien_to : vao thang nha, nhat chai, nem ra xa, xem quai co di toi cho vo khong
+	var S := OS.get_environment("SN18_CHAI")
+	_ct2 += get_process_delta_time()
+	var chup := func(ten: String):
+		get_viewport().get_texture().get_image().save_png(S + "_" + ten + ".png")
+		print("[chai] chup ", ten)
+	match _cb:
+		0:
+			load_house()
+			phase = "HOUSE"
+			t = 2.0
+			locked = false
+			fade = 0.0
+			cong_i = 99
+			inv["torch"] = true
+			torch_batt = 150.0
+			torch_on = true
+			equip("den")
+			for i in ChaiNem.CHO.size():
+				var c: Array = ChaiNem.CHO[i]
+				var g = ground_at(c[0], c[2], c[1] + .3, .05)
+				print("[chai] cho %d san=%s dam=%s nguoi_ket=%s" % [i, g, not _chai_dam(c[0], c[2], c[1] + .1).is_empty(),
+						blocked(c[0], c[2], c[1])])
+			var c0: Array = ChaiNem.CHO[0]
+			var tot := Vector3.ZERO
+			for k in 24:                         # tim cho dung trong canh chai
+				var a := TAU * k / 24.0
+				var q := Vector3(c0[0] + cos(a) * 1.1, 0, c0[2] + sin(a) * 1.1)
+				if not blocked(q.x, q.z, 0.0):
+					tot = q
+					break
+			pos = tot
+			yaw = atan2(-(c0[0] - pos.x), -(c0[2] - pos.z))
+			pitch = atan2(c0[1] + .1 - (pos.y + 1.6), 1.1)
+			_cb = 1
+			_ct2 = 0.0
+		1:
+			if _ct2 > 1.0:
+				chup.call("1_thay_chai")
+				print("[chai] nhac: ", prompt)
+				bam_phim("interact")
+				_cb = 2
+				_ct2 = 0.0
+		2:
+			if _ct2 > .6:
+				print("[chai] so chai=", inv["chai"], " tay R=", holding("R"), " nut=", nhan_nut_ban())
+				pitch = -.05
+				chup.call("2_cam_chai")
+				# quai thuc, dang o phong bep
+				mon.state = "wander"
+				mon_wake = 0.0
+				mon.pos = Vector3(-15.0, 0, 4.0)
+				mon.target = null
+				pos = Vector3(-6.0, 0, 3.0)
+				yaw = PI / 2 - .25          # nhin ve phia tay (x am), lech sang
+				pitch = .18
+				_cb = 3
+				_ct2 = 0.0
+		3:
+			if _ct2 > .5:
+				bam_phim("shoot")
+				_cb = 4
+				_ct2 = 0.0
+		4:
+			if _ct2 > .12 and not fired.has("chai_bay_chup"):
+				fired["chai_bay_chup"] = true
+				chup.call("3_dang_bay")
+			if chai_bay.is_empty() and _ct2 > .2:
+				if chai_manh.is_empty():
+					print("[chai] LOI: khong co chai vo")
+					get_tree().quit()
+					return
+				var m: NutP = chai_manh[chai_manh.size() - 1]
+				print("[chai] vo tai ", m.pos, "  quai ", mon.state, " target=", mon.target)
+				_cb = 5
+				_ct2 = 0.0
+		5:
+			if _ct2 > 4.0:
+				var m: NutP = chai_manh[chai_manh.size() - 1]
+				print("[chai] sau 4s quai o ", mon.pos, " cach cho vo ", Vector2(mon.pos.x - m.pos.x, mon.pos.z - m.pos.z).length(),
+						" cach nguoi ", Vector2(mon.pos.x - pos.x, mon.pos.z - pos.z).length())
+				for k in 16:
+					var a := TAU * k / 16.0
+					var q := m.pos + Vector3(cos(a) * 1.3, 0, sin(a) * 1.3)
+					if not blocked(q.x, q.z, 0.0):
+						pos = Vector3(q.x, 0, q.z)
+						break
+				yaw = atan2(-(m.pos.x - pos.x), -(m.pos.z - pos.z))
+				pitch = -.85
+				_cb = 6
+				_ct2 = 0.0
+		6:
+			if _ct2 > .4:
+				chup.call("4_manh_vo")
+				for c in nha.get_children():
+					if c is MeshInstance3D and c.visible and c.global_position.distance_to(pos) < 3.0 and c.mesh.get_faces().size() < 2000:
+						print("[chai] gan: ", c.name, " ", c.global_position, " tam=", c.mesh.get_faces().size() / 3)
+				get_tree().quit()
+	if _ct2 > 20:
+		print("[chai] LOI ket o buoc ", _cb)
+		get_tree().quit()
 
 
 func _thu() -> void:

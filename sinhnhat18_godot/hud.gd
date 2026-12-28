@@ -16,7 +16,7 @@ const THANH_DO_AN := 4.0
 const PHIM_DT := [["[E] / chuột", "[Dùng]"], ["[E]", "[Dùng]"], ["[F]", "[chạm lại ô đèn]"],
 		["[G]", "[chạm lại ô đèn]"], ["[R]", "[chạm lại ô đèn]"], ["Nhấn R", "Chạm lại ô đèn"],
 		["R nạp đạn", "chạm lại ô súng: nạp đạn"], ["[Shift]", "[Ngồi]"], ["[Space]", "[Nhảy]"],
-		["[C]", "[ô xanh]"], ["C để đảo tay", "ô xanh để đảo tay"], ["Bấm  E", "Bấm  Dùng"],
+		["bấm chuột để ném", "bấm Ném để ném"], ["[C]", "[ô xanh]"], ["C để đảo tay", "ô xanh để đảo tay"], ["Bấm  E", "Bấm  Dùng"],
 		["chuột trái", "chạm"], ["chuột để", "chạm để"]]
 const MAU_NOI := {"Cổng": Color8(226, 66, 54), "Minh": Color8(150, 185, 235), "Thảo": Color8(236, 160, 175),
 		"Khoa": Color8(160, 215, 170), "Đầu Lâu": Color8(226, 220, 198), "Bộ Xương": Color8(226, 220, 198),
@@ -48,7 +48,7 @@ func _ready() -> void:
 	f_nho = load("res://font/DejaVuSans.ttf")
 	f_dam = load("res://font/DejaVuSans-Bold.ttf")
 	for id in ["den", "sung", "giay", "ma_cua", "ma_ket", "khoa_ket", "tim", "dau_lau", "xuong", "gay_sat",
-			"shotgun", "sot", "thanh", "thanhgia", "cuon"]:
+			"shotgun", "sot", "thanh", "thanhgia", "cuon", "chai"]:
 		var p := "res://du_lieu/hinh/icon_%s.png" % id
 		if ResourceLoader.exists(p):
 			icon[id] = load(p)
@@ -867,6 +867,9 @@ func _ve_thanh_do(W: float, Hh: float) -> void:
 			texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			draw_texture_rect(icon[st["id"]], Rect2(r.get_center() - Vector2(s, s) / 2 + Vector2(0, bw * .04),
 					Vector2(s, s)), false)
+			if int(st.get("so", 0)) > 1:
+				_chu(str(st["so"]), r.position + Vector2(bw - 4, bw - 4), int(Hh * .02),
+						Color8(240, 236, 220), false, null, true)
 	if game.dien_thoai:
 		doi_rect = Rect2(x0 + n * (bw + gap) + gap * 2, yy, bw, bw)
 		draw_rect(doi_rect, Color8(30, 80, 170, 170))
@@ -927,6 +930,8 @@ func _ve_cam_ung(W: float, Hh: float, chi_dung := false, chi_ii := false) -> voi
 		draw_circle(vt[0], vt[1], Color(1, 1, 1, .22 if on else .08))
 		draw_arc(vt[0], vt[1], 0, TAU, 40, Color(1, 1, 1, .3), 2)
 		var nhan: String = n[4]
+		if n[0] == "ban" and game.has_method("nhan_nut_ban"):
+			nhan = game.nhan_nut_ban()
 		if game.zoom != null and n[0] == "dung2":
 			nhan = "✕"
 		elif game.zoom != null and n[0] == "dung":
