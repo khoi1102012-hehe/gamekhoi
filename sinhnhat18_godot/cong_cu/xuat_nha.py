@@ -19,7 +19,8 @@ spec = importlib.util.spec_from_file_location('g', os.path.join(GOC, 'sinhnhat18
 g = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(g)
 g.NK_MIN[0] = True          # nguoi ve min (tron, nhieu mat) cho ban Godot; ban Python van ve nhu cu
-g.MON_SHO = g.MON_SHO_MIN   # thang mu ban min: khop vai sat than
+g.MON_SHO = g.MON_SHO_MIN
+g.MON_HIP = g.MON_HIP_MIN   # thang mu ban min: khop vai sat than
 RA = os.path.join(GOC, 'sinhnhat18_godot', 'du_lieu')
 
 
@@ -605,7 +606,11 @@ def main():
         return
     xuat_mo_dau()
     xuat_c1()
+    xuat_chung()
+    xuat_am()
 
+
+def xuat_chung():
     # --- hang so + loi thoai
     ten_hang = """GRAV JUMP_V SPD_CROUCH SPD_WALK SPD_RUN EYE_STAND EYE_CROUCH BODY_R FOOT_R COYOTE
         JUMP_BUF DEATH_Y MOUSE_SENS CODE BANG_DAN NAP_LAU NAP_TIENG HAM_KHOP MAU_GIOT MAU_VUNG
@@ -621,6 +626,8 @@ def main():
     json.dump(hang, open(os.path.join(RA, 'chung.json'), 'w', encoding='utf8'),
               ensure_ascii=False, indent=0)
 
+
+def xuat_am():
     # --- am thanh
     am_ra = os.path.join(RA, 'am')
     if os.path.isdir(am_ra):
@@ -662,23 +669,18 @@ def main():
             shutil.copy(os.path.join(g.AM_DIR, f), os.path.join(am_ra, f))
     json.dump(dict(bang=bang, nhac=that.get('__nhac', []), lon=sorted(g.AM_LON)),
               open(os.path.join(RA, 'am.json'), 'w', encoding='utf8'), ensure_ascii=False)
+    print('xong: am', len(bang), 'tieng')
     # --- icon thanh do (16x16 pixel) + to giay cam tren tay
     import pygame
     pygame.init()
     hinh = os.path.join(RA, 'hinh')
     os.makedirs(hinh, exist_ok=True)
-    for st in ch.slots:
-        ic = g._icon_ve(st['id'])
-        if ic is not None:
-            pygame.image.save(ic, os.path.join(hinh, 'icon_' + st['id'] + '.png'))
+    xuat_icon()
     ph = 700
     f_sub = g.pick_font(max(16, 900 // 30))
     for gid, dong in g.GIAY_DOC.items():
         pygame.image.save(g.ve_to_giay(int(ph * .80), ph, f_sub, dong),
                           os.path.join(hinh, 'giay_' + gid + '.png'))
-    print('xong: vuc', len(nodes_vuc), 'node', n1, 'tam giac; nha', len(nodes_nha), 'node', n2,
-          'tam giac;', len(bang), 'tieng')
-
 
 if __name__ == '__main__':
     main()
