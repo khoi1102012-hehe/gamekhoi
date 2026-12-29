@@ -174,32 +174,52 @@ func _mat_mo(c: Vector2, trong: Vector2, ngoai: Vector2, cao_tren: float, cao_du
 		else:
 			tren.append(Vector3(p.x, yt, 0))
 			duoi.append(Vector3(p.x, yd, 0))
+	# mat phang: ca con mat nam tren mot mat phang truoc da (khong bi da hoc mat che mat)
+	var ze := -99.0
+	for arr in [tren, duoi]:
+		for q in arr:
+			ze = maxf(ze, mat_z(q.x, q.y, k) + .03)
 	for arr in [tren, duoi]:
 		for i in N_:
 			var q: Vector3 = arr[i]
-			q.z = mat_z(q.x, q.y, k) + .05
+			q.z = ze + .012
 			arr[i] = q
-	var tam := Vector3(c.x, c.y, mat_z(c.x, c.y, k) + .02)
 	var mo := 1.0 - nham
-	var vien := tren + duoi.slice(1, N_ - 1).duplicate()
+	# cho mo rong nhat -> tam con nguoi
+	var im := N_ / 2
+	var hmax := -1.0
+	for i in N_:
+		var h: float = (tren[i] - duoi[i]).length()
+		if h > hmax:
+			hmax = h
+			im = i
+	var tam: Vector3 = (tren[im] + duoi[im]) * .5
+	tam.z = ze - .015
 	var vd := duoi.slice(1, N_ - 1)
 	vd.reverse()
-	vien = tren + vd
+	var vien := tren + vd
 	for i in vien.size():
 		var p: Vector3 = vien[i]
 		var q: Vector3 = vien[(i + 1) % vien.size()]
-		tg(tam, p, q, MAT_SANG.lerp(Color(.9, .2, .05), .35), 1.0)
-	# trong den + con nguoi khe
-	var rr := .085 if not ba else .06
-	for i in 12:
-		var a0 := TAU * i / 12
-		var a1 := TAU * (i + 1) / 12
-		var sy := mo * (1.0 if not ba else 1.0)
-		tg(tam + Vector3(0, 0, .045), tam + Vector3(cos(a0) * rr, sin(a0) * rr * sy, .045), tam + Vector3(cos(a1) * rr, sin(a1) * rr * sy, .045), Color(.85, .1, .03), 1.0)
-	khoi(tam + Vector3(0, 0, .052), Vector3(.012, 0, 0), Vector3(0, (.075 if not ba else .05) * mo + .001, 0), Vector3(0, 0, .004), Color(.02, 0, 0))
-	# mi mat day
-	ong(tren, range(N_).map(func(i): return .03), mau_mat, 5, true, .14)
-	ong(duoi, range(N_).map(func(i): return .025), mau_mat, 5, true, .14)
+		tg(tam, Vector3(p.x, p.y, ze), Vector3(q.x, q.y, ze), MAT_SANG.lerp(Color(.9, .2, .05), .35), 1.0)
+	# trong do + con nguoi khe, nam gon trong khe mat
+	var rr := .095 if not ba else .07
+	var rx := rr
+	var ry := rr
+	if ba:
+		rx = minf(rr, hmax * .42)
+		ry = rr * 1.3
+	else:
+		ry = minf(rr, hmax * .42)
+	var ct := Vector3(tam.x, tam.y, ze + .01)
+	for i in 14:
+		var a0 := TAU * i / 14
+		var a1 := TAU * (i + 1) / 14
+		tg(ct, ct + Vector3(cos(a0) * rx, sin(a0) * ry, 0), ct + Vector3(cos(a1) * rx, sin(a1) * ry, 0), Color(.85, .1, .03), 1.0)
+	khoi(ct + Vector3(0, 0, .006), Vector3(minf(.013, rx * .3), 0, 0), Vector3(0, ry * .85 + .001, 0), Vector3(0, 0, .003), Color(.02, 0, 0))
+	# mi mat day om lay con mat
+	ong(tren, range(N_).map(func(i): return .036), mau_mat, 5, true, .14)
+	ong(duoi, range(N_).map(func(i): return .03), mau_mat, 5, true, .14)
 
 
 func _mat(k: float, nham: float) -> void:
