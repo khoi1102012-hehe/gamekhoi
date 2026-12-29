@@ -19,6 +19,7 @@ spec = importlib.util.spec_from_file_location('g', os.path.join(GOC, 'sinhnhat18
 g = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(g)
 g.NK_MIN[0] = True          # nguoi ve min (tron, nhieu mat) cho ban Godot; ban Python van ve nhu cu
+g.MON_SHO = g.MON_SHO_MIN   # thang mu ban min: khop vai sat than
 RA = os.path.join(GOC, 'sinhnhat18_godot', 'du_lieu')
 
 
