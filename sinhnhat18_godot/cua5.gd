@@ -344,7 +344,7 @@ func dien_mat(dt: float) -> void:
 	N["tay_bop"].visible = hien
 	if hien:
 		# tay thoi ra tu cai mieng cuoi cua Chua Quy
-		var goc: Vector3 = mat_p + mat.Rm * Vector3(0, -1.5, .1)
+		var goc: Vector3 = mat_p + mat.Rm * ChuaQuyHinh.MIENG
 		tay_goc = goc
 		var co := e + rot_y(yaw) * Vector3(0, -.24, -.13)
 		var u := tay_k

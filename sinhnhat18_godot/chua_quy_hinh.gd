@@ -1,31 +1,79 @@
 class_name ChuaQuyHinh
 extends VatTeHinh
 # Hinh moi cua Chua Quy (cua 5, ban Godot), dung bang code thay luoi cu trong c5.bin:
-#   mat     : mat quy khong lo chim trong bong toi: sung cong, go may nhau, hai hoc mat tam
-#             giac (giu dang cu) voi dom do ruc, vet nut than hong chay, mieng cuoi rang nhon,
-#             khoi den toa ra phia sau. Mat ngo ve +Z. mat_mesh(k, nham): k = 1 dang cuoi,
-#             nham = 1 nham mat. Moi (k, nham) cung so dinh, cung thu tu -> tron dan duoc.
+#   mat     : mat quy dai gay guoc chim trong bong toi (tac theo be mat z = f(x, y)): go ma nho,
+#             ma hop, hoc mat sau voi mat ho phach ruc va con nguoi khe, hoc mui kieu so, mieng
+#             cuoi rong toi mang tai rang nhu kim, con mat thu ba doc giua tran (chi mo khi cuoi),
+#             sung lon vut ra sau + sung cuu o thai duong + vuong mien gai, vet nut than hong.
+#             Mat ngo ve +Z. cq_mat(k, nham): k = 1 dang cuoi, nham = 1 nham mat.
+#             Moi (k, nham) cung so dinh, cung thu tu -> tron dan duoc.
 #   tay     : canh tay dai 1 don vi doc +Z (goc o mieng quy), keo dai bang Rm.
 #   tay_bop : ban tay chu C siet co (truc +Z huong vao nguoi choi, Y len).
 
-const DEN := Color(.16, .08, .08)       # da chay sam
+const DEN := Color(.2, .09, .08)       # da chay sam
 const DEN2 := Color(.24, .11, .09)
 const SUNG_Q := Color(.36, .29, .23)
 const SUNG_Q2 := Color(.21, .16, .13)
 const THAN := Color(1.0, .32, .07)        # than hong
-const RANG := Color(.66, .58, .46)
+const RANG := Color(.70, .62, .50)
 const MONG := Color(.05, .02, .02)
-const MIENG_SANG := Color(.85, .12, .05)
-const DZ_MAT := .25                        # day hoc mat ra truoc cho khoi chim vao da mat
+const MIENG_SANG := Color(.80, .10, .04)
+const MAT_SANG := Color(1.0, .62, .12)    # mat ho phach ruc
+const TO_MAT := 1.3                        # phong to ca dau
+const MIENG := Vector3(0, -1.25, .5) * TO_MAT   # cho canh tay thoi ra (cua5 dung)
 
-const HEAD_C := Vector3(0, -.45, -1.2)
-const HEAD_R := Vector3(2.2, 2.1, 1.35)
+const Y0 := -2.62                          # dinh cam
+const Y1 := 1.80                           # dinh dau
+# be ngang khuon mat theo do cao (cam nhon, ma hop, go ma rong, thai duong, so)
+const W_Y := [-2.62, -2.3, -1.85, -1.35, -.85, -.4, .1, .6, 1.15, 1.55, 1.8]
+const W_X := [.06, .38, .78, 1.0, 1.22, 1.5, 1.45, 1.36, 1.22, .85, .12]
+# do noi giua mat theo do cao
+const Z_Y := [-2.62, -2.2, -1.6, -1.1, -.6, -.1, .45, 1.0, 1.5, 1.8]
+const Z_Z := [.45, .78, .86, .92, 1.0, 1.02, 1.08, .95, .7, .2]
 
 
-static func mat_z(x: float, y: float) -> float:
-	# do noi cua be mat mat quy tai (x, y)
-	var u := 1.0 - pow(x / HEAD_R.x, 2) - pow((y - HEAD_C.y) / HEAD_R.y, 2)
-	return HEAD_C.z + HEAD_R.z * sqrt(maxf(0.0, u))
+static func noi(ys: Array, xs: Array, y: float) -> float:
+	if y <= ys[0]:
+		return xs[0]
+	for i in ys.size() - 1:
+		if y <= ys[i + 1]:
+			var t: float = (y - ys[i]) / (ys[i + 1] - ys[i])
+			var a: float = xs[maxi(0, i - 1)]
+			var d: float = xs[mini(xs.size() - 1, i + 2)]
+			return cubic_interpolate(xs[i], xs[i + 1], a, d, t)
+	return xs[-1]
+
+
+static func rong(y: float) -> float:
+	return maxf(.02, noi(W_Y, W_X, y))
+
+
+static func g2(x: float, y: float, cx: float, cy: float, sx: float, sy: float) -> float:
+	return exp(-pow((x - cx) / sx, 2) - pow((y - cy) / sy, 2))
+
+
+static func net(x: float, y: float, k: float) -> float:
+	# chi tiet khac tren mat (cong them vao do noi)
+	var ax := absf(x)
+	var h := 0.0
+	h -= .5 * g2(ax, y, .64, .1, .42, .3)                       # hoc mat
+	var y_may := .52 - .16 * (1.0 - clampf(ax / 1.15, 0, 1)) + .05 * k
+	h += .2 * g2(ax, y, .62, y_may, .55, .09) * (1.0 if ax < 1.25 else .3)   # go may nhau
+	h += .22 * g2(ax, y, 1.08, -.42 + .08 * k, .34, .2)           # go ma
+	h -= .26 * g2(ax, y, .86, -1.05, .3, .32) * (1.0 - .5 * k)    # ma hop
+	h -= .3 * g2(ax, y, 0.0, -.55, .14, .16)                      # hoc mui
+	h += .1 * g2(ax, y, 0.0, -.2, .1, .3)                         # song mui
+	h -= .12 * g2(ax, y, 1.25, .55, .2, .3)                       # thai duong lom
+	h += .14 * g2(ax, y, .0, .95, .4, .35)                        # tran gu
+	h -= .06 * g2(ax, y, .0, -1.25 + .12 * k * pow(ax, 2), 1.1, .08) # ranh mieng
+	return h
+
+
+static func mat_z(x: float, y: float, k := 0.0) -> float:
+	var W := rong(y)
+	var s := clampf(absf(x) / W, 0.0, 1.0)
+	var zc := noi(Z_Y, Z_Z, y)
+	return zc * pow(maxf(0.0, 1.0 - pow(s, 2.4)), .55) + net(x, y, k) * (1.0 - pow(s, 6.0))
 
 
 static func mau_mat(p: Vector3) -> Color:
@@ -35,45 +83,28 @@ static func mau_mat(p: Vector3) -> Color:
 		c = c.lerp(DEN2, clampf((v - .15) * 2.0, 0, 1))
 	var r := vet(p + Vector3(1.7, .3, 2.2), 3.3)
 	if r > .55:
-		c = c.lerp(Color(.24, .07, .05), clampf((r - .55) * 3.0, 0, .9))   # vet bong do am i
+		c = c.lerp(Color(.26, .08, .05), clampf((r - .55) * 3.0, 0, .9))
 	return c
 
 
-static func vien_mat(sx: float, k: float, nham: float) -> Array:
-	# vien hoc mat tam giac nhu ban cu (18 diem), k = cuoi, nham = mi dong lai
-	var T1 := Vector2(.35, .30)
-	var T2 := Vector2(1.70, .30)
-	var D := Vector2(1.02, -.80)
-	var pts := []
-	for i in 8:
-		var t := i / 7.0
-		pts.append(Vector2(lerpf(T1.x, T2.x, t), T1.y + k * (.30 * sin(PI * t) - .06)))
-	for i in range(1, 6):
-		pts.append(T2.lerp(D, i / 5.0))
-	for i in range(1, 5):
-		pts.append(D.lerp(T1, i / 5.0))
-	for i in range(8, pts.size()):
-		var p: Vector2 = pts[i]
-		var u := (p.x - T1.x) / (T2.x - T1.x)
-		var ytren := T1.y + k * (.30 * sin(PI * u) - .06)
-		if k > 0:
-			var ycuoi := ytren - .10 - .20 * sin(PI * u)
-			p.y += (ycuoi - p.y) * k
-		p.y += (ytren - .02 - p.y) * nham                # mi duoi keo len sat mi tren
-		pts[i] = p
-	var out := []
-	for p in pts:
-		out.append(Vector2(sx * p.x, p.y))
-	return out
+static func mau_da_mat(p: Vector3) -> Color:
+	var c := mau_mat(p)
+	var ax := absf(p.x)
+	var sau := g2(ax, p.y, .64, .1, .42, .3)
+	c = c.lerp(Color(.03, .01, .01), clampf(sau * 1.3 - .2, 0, .95))        # hoc mat toi om
+	var mui := g2(ax, p.y, 0.0, -.55, .12, .14)
+	c = c.lerp(Color(.01, 0, 0), clampf(mui * 1.6 - .3, 0, 1))              # hoc mui den
+	var go := g2(ax, p.y, 1.08, -.42, .3, .18) + g2(ax, p.y, .62, .48, .45, .08) * .8
+	c = c.lerp(Color(.5, .21, .14), clampf(go * .85, 0, .7))                # go ma, go may sang hon
+	return c
 
 
-func than_nut(pts: Array, r := .022, em := 2.4) -> void:
-	# vet nut than hong chay tren mat da (pts la Vector2 x,y -> bam theo be mat)
+func than_nut(pts: Array, k: float, r := .022, em := 2.4) -> void:
 	var p3 := []
 	var rs := []
 	for i in pts.size():
 		var q: Vector2 = pts[i]
-		p3.append(Vector3(q.x, q.y, mat_z(q.x, q.y) + .015))
+		p3.append(Vector3(q.x, q.y, mat_z(q.x, q.y, k) + .012))
 		rs.append(r * (1.0 - .6 * absf(i - (pts.size() - 1) * .5) / maxf(1.0, pts.size() * .5)))
 	ong(p3, rs, THAN, 4, false, em)
 
@@ -81,146 +112,178 @@ func than_nut(pts: Array, r := .022, em := 2.4) -> void:
 static func cq_mat(vat: Material, k := 0.0, nham := 0.0) -> ArrayMesh:
 	var b := ChuaQuyHinh.new()
 	b._mat(k, nham)
+	for i in b.vx.size():
+		b.vx[i] *= TO_MAT
 	return b.mesh(vat)
 
 
+func _luoi(k: float) -> void:
+	# mat truoc tac theo z = f(x, y) + vo sau khep kin
+	var NS := 34
+	var NY := 46
+	var F := []
+	var Bk := []
+	for j in NY + 1:
+		var y := lerpf(Y0, Y1, j / float(NY))
+		var W := rong(y)
+		var hf := []
+		var hb := []
+		for i in NS + 1:
+			var s := -cos(PI * i / NS)
+			var x := s * W
+			hf.append(Vector3(x, y, mat_z(x, y, k)))
+			var dsau := 1.25 * sqrt(maxf(0.0, 1.0 - s * s)) * clampf((y - Y0) / .9, .25, 1.0) * clampf((Y1 - y) / .6, .2, 1.0)
+			hb.append(Vector3(x, y, -dsau))
+		F.append(hf)
+		Bk.append(hb)
+	for j in NY:
+		for i in NS:
+			var a: Vector3 = F[j][i]
+			var b: Vector3 = F[j][i + 1]
+			var c: Vector3 = F[j + 1][i + 1]
+			var d: Vector3 = F[j + 1][i]
+			tg_mau(a, b, c, mau_da_mat, .14)
+			tg_mau(a, c, d, mau_da_mat, .14)
+			a = Bk[j][i]
+			b = Bk[j][i + 1]
+			c = Bk[j + 1][i + 1]
+			d = Bk[j + 1][i]
+			tg_mau(a, c, b, mau_mat, .1)
+			tg_mau(a, d, c, mau_mat, .1)
+
+
+func _mat_mo(c: Vector2, trong: Vector2, ngoai: Vector2, cao_tren: float, cao_duoi: float, k: float, nham: float, ba := false) -> void:
+	# mot con mat hinh hat hanh giua hai mi; mat ho phach ruc, con nguoi khe doc
+	var N_ := 9
+	var tren := []
+	var duoi := []
+	for i in N_:
+		var t := i / float(N_ - 1)
+		var p := trong.lerp(ngoai, t)
+		var bung := sin(PI * pow(t, .8))
+		var bt := bung if ba else sin(PI * pow(t, 1.7)) * (.55 + .45 * t)    # mi tren xien, gian du
+		var yt := p.y + cao_tren * bt
+		var yd := p.y - cao_duoi * bung
+		yd += (yt - .02 - yd) * nham
+		if ba:
+			# mat thu ba doc: "tren" la mi trai, "duoi" la mi phai -> dung toa do x
+			tren.append(Vector3(p.x - cao_tren * bung, p.y, 0))
+			var xd := p.x + cao_duoi * bung
+			xd += (p.x - cao_tren * bung + .01 - xd) * nham
+			duoi.append(Vector3(xd, p.y, 0))
+		else:
+			tren.append(Vector3(p.x, yt, 0))
+			duoi.append(Vector3(p.x, yd, 0))
+	for arr in [tren, duoi]:
+		for i in N_:
+			var q: Vector3 = arr[i]
+			q.z = mat_z(q.x, q.y, k) + .05
+			arr[i] = q
+	var tam := Vector3(c.x, c.y, mat_z(c.x, c.y, k) + .02)
+	var mo := 1.0 - nham
+	var vien := tren + duoi.slice(1, N_ - 1).duplicate()
+	var vd := duoi.slice(1, N_ - 1)
+	vd.reverse()
+	vien = tren + vd
+	for i in vien.size():
+		var p: Vector3 = vien[i]
+		var q: Vector3 = vien[(i + 1) % vien.size()]
+		tg(tam, p, q, MAT_SANG.lerp(Color(.9, .2, .05), .35), 1.0)
+	# trong den + con nguoi khe
+	var rr := .085 if not ba else .06
+	for i in 12:
+		var a0 := TAU * i / 12
+		var a1 := TAU * (i + 1) / 12
+		var sy := mo * (1.0 if not ba else 1.0)
+		tg(tam + Vector3(0, 0, .045), tam + Vector3(cos(a0) * rr, sin(a0) * rr * sy, .045), tam + Vector3(cos(a1) * rr, sin(a1) * rr * sy, .045), Color(.85, .1, .03), 1.0)
+	khoi(tam + Vector3(0, 0, .052), Vector3(.012, 0, 0), Vector3(0, (.075 if not ba else .05) * mo + .001, 0), Vector3(0, 0, .004), Color(.02, 0, 0))
+	# mi mat day
+	ong(tren, range(N_).map(func(i): return .03), mau_mat, 5, true, .14)
+	ong(duoi, range(N_).map(func(i): return .025), mau_mat, 5, true, .14)
+
+
 func _mat(k: float, nham: float) -> void:
-	# ---- dau + ham
-	cau(HEAD_C, HEAD_R, mau_mat, 18, 12, .04, .12)
-	cau(Vector3(0, -1.85, -.95), Vector3(1.45, .75, 1.0), mau_mat, 14, 8, .05, .12)
-	cau(Vector3(0, -2.25, -.75), Vector3(.95, .75, .8), mau_mat, 12, 7, .06, .12)          # cam nhon dai xuong
-	chop(Vector3(0, -2.75, -.45), Vector3(0, -3.35, -.2), .32, mau_mat, 6, .12)
-	for sx in [-1.0, 0.0, 1.0]:
-		chop(Vector3(sx * .45, -2.55, -.55), Vector3(sx * .6, -3.0, -.4), .09, SUNG_Q2, 5, .18)   # gai xuong duoi cam
+	_luoi(k)
+	# ---- hai mat chinh (mi duoi nheo len khi cuoi)
 	for sx in [-1.0, 1.0]:
-		cau(Vector3(sx * 1.3, -.95, -.18), Vector3(.55, .30, .36), mau_mat, 10, 6, .06, .14)   # go ma
-		cau(Vector3(sx * 1.85, -.1, -.75), Vector3(.45, .7, .55), mau_mat, 9, 6, .06, .12)     # thai duong
-	# ---- go may nhau giu (cuoi thi dau trong may nhuong len)
-	for sx in [-1.0, 1.0]:
-		var pts := []
-		var rs := []
-		for i in 7:
-			var t := i / 6.0
-			var x := lerpf(.18, 1.95, t)
-			var y := lerpf(.40 + .16 * k, .66, t) + .08 * sin(PI * t)
-			pts.append(Vector3(sx * x, y, mat_z(x, y) + .12))
-			rs.append(lerpf(.15, .08, t))
-		ong(pts, rs, mau_mat, 7, true, .16, .45)
-	# ---- song mui kieu so + hai lo mui khe
-	ong([Vector3(0, .25, mat_z(0, .25) + .2), Vector3(0, -.35, mat_z(0, -.35) + .16), Vector3(0, -.78, mat_z(0, -.78) + .12)],
-			[.12, .1, .08], mau_mat, 6, true, .14, .2)
-	for sx in [-1.0, 1.0]:
-		var c := Vector3(sx * .17, -.86, mat_z(.17, -.86) + .09)
-		khoi(c, Vector3(.025, -.01 * sx, 0), Vector3(.01 * sx, .08, 0), Vector3(0, 0, .03), Color(.02, .01, .01))
-	# ---- hai hoc mat tam giac (giu dang mat cu)
-	for sx in [-1.0, 1.0]:
-		var vien := vien_mat(sx, k, nham)
-		var n := vien.size()
-		var y0 := vien_mat(sx, 0.0, 0.0)
-		var cx: float = sx * (.35 + 1.70) / 2 * .98
-		var cy := 0.0
-		for p in y0:
-			cy += p.y
-		cy = cy / n + .02
-		if k > 0:
-			cy += (.30 + .24 - .14 - cy) * k
-		cy += (.28 - cy) * nham
-		var ngoai := []
-		for p in vien:
-			ngoai.append(Vector2(cx + (p.x - cx) * 1.16, cy + (p.y - cy) * 1.16 + .02))
-		for i in n:
-			var j := (i + 1) % n
-			var o0: Vector2 = ngoai[i]
-			var o1: Vector2 = ngoai[j]
-			var v0: Vector2 = vien[i]
-			var v1: Vector2 = vien[j]
-			var a0 := Vector3(o0.x, o0.y, mat_z(o0.x, o0.y) + .05)
-			var a1 := Vector3(o1.x, o1.y, mat_z(o1.x, o1.y) + .05)
-			var b0 := Vector3(v0.x, v0.y, mat_z(v0.x, v0.y) + .13)
-			var b1 := Vector3(v1.x, v1.y, mat_z(v1.x, v1.y) + .13)
-			tg(a0, a1, b1, Color(.62, .07, .07), .9)
-			tg(a0, b1, b0, Color(.62, .07, .07), .9)
-			tg(a0, a1, a1 - Vector3(0, 0, .3), Color(.10, .02, .03), .15)
-			tg(a0, a1 - Vector3(0, 0, .3), a0 - Vector3(0, 0, .3), Color(.10, .02, .03), .15)
-		var zc := mat_z(cx, cy) + .05
-		for i in n:
-			var j := (i + 1) % n
-			var v0: Vector2 = vien[i]
-			var v1: Vector2 = vien[j]
-			tg(Vector3(cx, cy, zc), Vector3(v0.x, v0.y, mat_z(v0.x, v0.y) + .13), Vector3(v1.x, v1.y, mat_z(v1.x, v1.y) + .13), Color(.02, .008, .01))
-		# dom do ruc + con nguoi khe doc (nheo khi cuoi, tat khi nham)
-		var sy := (1.0 - .70 * k) * (1.0 - nham)
-		for d in [[.24, Color(.35, .02, .02), .8, -.05], [.13, Color(1.0, .16, .07), 1.0, -.04], [.055, Color(1.0, .9, .78), 1.0, -.03]]:
-			var r: float = d[0]
-			for i in 14:
-				var a0 := TAU * i / 14
-				var a1 := TAU * (i + 1) / 14
-				var z: float = zc + .07 + d[3]
-				tg(Vector3(cx, cy, z), Vector3(cx + cos(a0) * r * (1 + .5 * k), cy + sin(a0) * r * sy, z),
-						Vector3(cx + cos(a1) * r * (1 + .5 * k), cy + sin(a1) * r * sy, z), d[1], d[2])
-		khoi(Vector3(cx, cy, zc + .056), Vector3(.016, 0, 0), Vector3(0, .12 * sy + .001, 0), Vector3(0, 0, .004), Color(.03, 0, 0), 0.0)
-		# vet nut than chay tu duoi hoc mat xuong ma (nhu nuoc mat lua)
-		than_nut([Vector2(sx * 1.0, -.92), Vector2(sx * 1.08, -1.15), Vector2(sx * 1.02, -1.38), Vector2(sx * 1.12, -1.62)], .026, 2.6)
-		than_nut([Vector2(sx * .62, .95), Vector2(sx * .78, 1.2), Vector2(sx * .7, 1.42), Vector2(sx * .86, 1.62)], .02, 2.0)
-		than_nut([Vector2(sx * 1.6, -.6), Vector2(sx * 1.85, -.9), Vector2(sx * 1.78, -1.2)], .02, 1.8)
-	than_nut([Vector2(0, 1.0), Vector2(.08, 1.25), Vector2(-.05, 1.5), Vector2(.04, 1.75)], .024, 2.2)
-	# ---- mieng cuoi rang nhon (cuoi thi kheo mieng keo len, ha rong)
-	var N_ := 15
+		var trong := Vector2(sx * .26, -.03)
+		var ngoai := Vector2(sx * 1.05, .3)
+		_mat_mo(Vector2(sx * .7, .12), trong, ngoai, .2 - .03 * k, .13 - .09 * k, k, nham)
+	# ---- con mat thu ba doc giua tran: nham khi binh thuong, mo trung khi cuoi
+	_mat_mo(Vector2(0, .98), Vector2(0, .72), Vector2(0, 1.26), .11 * k + .001, .11 * k + .001, k, maxf(nham, 1.0 - k), true)
+	# ---- mieng cuoi rong toi mang tai, rang nhu kim
+	var N_ := 19
 	var tren := []
 	var duoi := []
 	for i in N_:
 		var u := lerpf(-1.0, 1.0, i / float(N_ - 1))
-		var x := u * (1.3 + .15 * k)
-		var y := -1.48 + (.18 + .42 * k) * u * u
-		var ho := (.16 + .26 * k) * (1.0 - u * u)
-		var z := mat_z(x, y) + .06
-		tren.append(Vector3(x, y + ho * .35, z))
-		duoi.append(Vector3(x, y - ho, z - .01))
+		var x := u * (.92 + .22 * k)
+		var y := -1.22 + (.06 + .34 * k) * pow(absf(u), 2.2)
+		var ho := (.05 + .22 * k) * pow(1.0 - u * u, .7)
+		tren.append(Vector3(x, y + ho * .3, mat_z(x, y + ho * .3, k) + .03))
+		duoi.append(Vector3(x, y - ho, mat_z(x, y - ho, k) + .025))
 	for i in N_ - 1:
-		# long mieng sang do tham phia sau
 		var a: Vector3 = tren[i]
 		var b2: Vector3 = tren[i + 1]
 		var c: Vector3 = duoi[i + 1]
 		var d: Vector3 = duoi[i]
-		var sau := Vector3(0, 0, -.14)
-		tg(a + sau, b2 + sau, c + sau, MIENG_SANG, 1.6)
-		tg(a + sau, c + sau, d + sau, MIENG_SANG, 1.6)
-		tg(a, b2, b2 + sau, Color(.08, .01, .01))
-		tg(a, b2 + sau, a + sau, Color(.08, .01, .01))
-		tg(d, d + sau, c + sau, Color(.08, .01, .01))
-		tg(d, c + sau, c, Color(.08, .01, .01))
-	ong(tren, range(N_).map(func(i): return .05), mau_mat, 5, true, .14)
-	ong(duoi, range(N_).map(func(i): return .045), mau_mat, 5, true, .14)
+		tg(a, b2, c, MIENG_SANG, 1.5)
+		tg(a, c, d, MIENG_SANG, 1.5)
+	ong(tren, range(N_).map(func(i): return .03), mau_mat, 5, true, .14)
+	ong(duoi, range(N_).map(func(i): return .028), mau_mat, 5, true, .14)
 	for i in range(1, N_ - 1):
 		var u := lerpf(-1.0, 1.0, i / float(N_ - 1))
-		var dai := .27 * (1.0 - .5 * absf(u))
+		var dai := .2 * (1.0 - .5 * absf(u)) * (.75 + .25 * k)
 		var a: Vector3 = tren[i]
 		var b2: Vector3 = duoi[i]
-		chop(a + Vector3(0, -.01, .0), a + Vector3(0, -dai, .03), .055, RANG, 4, .35)
-		chop(b2 + Vector3(0, .01, -.01), b2 + Vector3(0, dai * .75, .02), .05, RANG, 4, .35)
-	# ---- sung lon cong vut len + vuong mien gai tren tran
+		chop(a + Vector3(0, -.005, .012), a + Vector3(0, -dai, .03), .028, RANG, 4, .4)
+		chop(b2 + Vector3(0, .005, .012), b2 + Vector3(0, dai * .8, .03), .024, RANG, 4, .4)
+	# vet rach keo dai tu kheo mieng len ma (nu cuoi bi xe)
 	for sx in [-1.0, 1.0]:
-		var pts := [Vector3(1.6, .95, -.95), Vector3(2.25, 1.4, -1.0), Vector3(2.7, 2.1, -.9),
-				Vector3(2.85, 2.9, -.6), Vector3(2.62, 3.5, -.15), Vector3(2.18, 3.82, .28)]
+		var g: Vector3 = tren[-1] if sx > 0 else tren[0]
+		var p2 := Vector2(sx * (1.18 + .1 * k), -1.05 + .22 * k)
+		var p3 := Vector2(sx * (1.3 + .08 * k), -.85 + .2 * k)
+		ong([g, Vector3(p2.x, p2.y, mat_z(p2.x, p2.y, k) + .015), Vector3(p3.x, p3.y, mat_z(p3.x, p3.y, k) + .01)],
+				[.03, .022, .008], MIENG_SANG, 4, false, 1.2)
+	# ---- vet nut than hong
+	for sx in [-1.0, 1.0]:
+		than_nut([Vector2(sx * .7, -.22), Vector2(sx * .76, -.48), Vector2(sx * .7, -.72), Vector2(sx * .8, -.98)], k, .02, 2.4)
+		than_nut([Vector2(sx * .35, 1.05), Vector2(sx * .5, 1.28), Vector2(sx * .42, 1.5), Vector2(sx * .55, 1.7)], k, .018, 2.0)
+		than_nut([Vector2(sx * 1.1, .85), Vector2(sx * 1.25, .62), Vector2(sx * 1.2, .35)], k, .016, 1.8)
+		than_nut([Vector2(sx * .3, -1.7), Vector2(sx * .42, -1.95), Vector2(sx * .35, -2.2)], k, .015, 1.6)
+	# ---- sung lon vut ra sau, sung cuu o thai duong, vuong mien gai
+	for sx in [-1.0, 1.0]:
+		var to := [Vector3(.98, 1.28, -.1), Vector3(1.6, 1.9, -.3), Vector3(2.2, 2.6, -.6),
+				Vector3(2.55, 3.25, -1.0), Vector3(2.45, 3.75, -1.5)]
 		var sp := []
-		for p in pts:
+		for p in to:
 			sp.append(Vector3(sx * p.x, p.y, p.z))
-		ong(sp, [.42, .37, .29, .21, .13, .035], func(p: Vector3) -> Color:
-				return SUNG_Q if int(p.y * 7.0) % 2 else SUNG_Q2, 9, true, .22)
-		chop(sp[4], sp[5] + (sp[5] - sp[4]) * .2, .1, Color(.9, .3, .08), 6, 1.4)   # chop sung am do
-		for d in [[.5, 1.32, -.35, .32], [1.05, 1.18, -.55, .26]]:
-			var g := Vector3(sx * d[0], d[1], d[2])
-			chop(g, g + Vector3(sx * .12, d[3] + .25, .05), .11, SUNG_Q2, 5, .18)
+		ong(sp, [.3, .25, .19, .11, .025], func(p: Vector3) -> Color:
+				return SUNG_Q if int(p.y * 8.0) % 2 else SUNG_Q2, 9, true, .24)
+		var cuu := [Vector3(1.3, .62, -.3), Vector3(1.78, .72, -.62), Vector3(2.02, .38, -1.0),
+				Vector3(1.92, -.05, -1.25), Vector3(1.62, -.22, -1.2), Vector3(1.5, .02, -1.0)]
+		var sc := []
+		for p in cuu:
+			sc.append(Vector3(sx * p.x, p.y, p.z))
+		ong(sc, [.2, .18, .14, .1, .06, .02], func(p: Vector3) -> Color:
+				return SUNG_Q2 if int((p.y + p.z) * 9.0) % 2 else SUNG_Q, 8, true, .22)
+		chop(sp[3], sp[4] + (sp[4] - sp[3]) * .25, .07, Color(.9, .3, .08), 6, 1.4)
+	for i in 7:
+		var x := lerpf(-.7, .7, i / 6.0)
+		var y := 1.52 + .2 * (1.0 - absf(x) / .7)
+		var g := Vector3(x, y, mat_z(x, y, k) * .6)
+		var cao := .38 - .2 * absf(x) / .7
+		chop(g, g + Vector3(x * .25, cao, -.32), .07 - .02 * absf(x), SUNG_Q2, 5, .2)
 	# ---- khoi den toa ra phia sau (dau chim vao hu khong)
 	for i in 10:
 		var a := TAU * i / 10.0 + .3
-		var g := HEAD_C + Vector3(cos(a) * 1.7, sin(a) * 1.6, -.6)
+		var g := Vector3(cos(a) * 1.15, -.4 + sin(a) * 1.7, -.7)
 		var pts := [g]
 		var p: Vector3 = g
 		for s in 4:
-			p = p + Vector3(cos(a) * .45 + (bam(p) - .5) * .3, sin(a) * .4 + (bam(p + Vector3.ONE) - .5) * .3, -.7)
+			p = p + Vector3(cos(a) * .4 + (bam(p) - .5) * .3, sin(a) * .35 + (bam(p + Vector3.ONE) - .5) * .3, -.7)
 			pts.append(p)
-		ong(pts, [.38, .28, .19, .1, .02], Color(.035, .015, .02), 5, false, .06)
+		ong(pts, [.34, .25, .17, .09, .02], Color(.035, .015, .02), 5, false, .06)
 
 
 # ------------------------------------------------------------- canh tay
