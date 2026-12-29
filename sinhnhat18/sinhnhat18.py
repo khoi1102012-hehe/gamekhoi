@@ -3689,10 +3689,9 @@ def mu_luoi(m, W_, ZF_, ZB_, y0, y1, ZC, mau, f=None, NS=18, NY=24, bo=None):
     for j in range(NY):
         for i in range(NS):
             a, b, c, d = F[j][i], F[j][i + 1], F[j + 1][i + 1], F[j + 1][i]
-            if bo is not None and bo((a[0] + c[0]) / 2, (a[1] + c[1]) / 2):
-                continue                                   # chua lo (hoc mat bi moc)
-            col = mau(a[0], (a[1] + c[1]) / 2, -1) if callable(mau) else mau
-            m.quad(a, d, c, b, col)
+            if bo is None or not bo((a[0] + c[0]) / 2, (a[1] + c[1]) / 2):   # chua lo (hoc mat bi moc)
+                col = mau(a[0], (a[1] + c[1]) / 2, -1) if callable(mau) else mau
+                m.quad(a, d, c, b, col)
             a, b, c, d = Bk[j][i], Bk[j][i + 1], Bk[j + 1][i + 1], Bk[j + 1][i]
             col = mau(a[0], (a[1] + c[1]) / 2, 1) if callable(mau) else mau
             m.quad(a, b, c, d, col)
@@ -3902,6 +3901,9 @@ def build_monster_min():
             t.quad(tuple(G[j + 1][i][0]), tuple(G[j + 1][i + 1][0]), tuple(G[j][i + 1][0]), tuple(G[j][i][0]), c, dac=True)
     for i in range(NA):                                 # bit day hong
         t.tri(tuple(G[0][i][0]), tuple(G[0][i + 1][0]), (0, .60, .010), vl_t)
+    tam = tuple(np.mean([G[-1][i][0] for i in range(NA)], axis=0) + np.array([0, .028, 0]))
+    for i in range(NA):                                 # bit dinh vai (truoc day mu trum che)
+        t.tri(tuple(G[-1][i + 1][0]), tuple(G[-1][i][0]), tam, G[-1][i][1])
     # trong hoc bung: ruot cuon, suon gay chia ra, mau dong
     for (x, y, r) in ((-.040, .935, .032), (.036, .925, .034), (-.006, .975, .030), (.052, .985, .022),
                       (-.046, 1.010, .022), (.012, 1.035, .024)):
@@ -3941,19 +3943,19 @@ def build_monster_min():
         nk_vong(m, [(0, .06, 0, .068, .074), (0, -.05, .0, .064, .068), (0, -.20, -.004, .055, .059),
                     (0, -.34, -.010, .046, .050), (0, -.42, -.016, .044, .048)], da)
         quan = (54, 46, 42)
-        nk_vong(m, [(0, .07, .0, .078, .084), (0, -.05, .0, .074, .078), (0, -.20, -.004, .064, .068),
-                    (0, -.30, -.008, .058, .062)], quan)                  # quan rach sam om dui
-        for k in range(11):                                               # gau quan rach tua so le
-            a = 2 * math.pi * k / 11 + sgn * .3
-            x, z = .058 * math.cos(a), -.008 + .062 * math.sin(a)
-            L = .025 + .045 * ((k * 7 + (sgn > 0)) % 4) / 3
-            m.tri((x - .017 * math.sin(a), -.298, z + .017 * math.cos(a)),
-                  (x + .017 * math.sin(a), -.298, z - .017 * math.cos(a)),
-                  (x * 1.04, -.298 - L, z * 1.04), (44, 38, 34))
+        nk_vong(m, [(0, .12, .0, .082, .088), (0, .04, .0, .080, .085), (0, -.05, .0, .074, .078),
+                    (0, -.20, -.004, .064, .068), (0, -.34, -.012, .056, .060), (0, -.44, -.018, .058, .064),
+                    (0, -.52, -.012, .054, .060)], quan)                  # quan rach sam, dai qua goi
+        for k in range(13):                                               # gau quan rach tua so le
+            a = 2 * math.pi * k / 13 + sgn * .3
+            x, z = .054 * math.cos(a), -.012 + .060 * math.sin(a)
+            L = .020 + .040 * ((k * 7 + (sgn > 0)) % 4) / 3
+            m.tri((x - .015 * math.sin(a), -.518, z + .015 * math.cos(a)),
+                  (x + .015 * math.sin(a), -.518, z - .015 * math.cos(a)),
+                  (x * 1.03, -.518 - L, z * 1.03), (44, 38, 34))
         nk_vong(m, [(0, -.42, -.016, .044, .048), (0, -.46, -.020, .046, .050), (0, -.52, -.010, .040, .046),
                     (0, -.60, .008, .044, .050), (0, -.68, .008, .038, .042), (0, -.78, .004, .029, .031),
                     (0, -.835, .004, .028, .030), (0, -.852, .004, .030, .032)], da_d)
-        nk_e(m, (0, -.458, -.056), .026, .030, .014, da_s)      # xuong banh che
         nk_e(m, (sgn * .022, -.826, .004), .012, .014, .016, da_s)  # mat ca
         nk_e(m, (0, -.862, -.052), .038, .020, .098, da_d)       # ban chan dai, gay
         nk_e(m, (0, -.860, .028), .030, .022, .034, da_d)        # got
@@ -3963,7 +3965,7 @@ def build_monster_min():
             nk_lt(m, (x, -.866, z0), (x * 1.12, -.874, z0 - .058), .011, .008, da_d)
             nk_e(m, (x * 1.12, -.874, z0 - .058), .008, .007, .008, da_d)
             nk_lt(m, (x * 1.12, -.874, z0 - .058), (x * 1.16, -.886, z0 - .084), .006, .001, (34, 28, 26))
-        for (x, y0, dai) in ((-.012, -.50, .26), (.016, -.58, .16)):   # mau kho chay doc ong chan
+        for (x, y0, dai) in ((-.012, -.58, .20), (.016, -.62, .14)):   # mau kho chay doc ong chan
             P = [(x, y0 - dai * k / 4, -.050 + .010 * k / 4) for k in range(5)]
             mu_dan(m, P, [.010, .009, .007, .005, .003], (92, 10, 12), (0, 0, -1), em=.08)
         return m
@@ -4120,7 +4122,7 @@ def build_monster_min():
                       (ex, ey, mu_dau_z(ex, ey) - .0040), (206, 192, 160))
     mu_dan(h, [(x, .131, mu_dau_z(x, .131)) for x in (-.05, -.025, 0, .025, .05)], .008, (70, 14, 18),
            (0, -.4, -1), nho=.002)                                          # moi tren tham
-    h.quad((-.045, .0, .03), (.045, .0, .03), (.045, .13, .03), (-.045, .13, .03), (14, 2, 3))   # hong
+    h.quad((-.034, .0, .004), (.034, .0, .004), (.034, .13, .004), (-.034, .13, .004), (14, 2, 3))   # hong
     zf0 = mu_dau_z(0, .118)
     h.quad((-.056, .121, zf0 + .004), (.056, .121, zf0 + .004), (.050, .121, .03), (-.050, .121, .03), (34, 5, 7))
     for i, L in enumerate((.020, .032, .024, .040, .044, .026, .036, .022)):   # rang tren nhon, so le
@@ -4129,7 +4131,18 @@ def build_monster_min():
         y0 = .127
         h.tri((x - .0065, y0, z), (x + .0065, y0, z), (x + .001, y0 - L, z - .003), (214, 200, 168))
         h.tri((x + .0065, y0, z + .005), (x - .0065, y0, z + .005), (x + .001, y0 - L, z - .001), (190, 176, 144))
-    mu_mui_trum(h, (66, 60, 54), (22, 19, 18))         # mu trum vai liem
+    for sg in (-1, 1):                                  # tai nhon vanh ra de nghe ngong (bo mu trum)
+        n0 = len(h.tris)
+        nk_e(h, (sg * .094, .258, .018), .011, .066, .034, mau_da(.6, .5, .5))
+        nk_e(h, (sg * .100, .258, .013), .005, .048, .021, (88, 62, 68))
+        n1 = len(h.tris)
+        for i in range(n0, n1):                         # vuot nhon dau tren
+            h.tris[i] = [(v[0], v[1] + max(0.0, v[1] - .30) * 1.2, v[2] + max(0.0, v[1] - .29) * .9) for v in h.tris[i]]
+        a = sg * .30
+        Rz = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
+        b_ = -.45
+        Ry = np.array([[math.cos(b_ * sg), 0, math.sin(b_ * sg)], [0, 1, 0], [-math.sin(b_ * sg), 0, math.cos(b_ * sg)]])
+        mu_xoay(h, n0, Ry @ Rz, (sg * .088, .232, .018))
 
     # ham duoi tach rieng (toa do theo ban le HAM_KHOP): nhon xuong cam, khop mep mieng tren
     kx, ky, kz = HAM_KHOP
