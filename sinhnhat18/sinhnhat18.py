@@ -3699,13 +3699,13 @@ def mu_luoi(m, W_, ZF_, ZB_, y0, y1, ZC, mau, f=None, NS=18, NY=24, bo=None):
 
 
 # than thang mu (ban tac lien): bang (y, gia tri) cho tam z, ban kinh ngang, ban kinh sau
-MT_CZ = ((.60, .010), (.70, .012), (.80, .018), (.90, .024), (1.00, .026), (1.10, .028), (1.20, .034),
+MT_CZ = ((.60, .010), (.66, .011), (.72, .012), (.80, .018), (.90, .024), (1.00, .026), (1.10, .028), (1.20, .034),
          (1.32, .040), (1.44, .052), (1.51, .062), (1.555, .070), (1.590, .076), (1.615, .076), (1.638, .072),
          (1.652, .066), (1.668, .060))
-MT_RX = ((.60, .146), (.70, .170), (.80, .164), (.90, .132), (1.00, .108), (1.10, .130), (1.20, .152),
+MT_RX = ((.60, .104), (.66, .150), (.72, .168), (.80, .162), (.90, .132), (1.00, .108), (1.10, .130), (1.20, .152),
          (1.32, .164), (1.44, .166), (1.51, .176), (1.555, .206), (1.590, .222), (1.615, .192), (1.638, .140),
          (1.652, .098), (1.668, .068))
-MT_RZ = ((.60, .090), (.70, .100), (.80, .094), (.90, .084), (1.00, .080), (1.10, .090), (1.20, .100),
+MT_RZ = ((.60, .070), (.66, .094), (.72, .100), (.80, .094), (.90, .084), (1.00, .080), (1.10, .090), (1.20, .100),
          (1.32, .104), (1.44, .102), (1.51, .098), (1.555, .090), (1.590, .078), (1.615, .070), (1.638, .064),
          (1.652, .058), (1.668, .054))
 MT_DA = (150, 136, 138)
@@ -3746,8 +3746,8 @@ def mt_ct(y, x, u, s_):
             toi += .06 * g
         off -= .008 * math.exp(-((y - 1.03) / .06) ** 2) * f                          # bung hom
     col = tuple(v * (1 - toi) for v in MT_DA)
-    if y < .86:
-        col = tuple(v * (.86 + .14 * (y - .6) / .26) for v in col)
+    if y < .845 + .014 * math.sin(x * 70):                                      # cap quan rach sam
+        col = (54, 46, 42)
     # hoc bung bi moc toac: lo sau, mep rach nham nho do thit
     if f > .15:
         th = math.atan2(y - .995, x)
@@ -3913,40 +3913,43 @@ def build_monster_min():
             p1 = (sg * (.022 + dai), y - .018, -.054)
             nk_lt(t, p0, p1, .008, .005, bone if sg < 0 else bone_d, em=.05)
     nk_lt(t, (0, 1.16, -.062), (0, 1.09, -.046), .010, .007, bone, em=.05)        # chop xuong uc gay
-    # bang vai quan cheo nguc, dai quan hong, vai rach thong
-    mt_dai(t, [(1.565 - .42 * k / 20, -math.pi / 2 - .95 + 2.75 * k / 20) for k in range(21)],
-           [.050 - .006 * (k % 3 == 1) for k in range(21)], vl, .006)
-    mt_dai(t, [(1.565 - .42 * k / 20 + .004, -math.pi / 2 - .95 + 2.75 * k / 20) for k in range(8, 13)],
-           .018, vl_m, .0075, em=.05)                                             # mau tham qua bang
-    mt_dai(t, [(1.33 + .02 * math.sin(k * .7), math.pi / 2 - 1.3 + 2.4 * k / 16) for k in range(17)],
-           .040, vl_d, .0065)                                                     # bang ngang sau lung
-    for k in range(2):                                  # dai quan hong, hoi xien
-        yk = .745 + .060 * k
-        mt_dai(t, [(yk + .014 * math.sin(2 * math.pi * q / 24 + k * 1.7), 2 * math.pi * q / 24) for q in range(25)],
-               .046, (vl, vl_d)[k], .010 + .004 * k)
-    rr = np.random.default_rng(5)
-    goc_vai = [.10 + .49 * q for q in range(7)] + [-.30, math.pi + .30]
-    for q, a in enumerate(goc_vai):                     # vai rach thong tu hong (sau + hai ben)
-        y_cuoi = .46 - .16 * rr.random()
-        P, Ns = [], []
-        for k in range(7):
-            u = k / 6
-            y = .745 - (.745 - y_cuoi) * u
-            p, n, _ = mt_p(max(.60, min(y, .80)), a, .016 + .016 * u)
-            p[1] = y
-            p[0] += .006 * math.sin(u * 4 + q)
-            P.append(p)
-            Ns.append(n)
-        w0 = .060 + .02 * rr.random()
-        W = [w0 * (1 - .35 * k / 6) for k in range(7)]
-        col = (vl, vl_d, vl_t)[q % 3]
-        mt_rua(t, P, Ns, W, col)
+    # dot song dam thung da tren lung gu, chan moi dot rom mau
+    for k in range(7):
+        y = 1.30 + .052 * k
+        p, n, _ = mt_p(y, math.pi / 2, -.002)
+        dai = .030 + .022 * math.sin(k * 1.1 + .4) ** 2
+        tip = p + np.array([0, .016 + .004 * k, 0]) + n * dai
+        nk_e(t, tuple(p + n * .002), .016, .012, .008, (92, 14, 18), em=.08)
+        nk_lt(t, tuple(p - n * .004), tuple(tip), .010, .0015, bone if k % 2 else bone_d, em=.04)
+    # gan den tim chang chit duoi da: toa ra tu hoc bung, len nguc, len co
+    rr = np.random.default_rng(9)
+    for q in range(11):
+        y, a = (1.10, -math.pi / 2 + (q - 5) * .13) if q < 8 else (1.50 + .03 * q - .24, -math.pi / 2 + (q - 9) * .5)
+        YA = []
+        for k in range(9):
+            YA.append((y, a))
+            y += .030 + .010 * rr.random()
+            a += (rr.random() - .5) * .16 + (a + math.pi / 2) * .05
+            if y > 1.64:
+                break
+        if len(YA) > 2:
+            mt_dai(t, YA, [.0055 - .0045 * k / len(YA) for k in range(len(YA))], (64, 40, 62), .0012)
 
     # ---------------------------------------------------------------- chan (goc o hong)
     def leg(sgn):
         m = Mesh()
         nk_vong(m, [(0, .06, 0, .068, .074), (0, -.05, .0, .064, .068), (0, -.20, -.004, .055, .059),
                     (0, -.34, -.010, .046, .050), (0, -.42, -.016, .044, .048)], da)
+        quan = (54, 46, 42)
+        nk_vong(m, [(0, .07, .0, .078, .084), (0, -.05, .0, .074, .078), (0, -.20, -.004, .064, .068),
+                    (0, -.30, -.008, .058, .062)], quan)                  # quan rach sam om dui
+        for k in range(11):                                               # gau quan rach tua so le
+            a = 2 * math.pi * k / 11 + sgn * .3
+            x, z = .058 * math.cos(a), -.008 + .062 * math.sin(a)
+            L = .025 + .045 * ((k * 7 + (sgn > 0)) % 4) / 3
+            m.tri((x - .017 * math.sin(a), -.298, z + .017 * math.cos(a)),
+                  (x + .017 * math.sin(a), -.298, z - .017 * math.cos(a)),
+                  (x * 1.04, -.298 - L, z * 1.04), (44, 38, 34))
         nk_vong(m, [(0, -.42, -.016, .044, .048), (0, -.46, -.020, .046, .050), (0, -.52, -.010, .040, .046),
                     (0, -.60, .008, .044, .050), (0, -.68, .008, .038, .042), (0, -.78, .004, .029, .031),
                     (0, -.835, .004, .028, .030), (0, -.852, .004, .030, .032)], da_d)
@@ -3963,20 +3966,6 @@ def build_monster_min():
         for (x, y0, dai) in ((-.012, -.50, .26), (.016, -.58, .16)):   # mau kho chay doc ong chan
             P = [(x, y0 - dai * k / 4, -.050 + .010 * k / 4) for k in range(5)]
             mu_dan(m, P, [.010, .009, .007, .005, .003], (92, 10, 12), (0, 0, -1), em=.08)
-        rr = np.random.default_rng(11 + sgn)
-        for q, th in enumerate((-1.70, -1.05, -.40, -2.35)):            # vai rach thong truoc + ben dui
-            a = th if sgn > 0 else math.pi - th
-            y_cuoi = -.22 - .16 * rr.random()
-            P, Ns = [], []
-            for k in range(6):
-                u = k / 5
-                y = .02 - (.02 - y_cuoi) * u
-                r_ = .090 - .012 * u
-                n = np.array([math.cos(a), 0, math.sin(a)])
-                P.append(np.array([0, y, -.006]) + n * r_)
-                Ns.append(n)
-            W = [(.040 + .016 * rr.random()) * (1 - .35 * k / 5) for k in range(6)]
-            mt_rua(m, P, Ns, W, (vl, vl_d, vl_t)[(q + (sgn > 0)) % 3])
         return m
 
     # ---------------------------------------------------------------- tay (goc o vai)
@@ -3992,23 +3981,6 @@ def build_monster_min():
         nk_vong(m, R2, da_d)
         nk_e(m, (0, .000, 0), .048, .026, .052, da)             # dinh vai tron, bit lo tren
         nk_e(m, (sgn * .004, -.56, .042), .016, .022, .014, da_s)   # khuyu tay nhon
-        # bang quan xoan oc cang tay + mot dau bang long thong
-        P, Ns = [], []
-        for k in range(43):
-            u = k / 42
-            y = -.66 - .40 * u
-            ang = u * 2 * math.pi * 3.2 + (0 if sgn > 0 else 1.3)
-            v = R2[0] if y > -.62 else None
-            rx = nk_noi(((-1.14, .018), (-1.08, .016), (-.96, .020), (-.82, .025), (-.70, .029), (-.62, .025)), y)
-            rz = nk_noi(((-1.14, .017), (-1.08, .015), (-.96, .018), (-.82, .023), (-.70, .027), (-.62, .027)), y)
-            cz = nk_noi(((-1.14, -.026), (-1.08, -.020), (-.96, -.010), (-.82, .000), (-.70, .008), (-.62, .014)), y)
-            n = np.array([math.cos(ang) / rx, 0, math.sin(ang) / rz])
-            n /= np.linalg.norm(n)
-            P.append(np.array([rx * math.cos(ang), y, cz + rz * math.sin(ang)]) + n * .004)
-            Ns.append(n)
-        mt_rua(m, P, Ns, .030, vl, dung=False)
-        P = [np.array([sgn * .021, -1.02 - .16 * k / 5, -.006 + .012 * math.sin(k)]) for k in range(6)]
-        mt_rua(m, P, [np.array([sgn, 0, 0])] * 6, [.026, .024, .022, .019, .015, .010], vl_d)
         # ban tay: long hep dai, 4 ngon xuong xau 3 dot, mong vuot den quap
         hx = sgn * .006
         nk_e(m, (hx, -1.20, -.034), .018, .068, .044, da_d)
@@ -4026,7 +3998,7 @@ def build_monster_min():
                 nk_lt(m, tuple(a_), tuple(b_), r0, r1, da_d)
                 nk_e(m, tuple(b_), r1 * 1.15, r1 * 1.15, r1 * 1.15, da_d)
             d4 = np.array([-sgn * .2, -.55, -1]); d4 /= np.linalg.norm(d4)
-            nk_lt(m, tuple(p3), tuple(p3 + d4 * .040), .0060, .0008, (30, 24, 22))
+            nk_lt(m, tuple(p3), tuple(p3 + d4 * .066), .0075, .0008, (18, 14, 14))
         pt0 = np.array([hx - sgn * .010, -1.18, -.074])
         pt1 = pt0 + np.array([-sgn * .02, -.05, -.04])
         nk_lt(m, tuple(pt0), tuple(pt1), .010, .008, da_d)
@@ -4129,11 +4101,23 @@ def build_monster_min():
         mu_dan(h, [(x, .198, mu_dau_z(x, .198)), (x + sg * .003, .187, mu_dau_z(x, .187))], [.004, .006], (30, 8, 10),
                (0, -.3, -1), nho=.003)
     # mieng rach toac sang hai ben ma
-    for sg in (-1, 1):
-        P = [(sg * (.046 + .013 * k), .134 + .016 * k + .002 * k * k, 0) for k in range(4)]
-        P = [(x, y, mu_dau_z(x, y)) for (x, y, _) in P]
-        mu_dan(h, P, [.015, .012, .008, .003], (92, 10, 14), (sg * .6, 0, -1), nho=.003)
-        mu_dan(h, P, [.006, .005, .003, .0015], (36, 4, 6), (sg * .6, 0, -1), nho=.004)
+    for sg in (-1, 1):                                  # rach toac tu mep mieng len tan mang tai, lo rang
+        P = [(sg * (.048 + .034 * k / 8), .133 + .074 * (k / 8) ** 1.25) for k in range(9)]
+        mu_dan_mat(h, P, [.044 - .032 * k / 8 for k in range(9)], (122, 14, 18), .0016, em=.10)    # mep thit do
+        mu_dan_mat(h, P, [.028 - .022 * k / 8 for k in range(9)], (14, 1, 2), .0028)                # khe toi há
+        for k in range(1, 8):                           # rang nhon moc doc vet rach, tren va duoi
+            x, y = P[k]
+            dx, dy = P[k + 1][0] - P[k - 1][0], P[k + 1][1] - P[k - 1][1]
+            l_ = math.hypot(dx, dy)
+            nx, ny = -dy / l_ * sg, dx / l_ * sg
+            hw = (.0135 - .0095 * k / 8)
+            for s2 in (1, -1):
+                bx, by = x + nx * hw * s2, y + ny * hw * s2
+                ex, ey = x - nx * hw * s2 * .1, y - ny * hw * s2 * .1
+                tx, ty = dx / l_ * .0042, dy / l_ * .0042
+                h.tri((bx - tx, by - ty, mu_dau_z(bx - tx, by - ty) - .0035),
+                      (bx + tx, by + ty, mu_dau_z(bx + tx, by + ty) - .0035),
+                      (ex, ey, mu_dau_z(ex, ey) - .0040), (206, 192, 160))
     mu_dan(h, [(x, .131, mu_dau_z(x, .131)) for x in (-.05, -.025, 0, .025, .05)], .008, (70, 14, 18),
            (0, -.4, -1), nho=.002)                                          # moi tren tham
     h.quad((-.045, .0, .03), (.045, .0, .03), (.045, .13, .03), (-.045, .13, .03), (14, 2, 3))   # hong
