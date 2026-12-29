@@ -1124,6 +1124,7 @@ NK_MOI = (170, 86, 90)
 NK_MAT_CY = .185                       # tam dau cach chan co
 NK_DAU = (.097, .122, .107)            # ban truc elip dau
 NK_THO = [False]                       # True: ve tho (dam dong o xa) cho nhe may
+NK_ANIME = [False]                     # dang dung mat anime (nk_mat_z theo be mat mat anime)
 NK_MIN = [False]                       # True: ve min (ban Godot dat co nay khi xuat): nhieu mat
 #                                        hon cho tron, mat/mieng/tay that hon, bo kieu ve tho
 
@@ -1255,6 +1256,8 @@ def nk_cung(m, pts, rong, col, nho=0.0, em=0.0):
 
 def nk_mat_z(x, y):
     """z cua be mat truoc mat (dau + cam) tai (x, y), goc o chan co."""
+    if NK_ANIME[0]:
+        return -nk_an_sau(x, y - NK_MAT_CY) - .0015
     A, B, C = NK_DAU
     cy = NK_MAT_CY
     r = 1.0 - (x / A) ** 2 - ((y - cy) / B) ** 2
@@ -1288,6 +1291,19 @@ def nk_mieng(mo=False):
     m = Mesh()
     y = NK_MAT_CY - .064
     if NK_MIN[0]:
+        cu = NK_ANIME[0]
+        NK_ANIME[0] = True
+        y = NK_MAT_CY - .074
+        if mo:
+            nk_oval(m, 0, y - .002, .015, .011, (92, 30, 36), .0012, n=12)
+            nk_oval(m, 0, y - .005, .009, .004, (196, 96, 104), .0014, n=10)
+        else:
+            nk_cung(m, [(-.009, y + .0012), (-.004, y), (0, y - .0004), (.004, y), (.009, y + .0012)],
+                    .0018, (120, 56, 60), .0012)
+            nk_oval(m, 0, y - .0045, .007, .0022, (206, 140, 136), .0010, n=8)
+        NK_ANIME[0] = cu
+        return m
+    if NK_MIN[0] and False:
         if mo:
             nk_oval(m, 0, y - .004, .036, .024, (50, 22, 26), .003)
             nk_cung(m, [(-.019, y + .004), (0, y + .009), (.019, y + .004)], .006, NK_MOI, .0035)
@@ -1306,8 +1322,9 @@ def nk_mieng(mo=False):
 
 
 def nk_dau(toc=(34, 28, 28), kieu_toc='ngan', mieng=True, mat_na=False, mu=None,
-           da=NK_DA, mat=(56, 38, 30), nu=False, rau=False):
-    """Dau nguoi, goc o chan co. kieu_toc: 'ngan', 'dai', 'buoi', 'bac', 'vuot'."""
+           da=NK_DA, mat=(56, 38, 30), nu=False, rau=False, du=False):
+    """Dau nguoi, goc o chan co. kieu_toc: 'ngan', 'dai', 'buoi', 'bac', 'vuot'.
+    Ban min (Godot): mat anime (du=True: mat nghiem, may chau lai)."""
     A, B, C = NK_DAU
     cy = NK_MAT_CY
     tho = nk_tho()
@@ -1329,12 +1346,17 @@ def nk_dau(toc=(34, 28, 28), kieu_toc='ngan', mieng=True, mat_na=False, mu=None,
                 else:
                     nk_phang(m, sx * .036, cy + .006, .026, .016, (20, 16, 16), .012)
         return m
-    nk_e(m, (0, cy, 0), A, B, C, deu(B), em=NK_DA_EM, nu=8, nv=6)
-    if not tho:
+    if NK_MIN[0]:
+        NK_ANIME[0] = True
+        nk_e(m, (0, cy, 0), A, B, C, deu(B), em=NK_DA_EM, nu=10, nv=8,
+             giu=lambda x, y, z: y > .052 or z > .0)          # so: chi giu phan tren + sau
+        nk_an_mat(m, da, da_d, toc, mat, nu, mieng, du, kieu_toc)
+        NK_ANIME[0] = False
+    else:
+        nk_e(m, (0, cy, 0), A, B, C, deu(B), em=NK_DA_EM, nu=8, nv=6)
+    if not tho and not NK_MIN[0]:
         nk_e(m, (0, cy - .066, -.020), .066, .050, .074, deu(.050), em=NK_DA_EM, nu=6, nv=4,
              giu=lambda x, y, z: z < .0)                     # cam, xuong ham
-    if NK_MIN[0]:
-        nk_mat_min(m, da, da_d, toc, mat, nu, mieng)
     # mat: long trang + con ngoi, long may
     for sx in (-1, 1) if not NK_MIN[0] else ():
         x = sx * .037
@@ -1392,6 +1414,231 @@ def nk_dau(toc=(34, 28, 28), kieu_toc='ngan', mieng=True, mat_na=False, mu=None,
         else:
             m.box((0, cy + .046, -.150), (.18, .012, .085), mu)
     return m
+
+
+# ---------------------------------------------------------------- mat anime (ban Godot)
+NK_AN_W = ((-.126, .003), (-.110, .025), (-.088, .049), (-.064, .070), (-.038, .086), (-.008, .095),
+           (.025, .096), (.058, .087))
+NK_AN_Z = ((-.126, .042), (-.110, .066), (-.088, .083), (-.064, .095), (-.035, .103), (0, .106),
+           (.03, .104), (.058, .097))
+
+
+def nk_noi(bang, y):
+    if y <= bang[0][0]:
+        return bang[0][1]
+    n = len(bang)
+    for i in range(n - 1):
+        y0, v1 = bang[i]
+        y1, v2 = bang[i + 1]
+        if y <= y1:
+            t = (y - y0) / (y1 - y0)
+            v0 = bang[max(0, i - 1)][1] if i > 0 else 2 * v1 - v2
+            v3 = bang[i + 2][1] if i + 2 < n else 2 * v2 - v1
+            return .5 * (2 * v1 + (v2 - v0) * t + (2 * v0 - 5 * v1 + 4 * v2 - v3) * t * t
+                         + (3 * v1 - v0 - 3 * v2 + v3) * t ** 3)        # Catmull-Rom: tron, khong gon
+    return bang[-1][1]
+
+
+def nk_g2(x, y, cx, cy, sx, sy):
+    return math.exp(-((x - cx) / sx) ** 2 - ((y - cy) / sy) ** 2)
+
+
+def nk_an_sau(x, ry):
+    """Do noi ra phia truoc (duong) cua be mat mat anime tai (x, ry), ry tinh tu tam dau."""
+    W = nk_noi(NK_AN_W, ry)
+    s = min(1.0, abs(x) / W)
+    z = nk_noi(NK_AN_Z, ry) * max(0.0, 1 - s ** 2.6) ** .5
+    ax = abs(x)
+    z += .0045 * nk_g2(x, ry, 0, -.030, .006, .016) * (1 - s)        # song mui nho
+    z -= .0035 * nk_g2(ax, ry, .037, -.002, .020, .014)              # mat hoi lom
+    z += .003 * nk_g2(ax, ry, .050, -.040, .022, .026)               # ma bau
+    return z
+
+
+def nk_an_luoi(m, da):
+    """Mat truoc + vo sau cua phan mat (tu tran xuong cam nhon)."""
+    A, B, C = NK_DAU
+    cy = NK_MAT_CY
+    NS, NY = 16, 18
+    y0, y1 = -.126, .058
+    F, Bk = [], []
+    for j in range(NY + 1):
+        ry = y0 + (y1 - y0) * j / NY
+        W = nk_noi(NK_AN_W, ry)
+        zb = max(.03, C * math.sqrt(max(0.0, 1 - (ry / B) ** 2)) * .95)
+        hf, hb = [], []
+        for i in range(NS + 1):
+            sx = -math.cos(math.pi * i / NS)
+            x = sx * W
+            hf.append((x, cy + ry, -nk_an_sau(x, ry)))
+            hb.append((x, cy + ry, zb * math.sqrt(max(0.0, 1 - sx * sx))))
+        F.append(hf)
+        Bk.append(hb)
+    for j in range(NY):
+        for i in range(NS):
+            a, b, c, d = F[j][i], F[j][i + 1], F[j + 1][i + 1], F[j + 1][i]
+            ym = (a[1] + c[1]) / 2 - cy
+            k = .90 + .10 * min(1.0, max(0.0, (ym + .14) / .2))
+            col = tuple(min(255, v * k / .93) for v in da)
+            m.quad(a, b, c, d, col, NK_DA_EM)
+            a, b, c, d = Bk[j][i], Bk[j][i + 1], Bk[j + 1][i + 1], Bk[j + 1][i]
+            m.quad(a, d, c, b, tuple(int(v * .9) for v in da), NK_DA_EM * .8)
+
+
+def nk_dai(m, pts, rongs, col, nho=0.0, em=0.0, len_=1.0):
+    """Dai mau dan len mat: pts [(x, y)], rongs do rong tung diem; len_ = 1: dai nam phia
+    tren duong (mi mat), 0: nam giua."""
+    n = len(pts)
+    tr, du = [], []
+    for i, (x, y) in enumerate(pts):
+        a = pts[min(n - 1, i + 1)]
+        b = pts[max(0, i - 1)]
+        dx, dy = a[0] - b[0], a[1] - b[1]
+        L = math.hypot(dx, dy) or 1e-6
+        nx, ny = -dy / L, dx / L
+        if nx * 0 + ny < 0:
+            nx, ny = -nx, -ny
+        r = rongs[i]
+        lo, hi = (-r * (1 - len_) / 2 - r * 0, r * (1 + len_) / 2) if len_ < 1 else (0.0, r)
+        if len_ < 1:
+            lo, hi = -r / 2, r / 2
+        for arr, k in ((du, lo), (tr, hi)):
+            px, py = x + nx * k, y + ny * k
+            arr.append((px, py, nk_mat_z(px, py) - nho))
+    for i in range(n - 1):
+        m.quad(du[i], du[i + 1], tr[i + 1], tr[i], col, em)
+
+
+def nk_quat(m, pts, col, nho=0.0, em=0.0):
+    """Da giac loi dan len mat (quat tu trong tam)."""
+    n = len(pts)
+    cx = sum(p[0] for p in pts) / n
+    cy_ = sum(p[1] for p in pts) / n
+    c = (cx, cy_, nk_mat_z(cx, cy_) - nho)
+    P = [(x, y, nk_mat_z(x, y) - nho) for x, y in pts]
+    for i in range(n):
+        m.tri(c, P[(i + 1) % n], P[i], col, em)
+
+
+def nk_an_mat(m, da, da_d, toc, mat, nu, mieng, du, kieu_toc):
+    """Mat anime: mat to, trong mat nhieu vong mau, con ngoi, dom sang, mi tren dam co duoi,
+    mi duoi manh, nep mi, long may manh, mui, mieng nho, ma hong, tai."""
+    A, B, C = NK_DAU
+    cy = NK_MAT_CY
+    vua = nk_vua()
+    nk_an_luoi(m, da)
+    toi = lambda c, k: tuple(max(0, min(255, int(v * k))) for v in c)
+    mi = (34, 22, 24)
+    cao = .019 if nu else .015
+    if du:
+        cao *= .72
+    for sx in (-1, 1):
+        xi, xo = .015, .059
+        yi, yo = cy - .002, cy + .006
+        N = 12
+        tren, duoi = [], []
+        for i in range(N + 1):
+            t = i / N
+            x = sx * (xi + (xo - xi) * t)
+            yb = yi + (yo - yi) * t
+            tren.append((x, yb + cao * math.sin(math.pi * t ** .78) * (1 - .25 * t)))
+            duoi.append((x, yb - cao * .95 * math.sin(math.pi * t ** 1.15)))
+        vien = tren + duoi[-2:0:-1]
+        # long trang (tren toi hon vi bong mi)
+        nk_quat(m, vien, (238, 236, 234), .0008)
+        nk_dai(m, [(x, y - .0035) for x, y in tren[1:-1]], [.006] * (N - 1), (196, 186, 190), .0010)
+        # trong mat: vong tron cat theo mi
+        cx, cyy = sx * .037, cy - .001
+        rx, ry_ = .0118 * (1.08 if nu else 1), .0160 * (1.05 if nu else 1)
+        if du:
+            ry_ *= .85
+
+        def kep(x, y):
+            t = min(1.0, max(0.0, (abs(x) - xi) / (xo - xi)))
+            i = min(N - 1, int(t * N))
+            f = t * N - i
+            yt = tren[i][1] + (tren[i + 1][1] - tren[i][1]) * f - .0006
+            yd = duoi[i][1] + (duoi[i + 1][1] - duoi[i][1]) * f + .0006
+            return x, min(yt, max(yd, y))
+        NA = 12 if vua else 16
+        vong = [0, .35, .62, .86, 1.0] if not vua else [0, .5, .86, 1.0]
+        sang = toi(mat, 1.9)
+        for q in range(len(vong) - 1):
+            for i in range(NA):
+                a0, a1 = 2 * math.pi * i / NA, 2 * math.pi * (i + 1) / NA
+                r0, r1 = vong[q], vong[q + 1]
+                P = [kep(cx + math.cos(a) * rx * r, cyy + math.sin(a) * ry_ * r)
+                     for a, r in ((a0, r0), (a1, r0), (a1, r1), (a0, r1))]
+                am = (math.sin(a0) + math.sin(a1)) / 2            # -1 duoi .. 1 tren
+                rm = (r0 + r1) / 2
+                c = [mat[k] + (sang[k] - mat[k]) * max(0.0, -am) * .9 for k in range(3)]
+                c = toi(c, .55 + .45 * min(1.0, rm * 1.15) if rm < .5 else 1.0)
+                if rm > .85:
+                    c = toi(mat, .45)                          # vien trong mat dam
+                if am > .25:
+                    c = toi(c, .72)                            # bong mi phu len nua tren
+                Q = [(x, y, nk_mat_z(x, y) - .0013) for x, y in P]
+                m.quad(Q[0], Q[3], Q[2], Q[1], c)
+        # con ngoi + dom sang
+        nk_quat(m, [kep(cx + math.cos(2 * math.pi * i / 12) * rx * .42,
+                        cyy + .001 + math.sin(2 * math.pi * i / 12) * ry_ * .45) for i in range(12)],
+                (16, 10, 12), .0016)
+        nk_oval(m, cx - .0035, cyy + .0065, .0062, .0074, (255, 255, 255), .0019, em=1.0, n=10)
+        if not vua:
+            nk_oval(m, cx + .0040, cyy - .0072, .0030, .0026, (255, 250, 240), .0019, em=1.0, n=8)
+        # mi tren dam, day dan ra ngoai + duoi vut len
+        w = [.0018 + .0042 * (i / N) ** 1.3 for i in range(N + 1)]
+        nk_dai(m, tren, w, mi, .0022)
+        xo_, yo_ = tren[-1]
+        canh = [(xo_ - sx * .004, yo_ + .0045), (xo_ + sx * .002, yo_ + .0045),
+                (xo_ + sx * .0085, yo_ + .0075), (xo_ + sx * .0015, yo_ - .0005)]
+        nk_quat(m, canh, mi, .0022)
+        if not vua:
+            nk_quat(m, [(xo_ + sx * .0005, yo_ + .002), (xo_ + sx * .0065, yo_ + .001),
+                        (xo_ + sx * .002, yo_ - .002)], mi, .0022)
+        # mi duoi manh (nua ngoai) + nep mi
+        nk_dai(m, duoi[N // 2:], [.0006 + .0014 * (i / (N - N // 2)) for i in range(N - N // 2 + 1)],
+               toi(mi, 1.4), .0020)
+        nk_dai(m, [(x, y + .0065 + .0015 * abs(x - sx * .037) / .02) for x, y in tren[2:-1]],
+               [.0010] * (N - 2), toi(da, .72), .0012)
+        # long may manh cong (nghiem: chau xuong o dau trong)
+        bx = [(sx * (.017 + .044 * t), cy + .032 + (.008 if not du else .002) * math.sin(math.pi * t ** .8)
+               + (-.006 * (1 - t) if du else -.0015 * t)) for t in [i / 8 for i in range(9)]]
+        nk_dai(m, bx, [(.0042 if not nu else .0030) * (1 - .55 * (i / 8)) for i in range(9)],
+               toi(toc, .85), .0014, len_=0.5)
+        if nu:                                                     # ma hong
+            nk_oval(m, sx * .052, cy - .031, .024, .010, (232, 150, 142), .0006, n=14)
+        # tai
+        nk_e(m, (sx * (A - .006), cy - .006, .012), .012, .026, .018, da_d, em=NK_DA_EM * .9, nu=6, nv=5)
+        nk_e(m, (sx * (A - .002), cy - .006, .012), .004, .017, .010, toi(da, .78), nu=5, nv=4)
+    # mui: chi mot vet bong nho + dau mui sang
+    nk_quat(m, [(.0015, cy - .036), (.0055, cy - .040), (.001, cy - .042)], toi(da, .72), .0010)
+    nk_oval(m, -.001, cy - .032, .004, .005, toi(da, 1.07), .0009, n=8)
+    if mieng:
+        m.extend(nk_mieng(False))
+    # toc mai (tru kieu vuot nguoc / toc bac chai)
+    if kieu_toc in ('ngan', 'dai', 'buoi'):
+        dai = .036 if kieu_toc != 'ngan' else .026
+        n_ = 7 if not vua else 5
+        for i in range(n_):
+            u = -1 + 2 * (i + .5) / n_
+            x0 = u * .068
+            dl = dai * (1 - .3 * abs(u)) * (.85 + .3 * ((i * 37) % 7) / 7)
+            # mot chom toc mai: la cong, rong o goc, nhon o ngon, ap sat tran
+            NB = 6
+            tr, ph = [], []
+            for k in range(NB + 1):
+                t = k / NB
+                x = x0 * (1 + .12 * t) + (.006 if i % 2 else -.005) * t * t
+                y = cy + .072 - (.024 + dl) * t
+                rong = (.020 if not vua else .024) * (1 - t) ** .8 + .0008
+                for arr, sg in ((tr, -1), (ph, 1)):
+                    px = x + sg * rong / 2
+                    arr.append((px, y, -nk_an_sau(px, y - cy) - .004 - .006 * math.sin(math.pi * t) - .002))
+            for k in range(NB):
+                m.quad(tr[k], tr[k + 1], ph[k + 1], ph[k], toc)
+                g = lambda p: (p[0], p[1], p[2] + .005)
+                m.quad(g(ph[k]), g(ph[k + 1]), g(tr[k + 1]), g(tr[k]), toi(toc, .8))
 
 
 def nk_mat_min(m, da, da_d, toc, mat, nu, mieng):
@@ -1625,7 +1872,8 @@ def build_person(i):
     leg = nk_chan(pants, giay, HIP[1])              # goc toa do = khop hong
     arm = nk_tay(shirt, L=.63)                      # goc toa do = khop vai
     sit = nk_ngoi(shirt, pants, giay, nu, tay='ban')
-    head = nk_dau(hair, kieu_toc[i], mieng=False, nu=nu)
+    head = nk_dau(hair, kieu_toc[i], mieng=False, nu=nu,
+                  mat=((92, 58, 36), (176, 92, 34), (60, 76, 110))[i])
     import copy
     return nk_muot({'b': body, 'bs': sit, 'h': head, 'm0': nk_mieng(False), 'm1': nk_mieng(True),
             'legL': leg, 'legR': copy.deepcopy(leg),
@@ -11626,7 +11874,11 @@ def ku_build_nguoi(kieu, seed=0):
         kt = 'bac'
     if kieu == 'co_dau':
         kt = 'buoi'
-    d = nk_dau(toc, kt, mat_na=mat_na, mu=mu, nu=nu, rau=(kieu == 'cha'))
+    mau_mat = {'nam': (92, 58, 36), 'nu': (176, 92, 34), 'co_dau': (176, 92, 34), 'chu_re': (92, 58, 36),
+               'cha': (88, 92, 100), 'gac': (70, 56, 40)}.get(kieu, r.choice(((92, 58, 36), (60, 76, 110),
+                                                                            (120, 80, 40), (70, 96, 70))))
+    d = nk_dau(toc, kt, mat_na=mat_na, mu=mu, nu=nu, rau=(kieu == 'cha'), mat=mau_mat,
+               du=(kieu == 'gac'))
     if kieu == 'co_dau':                     # khan voan + hoa cai toc
         if NK_MIN[0]:
             nk_e(d, (0, .02, .135), .15, .30, .030, (246, 246, 244), em=.15, nu=8, nv=6,
@@ -20918,7 +21170,9 @@ def c5_ban_tay(m, p, col=C5_DA_NG):
 def c5_dau_nguoi(kieu):
     """Dau nguoi trong hoi tuong (bo nguoi chung). Goc o CO, mat ngo ve -Z."""
     k = C5_NG_KIEU[kieu]
-    return nk_dau(k['toc'], k['kt'], nu=k['dai'])
+    return nk_dau(k['toc'], k['kt'], nu=k['dai'],
+                  mat={'me': (150, 84, 40), 'bo': (78, 54, 36), 'nguoi_la': (60, 50, 44)}.get(kieu, (92, 58, 36)),
+                  du=(kieu == 'nguoi_la'))
 
 
 def c5_than_dung(kieu):
