@@ -1328,7 +1328,7 @@ func update(dt: float) -> void:
 	# --- hieu ung + nhac
 	if not (P.state in ["chet", "an"]) and zone == "san":
 		L["pet_light"]["pos"] = P.tam() + Vector3(0, -.6, 0)
-		L["pet_light"]["it"] = (2.4 if P.dang_yeu() else .9) + .25 * sin(total * 5)
+		L["pet_light"]["it"] = (2.0 if P.dang_yeu() else .45) + .15 * sin(total * 5)
 	elif phase != "TAN":
 		L["pet_light"]["it"] = 0.0
 	flash = maxf(0.0, flash - dt * 1.6)
@@ -1738,6 +1738,22 @@ func xuat_quai(thu_muc: String) -> void:
 				n += 1
 		f.close()
 		print("[xuat] gd", gd_, " dinh=", n)
+	# tung bo phan rieng (de soi)
+	for pr in [["dau", [P.dau, P.ham]], ["than", [P.than]], ["tay", [P.tay[0][2]]]]:
+		var f := FileAccess.open("%s/bp_%s.bin" % [thu_muc, pr[0]], FileAccess.WRITE)
+		for nd in pr[1]:
+			var T := Transform3D.IDENTITY
+			if nd == P.ham:
+				T = Transform3D(Basis(Vector3.RIGHT, .5), Vector3(0, -.02, .18))
+			var a: Array = nd.mi.mesh.surface_get_arrays(0)
+			var vx: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var co: PackedColorArray = a[Mesh.ARRAY_COLOR]
+			var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+			for i in vx.size():
+				var v := T * vx[i] * (4.0 if pr[0] == "tay" else 1.0)
+				for x in [v.x, v.y, v.z, co[i].r, co[i].g, co[i].b, uv[i].x]:
+					f.store_float(x)
+		f.close()
 
 
 func thu_tu_dong() -> void:

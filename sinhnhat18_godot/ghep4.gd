@@ -121,14 +121,10 @@ func _init(N: Dictionary, k: Dictionary, at: Vector2, kh = null) -> void:
 		nodes += x.nodes
 	if kh != null:
 		var vat: Material = kh.vats[0]
-		var mm := Quai4Them.mesh_mat(vat)
-		for i in 2:
-			mat_de.append(Quai4Them.them(kh, "pet4.mat_de.%d" % i, mm))
+		VatTeHinh.ap_dung(self, vat)            # hinh moi: xac khau va + dau de tro so (vat_te_hinh.gd)
+		var mm := VatTeHinh.mat_mesh(vat)
 		for i in 7:
 			mat_co.append(Quai4Them.them(kh, "pet4.mat_co.%d" % i, mm))
-		var mg := Quai4Them.mesh_gai(vat)
-		for i in 7:
-			gai.append(Quai4Them.them(kh, "pet4.gai.%d" % i, mg))
 		var mc := Quai4Them.mesh_cuc(vat)
 		var mv := Quai4Them.mesh_vong(vat, .16, .02, Color(1.0, .16, .06), 2.2)
 		for i in 3:
@@ -1002,10 +998,10 @@ func sync() -> void:
 				x.dat(cong(goc_co, T_, x.nodes.size(), total_t(), .9, .25, i))
 			else:
 				var a := yaw + (i - (n - 1) / 2.0) * .55
-				var dai := 2.2 * k_tan
-				var T_ := goc_co + Vector3(sin(a) * dai * .8, 1.2 * k_tan + .3 * sin(walk + i), cos(a) * dai * .8)
+				var dai := 1.55 * k_tan
+				var T_ := goc_co + Vector3(sin(a) * dai * .8, .55 * k_tan + .25 * sin(walk + i), cos(a) * dai * .8)
 				T_ = goc_co + (T_ - goc_co) * maxf(.06, mx)
-				x.dat(cong(goc_co, T_, x.nodes.size(), total_t(), .5, .45, i * 1.7))
+				x.dat(cong(goc_co, T_, x.nodes.size(), total_t(), .35, .32, i * 1.7))
 	else:
 		for x in xuc:
 			x.an()
