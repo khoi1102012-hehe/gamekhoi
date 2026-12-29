@@ -25,6 +25,8 @@ var torch_batt_mang := 120.0
 var mat: NutP
 var mat_v0: PackedVector3Array
 var mat_v1: PackedVector3Array
+var mat_v2: PackedVector3Array   # hinh nham mat (thay cho bop dep ca mat khi chop)
+var _nham_ve := -1.0
 var mat_arr: Array
 var cuoi := 0.0
 var cuoi_t := 0.0
@@ -99,9 +101,15 @@ func bat_dau() -> void:
 	for i in 9:
 		bui.append(N["bui.%d" % i])
 	mat = N["mat"]
+	# hinh moi cua Chua Quy + canh tay (chua_quy_hinh.gd) thay luoi cu trong c5.bin
+	var vat0: Material = c5.vats[0]
+	_thay_hinh(mat, ChuaQuyHinh.cq_mat(vat0, 0.0, 0.0))
+	_thay_hinh(N["tay"], ChuaQuyHinh.cq_tay(vat0))
+	_thay_hinh(N["tay_bop"], ChuaQuyHinh.cq_ban_tay(vat0))
 	mat_arr = mat.mi.mesh.surface_get_arrays(0)
 	mat_v0 = mat_arr[Mesh.ARRAY_VERTEX]
-	mat_v1 = N["mat_cuoi"].mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	mat_v1 = ChuaQuyHinh.cq_mat(vat0, 1.0, 0.0).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	mat_v2 = ChuaQuyHinh.cq_mat(vat0, 0.0, 1.0).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	N["mat_cuoi"].visible = false
 	for i in 2:
 		nam.append(N["nam.%d" % i])
@@ -273,12 +281,19 @@ func cho_mat() -> Vector3:
 			pos.z - cos(mat_a) * mat_xa)
 
 
-func dat_cuoi(k: float) -> void:
-	# mat dang cuoi: tron dinh hai hinh mat (binh thuong / cuoi) nhu mat.V ben Python
+func _thay_hinh(nd: NutP, m: ArrayMesh) -> void:
+	nd.mi.mesh = m
+	var bb := m.get_aabb()
+	nd.bc = bb.get_center()
+	nd.br = bb.size.length() / 2 + .01
+
+
+func dat_cuoi(k: float, nham := 0.0) -> void:
+	# mat dang cuoi / nham: tron dinh cac hinh mat (binh thuong, cuoi, nham)
 	var v := PackedVector3Array()
 	v.resize(mat_v0.size())
 	for i in mat_v0.size():
-		v[i] = mat_v0[i] + (mat_v1[i] - mat_v0[i]) * k
+		v[i] = mat_v0[i] + (mat_v1[i] - mat_v0[i]) * k + (mat_v2[i] - mat_v0[i]) * nham
 	mat_arr[Mesh.ARRAY_VERTEX] = v
 	var m: ArrayMesh = mat.mi.mesh
 	var vat = m.surface_get_material(0)
@@ -310,13 +325,14 @@ func dien_mat(dt: float) -> void:
 	cuoi_t = maxf(0.0, cuoi_t - dt)
 	var muc := 1.0 if cuoi_t > 0 else 0.0
 	cuoi += (muc - cuoi) * minf(1.0, dt * 7.0)
-	if absf(cuoi - _cuoi_ve) > .004:
+	var nham := 1.0 - clampf(mat_mo * chop, 0.0, 1.0)
+	if absf(cuoi - _cuoi_ve) > .004 or absf(nham - _nham_ve) > .01:
 		_cuoi_ve = cuoi
-		dat_cuoi(cuoi)
+		_nham_ve = nham
+		dat_cuoi(cuoi, nham)
 	var rung := cuoi * absf(sin(total * 11.0)) * .10
-	var sy := maxf(.02, mat_mo * chop)
 	mat.Rm = rot_y(yw) * rot_x(pt) * rot_z(sin(total * 5.5) * .05 * cuoi) \
-			* Basis.from_scale(Vector3(s, s * sy, s))
+			* Basis.from_scale(Vector3(s, s, s))
 	mat.pos = mat_p + Vector3(0, rung, 0)
 	# cai tay nho thoi ra tu con mat, vuon NGANG toi co, tu tu
 	var k_muc := 1.0 if tay_ra else 0.0
@@ -327,12 +343,8 @@ func dien_mat(dt: float) -> void:
 	N["ban_tay"].visible = false
 	N["tay_bop"].visible = hien
 	if hien:
-		var co_y := e.y - .24                            # ngang tam co nguoi choi
-		var n := Vector3(d.x, 0, d.z)
-		n /= maxf(1e-4, n.length())
-		var ben := Vector3(n.z, 0, -n.x)                 # vuon cheo tu phia duoi ben phai con mat
-		var goc: Vector3 = mat_p + n * (K["C5_MAT_R"] * .55) + ben * 1.55
-		goc.y = co_y + .05
+		# tay thoi ra tu cai mieng cuoi cua Chua Quy
+		var goc: Vector3 = mat_p + mat.Rm * Vector3(0, -1.5, .1)
 		tay_goc = goc
 		var co := e + rot_y(yaw) * Vector3(0, -.24, -.13)
 		var u := tay_k
