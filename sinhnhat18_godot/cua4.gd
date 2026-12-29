@@ -1698,6 +1698,48 @@ var _chup := {}
 var _st_cu := ""
 
 
+func xuat_quai(thu_muc: String) -> void:
+	# moi giai doan: dung im ngay giua, ghi tam giac (x y z r g b em) float32 ra file .bin
+	vao_san()
+	seq = []
+	var P := pet
+	for gd_ in [1, 2, 3]:
+		P.gd = gd_
+		P.pos = Vector3(0, 0, 0)
+		P.yaw = 0.0
+		P.doi("ngam")
+		P.t = .6
+		P.walk = 1.3
+		P.ngua = 0.0
+		P.y = 0.0
+		P.om = null
+		P.moc = 1.0
+		P.moc_xuc = 1.0
+		P.cao_ep = null
+		P._giat = 0.0
+		P._lac = 0.0
+		P._chop = 0.0
+		P.sync()
+		var f := FileAccess.open("%s/quai_gd%d.bin" % [thu_muc, gd_], FileAccess.WRITE)
+		var n := 0
+		for nd in P.nodes:
+			if not nd.visible or nd.mi == null:
+				continue
+			nd.ap()
+			var T: Transform3D = nd.mi.transform
+			var a: Array = nd.mi.mesh.surface_get_arrays(0)
+			var vx: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var co: PackedColorArray = a[Mesh.ARRAY_COLOR]
+			var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+			for i in vx.size():
+				var v := T * vx[i]
+				for x in [v.x, v.y, v.z, co[i].r, co[i].g, co[i].b, uv[i].x]:
+					f.store_float(x)
+				n += 1
+		f.close()
+		print("[xuat] gd", gd_, " dinh=", n)
+
+
 func thu_tu_dong() -> void:
 	var S := OS.get_environment("SN18_C4")
 	if S == "":
@@ -1718,6 +1760,11 @@ func thu_tu_dong() -> void:
 		_tt = 0.0
 		print("[c4] buoc ", _tb, " phase=", phase, " pos=", pos)
 	go["move"] = Vector2.ZERO
+	if _tb == 0 and OS.get_environment("SN18_C4_XUAT") != "":   # xuat luoi 3D con quai (xem rieng)
+		xuat_quai(OS.get_environment("SN18_C4_XUAT"))
+		get_tree().quit()
+		_tb = 99
+		return
 	if _tb == 0 and OS.get_environment("SN18_C4_DANH") != "":   # vao thang tran danh (quay video)
 		inv["sung_phep"] = true
 		inv["sg"] = true
