@@ -342,20 +342,21 @@ static func dau_mesh(vat: Material) -> ArrayMesh:
 			c = c.lerp(THIT_TOI, .75)              # mang long tuot, lo thit
 		return c
 	var mom_mau := func(p: Vector3) -> Color:
-		if p.y > .17 and vet(p, 3.0) < .45:
+		if p.y > .17 and p.z > .30 and vet(p, 3.0) < .45:
 			return XUONG                          # so tro ra
 		return LONG.lerp(THIT_TOI, .5) if vet(p, 2.2) > 0 else LONG
 	# co + so
 	b.ong([Vector3(0, .16, -.08), Vector3(0, .22, .06)], [.11, .13], long_, 8, false)
 	b.khau_vong(Vector3(0, .17, -.045), .112, Vector3(0, .3, 1).normalized(), 10)
-	b.cau(Vector3(0, .30, .10), Vector3(.16, .15, .17), long_, 12, 8, .08)
+	b.cau(Vector3(0, .30, .10), Vector3(.16, .15, .17), long_, 12, 8, .05)
+	b.cau(Vector3(0, .30, .22), Vector3(.145, .125, .15), long_, 12, 8, .03)       # tran noi so voi mom (khong ho)
 	# mom de: ngan, tron, thon dan
 	var mom := []
 	var rs := []
 	for k in 7:
 		var s_ := k / 6.0
-		mom.append(Vector3(0, lerpf(.28, .155, s_) - .02 * sin(s_ * PI), lerpf(.20, .62, s_)))
-		rs.append(lerpf(.125, .052, pow(s_, 1.2)))
+		mom.append(Vector3(0, lerpf(.28, .155, s_) - .02 * sin(s_ * PI), lerpf(.13, .62, s_)))
+		rs.append(lerpf(.115, .052, pow(s_, 1.2)) * (.85 if k == 0 else 1.0))     # khuc dau chim trong tran
 	b.ong(mom, rs, mom_mau, 9, true, 0.0, .12)
 	for sx in [-1.0, 1.0]:
 		b.cau(Vector3(sx * .025, .165, .62), Vector3(.014, .01, .008), CHI, 5, 3)          # lo mui
@@ -370,10 +371,12 @@ static func dau_mesh(vat: Material) -> ArrayMesh:
 			b.chop(g, g + Vector3(0, -.055 - .025 * (k % 2), .008), .012, XUONG)
 	# hoc mat sau hoam + con nguoi do ruc
 	for sx in [-1.0, 1.0]:
-		b.cau(Vector3(sx * .105, .335, .255), Vector3(.062, .052, .056), CHI, 8, 5)
-		b.cau(Vector3(sx * .118, .336, .285), Vector3(.032, .026, .028), DO_RUC, 7, 5, 0.0, 2.4)
-		b.chop(Vector3(sx * .118, .336, .30), Vector3(sx * .118, .336, .315), .006, Color(.1, 0, 0))   # dong tu doc
-		b.khoi(Vector3(sx * .10, .392, .26), Vector3(.065, 0, 0), Vector3(0, .016, 0), Vector3(0, 0, .035), long_)
+		# hoc mat lom sat mat tran (khong loi ra ngoai), con nguoi do nam trong hoc
+		b.cau(Vector3(sx * .127, .332, .262), Vector3(.016, .044, .05), CHI, 8, 5)
+		b.cau(Vector3(sx * .134, .332, .268), Vector3(.010, .022, .024), DO_RUC, 7, 5, 0.0, 2.4)
+		b.khoi(Vector3(sx * .1445, .332, .268), Vector3(.002, 0, 0), Vector3(0, .016, 0), Vector3(0, 0, .0035), Color(.08, 0, 0))   # dong tu doc
+		# go may nho, bam sat so
+		b.ong([Vector3(sx * .085, .392, .20), Vector3(sx * .105, .385, .26), Vector3(sx * .09, .375, .31)], [.018, .02, .014], long_, 5)
 	# sung xoan kieu cuu duc
 	for sx in [-1.0, 1.0]:
 		var pts := []
@@ -392,8 +395,8 @@ static func dau_mesh(vat: Material) -> ArrayMesh:
 	# rau de bet mau
 	for k in 4:
 		var x := -.03 + k * .02
-		var g := Vector3(x, .10, .34 + .02 * (k % 2))
-		b.chop(g, g + Vector3(x * .5, -.16 - .04 * (k % 2), -.03), .018, LONG.lerp(MAU, .4 * (k % 2)), 4)
+		var g := Vector3(x, .17, .26 + .02 * (k % 2))
+		b.chop(g, g + Vector3(x * .5, -.13 - .03 * (k % 2), -.02), .022, LONG.lerp(MAU, .4 * (k % 2)), 5)
 	# mau va da rach lung lang o gay co
 	for i in 7:
 		var a := TAU * i / 7
