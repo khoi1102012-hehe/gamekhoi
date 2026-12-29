@@ -1348,8 +1348,6 @@ def nk_dau(toc=(34, 28, 28), kieu_toc='ngan', mieng=True, mat_na=False, mu=None,
         return m
     if NK_MIN[0]:
         NK_ANIME[0] = True
-        nk_e(m, (0, cy, 0), A, B, C, deu(B), em=NK_DA_EM, nu=10, nv=8,
-             giu=lambda x, y, z: y > .052 or z > .0)          # so: chi giu phan tren + sau
         nk_an_mat(m, da, da_d, toc, mat, nu, mieng, du, kieu_toc)
         NK_ANIME[0] = False
     else:
@@ -1390,8 +1388,8 @@ def nk_dau(toc=(34, 28, 28), kieu_toc='ngan', mieng=True, mat_na=False, mu=None,
         nk_e(m, (0, cy + .010, .006), A + .010, B + .010, C + .014, toc, nu=8, nv=6,
              giu=lambda x, y, z: y > han or (z > .030 and y > -.075)
              or (z > -.005 and y > -.020))
-        if tho:
-            pass
+        if tho or (NK_MIN[0] and kieu_toc != 'vuot'):
+            pass                              # ban anime da co toc mai rieng
         elif kieu_toc == 'ngan':              # mai lech
             nk_e(m, (-.022, cy + .088, -.070), .070, .026, .040, toc, nu=5, nv=3)
         elif kieu_toc == 'vuot':              # vuot nguoc ra sau
@@ -1418,9 +1416,14 @@ def nk_dau(toc=(34, 28, 28), kieu_toc='ngan', mieng=True, mat_na=False, mu=None,
 
 # ---------------------------------------------------------------- mat anime (ban Godot)
 NK_AN_W = ((-.126, .003), (-.110, .025), (-.088, .049), (-.064, .070), (-.038, .086), (-.008, .095),
-           (.025, .096), (.058, .087))
+           (.025, .096), (.058, .087), (.080, .0735), (.098, .057), (.112, .038), (.120, .018),
+           (.124, .002))
 NK_AN_Z = ((-.126, .042), (-.110, .066), (-.088, .083), (-.064, .095), (-.035, .103), (0, .106),
-           (.03, .104), (.058, .097))
+           (.03, .104), (.058, .097), (.080, .081), (.098, .064), (.112, .043), (.120, .021),
+           (.124, .002))
+# do sau phia sau dau (gay, so sau) theo do cao
+NK_AN_SAU = ((-.126, .030), (-.100, .055), (-.070, .085), (-.035, .102), (0, .107), (.04, .101),
+             (.080, .081), (.100, .062), (.112, .043), (.120, .021), (.124, .002))
 
 
 def nk_noi(bang, y):
@@ -1459,13 +1462,13 @@ def nk_an_luoi(m, da):
     """Mat truoc + vo sau cua phan mat (tu tran xuong cam nhon)."""
     A, B, C = NK_DAU
     cy = NK_MAT_CY
-    NS, NY = 16, 18
-    y0, y1 = -.126, .058
+    NS, NY = 16, 28
+    y0, y1 = -.126, .124
     F, Bk = [], []
     for j in range(NY + 1):
         ry = y0 + (y1 - y0) * j / NY
         W = nk_noi(NK_AN_W, ry)
-        zb = max(.03, C * math.sqrt(max(0.0, 1 - (ry / B) ** 2)) * .95)
+        zb = nk_noi(NK_AN_SAU, ry)
         hf, hb = [], []
         for i in range(NS + 1):
             sx = -math.cos(math.pi * i / NS)
@@ -1700,6 +1703,9 @@ def nk_than(ao, quan, nu=False, co_y=.60, vai_y=.53, rong=1.0, that_lung=True,
                     (0, .37 * k, -.006, .172 * w, .118), (0, vai_y - .020, -.002, .196 * w, .108),
                     (0, vai_y + .018, 0, .168 * w, .090), (0, co_y - .030, .002, .100, .070),
                     (0, co_y - .004, .004, .062, .056)], ao)
+    if NK_MIN[0]:                                   # bap vai: noi than voi canh tay, khong ho
+        for sx in (-1, 1):
+            nk_e(m, (sx * .212 * w, vai_y - .004, -.002), .078, .056, .064, ao, nu=7, nv=5)
     yt = co_y - .004 if not nk_tho() else co_y - .030
     m.extend(nk_nap(yt, .062 if not nk_tho() else .100, .056 if not nk_tho() else .070,
                     NK_DA_D))                                   # bit mieng co ao
