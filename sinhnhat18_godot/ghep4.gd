@@ -93,11 +93,22 @@ var _vong := 1.0
 var _vong_t := 2.0
 var _cu := ""
 var _chop := 0.0
+# --- kieu sat thu (Khoi: nhanh, co dong, tron khoi man hinh, kho chiu; dam be lai)
+var nhin_ng := Vector2(0, -1)   # huong nguoi choi dang nhin (cua4 dat moi khung)
+var toi := 0.0                  # 0..1 bong toi phu kin san (cua4 doc de lam toi canh)
+var toi_t := 0.0
+var luot_dir := Vector2.ZERO
+var _sau_luot := "ngam"
+var _ne := false
+var _ne_cd := 0.0
+var _cao_n := 0
+var _tron_n := 0
+var _diem_tron := Vector2.ZERO
 
 
 func _init(N: Dictionary, k: Dictionary, at: Vector2, kh = null) -> void:
 	K = k
-	K["C4G_DON"].merge({"lao": 24, "phun": 14, "song": 18})
+	K["C4G_DON"].merge({"lao": 12, "phun": 8, "song": 10, "tap": 10})
 	than = N["pet.than"]
 	dau = N["pet.dau"]
 	ham = N["pet.ham"]
@@ -243,6 +254,8 @@ func banh(sat: float) -> bool:
 	if state in ["chet", "bien", "an", "cho"]:
 		return false
 	hp -= sat * (K["C4G_YEU"] if dang_yeu() else 1.0)
+	if state in ["ngam", "rinh"] and _ne_cd <= 0 and randf() < [.10, .14, .18][gd - 1]:
+		_ne = true      # trung dan -> luot ne sang ngang
 	if hp <= 0:
 		hp = 0.0
 		doi("chet")
@@ -301,6 +314,9 @@ func update(dt: float, px: float, pz: float, ev: Array):
 	var g := gd - 1
 	var nhanh: float = [1.0, 1.25, 1.55][g]
 	var CD: Array = K["C4G_CD"]
+	_ne_cd = maxf(0.0, _ne_cd - dt)
+	toi_t = maxf(0.0, toi_t - dt) if s in ["ngam", "luot", "tron", "rinh", "tap_bao", "tap", "lui", "cao_bao", "cao", "vo_bao", "vo", "ngua"] else 0.0
+	toi = minf(1.0, toi + dt * 1.6) if toi_t > 0 else maxf(0.0, toi - dt * (.8 if s != "cho" else 3.0))
 	if s in ["an", "chet", "bien"]:
 		an_dan()
 	else:
@@ -345,13 +361,13 @@ func update(dt: float, px: float, pz: float, ev: Array):
 		quay_ve(p, dt, 4.0)
 		lun = minf(1.0, lun + dt * 2.5)
 		mom = minf(1.0, mom + dt * 2)
-		if t >= [.85, .7, .55][g]:
+		if t >= [.55, .45, .36][g]:
 			ev.append(["ru", .9])
 			lun = 0.0
 			doi("vo")
 	elif s == "vo":
-		var k := minf(1.0, t / .62)
-		var kk := minf(1.0, dt / maxf(.04, .62 - t + 1e-3))
+		var k := minf(1.0, t / .45)
+		var kk := minf(1.0, dt / maxf(.04, .45 - t + 1e-3))
 		pos.x += (dich.x - pos.x) * kk
 		pos.z += (dich.y - pos.z) * kk
 		y = sin(k * PI) * 2.6
@@ -362,7 +378,7 @@ func update(dt: float, px: float, pz: float, ev: Array):
 			ev.append(["dam", 1.0])
 			doi("ngua")
 	elif s == "ngua":
-		var het: float = [1.5, 1.2, .95][g]
+		var het: float = [1.3, 1.05, .85][g]
 		ngua = minf(1.0, ngua + dt * 4) if t < het - .3 else maxf(0.0, ngua - dt * 4)
 		mom = .6 + .4 * absf(sin(t * 9))
 		if t >= het:
@@ -372,19 +388,33 @@ func update(dt: float, px: float, pz: float, ev: Array):
 	elif s == "cao_bao":
 		quay_ve(p, dt, 5.0)
 		tay_cao = minf(1.0, tay_cao + dt * 3)
-		if t >= [.55, .45, .38][g]:
+		var bao: float = [.42, .34, .28][g] if _cao_n == 0 else .2
+		if _cao_n > 0:
+			# lan toi sat nguoi giua cac don cao
+			var f_ := Vector2(px - pos.x, pz - pos.z)
+			if f_.length() > 2.0:
+				f_ = f_.normalized()
+				pos.x += f_.x * 9.0 * dt
+				pos.z += f_.y * 9.0 * dt
+				walk += dt * 14.0
+		if t >= bao:
 			if d < 3.4:
 				trung = "cao"
 			ev.append(["cao", 1.0])
+			_cao_n += 1
 			doi("cao")
 	elif s == "cao":
-		tay_cao = maxf(0.0, tay_cao - dt * 4)
-		if t >= .4:
-			cd = CD[g] * .7
-			doi("ngam")
+		tay_cao = maxf(0.0, tay_cao - dt * 6)
+		if t >= .2:
+			if _cao_n < [2, 3, 3][g] and d < 5.0:
+				tay_cao = 0.0
+				doi("cao_bao")          # don lien hoan
+			else:
+				_cao_n = 0
+				doi("lui")              # danh xong la rut, kieu sat thu
 	elif s == "quat_bao":
 		quay_ve(p, dt, 2.0)
-		quat_k = minf(1.0, t / [1.0, .85, .7][g])
+		quat_k = minf(1.0, t / [.75, .62, .5][g])
 		if quat_k >= 1.0:
 			if d < K["C4G_QUAT_R"]:
 				trung = "quat"
@@ -400,7 +430,7 @@ func update(dt: float, px: float, pz: float, ev: Array):
 		if t < .25:
 			quay_ve(p, dt, 6.0)
 			dat_dam(p)
-		if t >= [.95, .8, .7][g]:
+		if t >= [.7, .6, .5][g]:
 			ev.append(["trung", .7])
 			doi("dam")
 	elif s == "dam":
@@ -415,7 +445,7 @@ func update(dt: float, px: float, pz: float, ev: Array):
 			ev.append(["dam", .8])
 			doi("ket")
 	elif s == "ket":
-		if t >= [1.4, 1.15, .95][g]:
+		if t >= [1.1, .9, .75][g]:
 			doi("rut")
 	elif s == "rut":
 		xa_dam = maxf(0.0, 1.0 - t / .35)
@@ -435,14 +465,14 @@ func update(dt: float, px: float, pz: float, ev: Array):
 		huong_dam = [[pos.x, pos.z, f.x, f.y]]
 		if qua(.05):
 			ev.append(["roar", .8])
-		if t >= [.95, .8, .65][g]:
+		if t >= [.6, .5, .42][g]:
 			lao_dir = f
 			lao_trung = false
 			lun = 0.0
 			ev.append(["ru", 1.0])
 			doi("lao")
 	elif s == "lao":
-		var v := 15.0 + 2.0 * g
+		var v := 19.0 + 2.0 * g
 		pos.x += lao_dir.x * v * dt
 		pos.z += lao_dir.y * v * dt
 		walk += dt * 16.0
@@ -463,7 +493,7 @@ func update(dt: float, px: float, pz: float, ev: Array):
 			huong_dam = []
 			_lac = 0.0
 			doi("ngua")
-		elif t >= .85:
+		elif t >= .7:
 			huong_dam = []
 			_lac = 0.0
 			cd = CD[g] * .8
@@ -474,7 +504,7 @@ func update(dt: float, px: float, pz: float, ev: Array):
 		mom = minf(1.0, mom + dt * 3)
 		if qua(.05):
 			ev.append(["growl", .9])
-		if t >= [.9, .8, .65][g]:
+		if t >= [.6, .5, .42][g]:
 			ban_cuc(p, 1 if gd < 3 else 3)
 			ev.append(["toe", .8])
 			ev.append(["ru", .7])
@@ -482,9 +512,12 @@ func update(dt: float, px: float, pz: float, ev: Array):
 	elif s == "phun":
 		ngua = maxf(0.0, ngua - dt * 2.5)
 		mom = maxf(0.0, mom - dt * 2)
-		if t >= .45:
+		if t >= .3:
 			cd = CD[g]
-			doi("ngam")
+			if randf() < .6:
+				_bat_luot(p, 1.0 if randf() < .5 else -1.0)
+			else:
+				doi("ngam")
 	elif s == "dap_bao":
 		# nhay vot len cao roi dam xuong -> song chan dong lan ra, phai nhay qua
 		var k := minf(1.0, t / .75)
@@ -512,10 +545,123 @@ func update(dt: float, px: float, pz: float, ev: Array):
 		if t >= .7:
 			cd = CD[g]
 			doi("ngam")
+	elif s == "luot":
+		# luot ngang cuc nhanh (ne dan, doi cho)
+		var v := 17.0 + 2.0 * g
+		pos.x += luot_dir.x * v * dt
+		pos.z += luot_dir.y * v * dt
+		walk += dt * 22.0
+		lun = .55
+		if t >= .26:
+			_lac = 0.0
+			lun = 0.0
+			doi(_sau_luot)
+			_sau_luot = "ngam"
+	elif s == "tron":
+		# chay vong ra sau lung nguoi choi, ra khoi tam mat
+		var sau := p - nhin_ng * 6.0
+		var den := sau - Vector2(pos.x, pos.z)
+		var v := 13.0 + 2.0 * g
+		var tu_ng := Vector2(pos.x - px, pos.z - pz)
+		var mv := den.normalized()
+		if tu_ng.length() < 6.0:
+			var day := (6.0 - tu_ng.length()) / 6.0
+			mv = (mv + tu_ng.normalized() * (.6 + 2.0 * day)).normalized()   # vong rong, khong cat qua mat nguoi choi
+		if den.length() > .6:
+			pos.x += mv.x * v * dt
+			pos.z += mv.y * v * dt
+			yaw = lerp_angle(yaw, atan2(mv.x, mv.y), minf(1.0, dt * 12.0))
+		walk += dt * 20.0
+		_lac = .18 * sin(t * 18)
+		var ngoai := nhin_ng.dot(tu_ng.normalized()) < -.15
+		if (ngoai and den.length() < 1.8) or t >= 1.5:
+			_lac = 0.0
+			doi("rinh")
+	elif s == "rinh":
+		# rinh sau lung: bo cham, ram gu; nguoi choi quay lai thay -> luot di hoac vo luon
+		quay_ve(p, dt, 8.0)
+		lun = minf(.8, lun + dt * 3)
+		var tu_ng := Vector2(pos.x - px, pos.z - pz)
+		if d > 3.2:
+			var f_ := -tu_ng.normalized()
+			pos.x += f_.x * 2.2 * dt
+			pos.z += f_.y * 2.2 * dt
+			walk += dt * 4.0
+		if qua(.05):
+			ev.append(["growl", .55])
+		var bi_thay := nhin_ng.dot(tu_ng.normalized()) > .55
+		if bi_thay and t > .12:
+			lun = 0.0
+			if _tron_n < 2 and randf() < .55:
+				_tron_n += 1
+				doi("tron")             # bi phat hien -> bien mat lan nua
+			else:
+				doi("tap_bao")
+		elif t >= [.9, .7, .55][g]:
+			doi("tap_bao")
+	elif s == "tap_bao":
+		quay_ve(p, dt, 12.0)
+		lun = minf(1.0, lun + dt * 5)
+		mom = minf(1.0, mom + dt * 5)
+		if qua(.02):
+			ev.append(["roar", .75])
+		if t >= [.45, .38, .32][g]:
+			lao_dir = Vector2(px - pos.x, pz - pos.z).normalized()
+			lao_trung = false
+			lun = 0.0
+			doi("tap")
+	elif s == "tap":
+		var v := 20.0 + 2.0 * g
+		pos.x += lao_dir.x * v * dt
+		pos.z += lao_dir.y * v * dt
+		y = sin(minf(1.0, t / .35) * PI) * .9
+		walk += dt * 18.0
+		if not lao_trung and Vector2(px - pos.x, pz - pos.z).length() < 1.5 * TO:
+			lao_trung = true
+			trung = "tap"
+		if t >= .35:
+			y = 0.0
+			_tron_n = 0
+			doi("lui")
+	elif s == "lui":
+		# danh xong rut ra xa that nhanh (hit and run)
+		var f_ := Vector2(pos.x - px, pos.z - pz).normalized()
+		var ngang := Vector2(f_.y, -f_.x) * _vong
+		var mv := (f_ + ngang * .6).normalized()
+		pos.x += mv.x * 14.0 * dt
+		pos.z += mv.y * 14.0 * dt
+		walk += dt * 20.0
+		mom = maxf(0.0, mom - dt * 3)
+		quay_ve(p, dt, 6.0)
+		if t >= .45:
+			cd = CD[g]
+			doi("ngam")
+	elif s == "gao_toi":
+		# gao goi bong toi phu kin san
+		quay_ve(p, dt, 4.0)
+		ngua = minf(.35, ngua + dt * 1.5)
+		mom = 1.0
+		rung = .03
+		if qua(.02):
+			ev.append(["roar", 1.0])
+			ev.append(["rumble", .7])
+		if t >= .9:
+			ngua = 0.0
+			rung = 0.0
+			toi_t = [0.0, 6.0, 7.5][g]
+			ev.append(["heart", .9])
+			_tron_n = 0
+			doi("tron")
 	else:
-		quay_ve(p, dt, 3.5)
+		quay_ve(p, dt, 5.0)
 		mom = maxf(0.0, mom - dt)
 		cd -= dt
+		if _ne:
+			_ne = false
+			_ne_cd = 1.4
+			_bat_luot(p, 1.0 if randf() < .5 else -1.0)
+			sync()
+			return trung
 		# di vong quanh nguoi choi, doi huong bat chot, buoc giat giat (khong lui thang mot duong)
 		_vong_t -= dt
 		if _vong_t <= 0:
@@ -523,17 +669,24 @@ func update(dt: float, px: float, pz: float, ev: Array):
 			if randf() < .6:
 				_vong = -_vong
 		var f := truoc_mat()
+		# luon di ve phia lam lech khoi tam mat nguoi choi
+		var tu_ng := Vector2(pos.x - px, pos.z - pz)
+		var cheo := nhin_ng.x * tu_ng.y - nhin_ng.y * tu_ng.x
+		if _vong_t > 0 and randf() < dt * 1.5:
+			_vong = -1.0 if cheo > 0 else 1.0
 		var ngang := Vector2(f.y, -f.x) * _vong
-		var muon := 3.5 if gd == 1 else 5.5
+		var muon := 4.0 if gd == 1 else 5.5
 		var tien := 1.0 if d > muon + 1.0 else (-.6 if d < 2.4 else .15)
 		var mv := f * tien + ngang * .8
-		var v: float = K["C4G_SPD"][g] * (.55 + .45 * absf(sin(t * 2.7)))
+		var v: float = K["C4G_SPD"][g] * (.65 + .35 * absf(sin(t * 3.1)))
 		mv = mv.normalized()
 		pos.x += mv.x * v * dt
 		pos.z += mv.y * v * dt
 		walk += dt * 5.5 * nhanh
 		_lac += (_vong * .14 - _lac) * minf(1.0, dt * 3)
-		if cd <= 0:
+		if cd > .15 and randf() < dt * .9:
+			_bat_luot(p, _vong)          # giat luot ngang bat chot
+		elif cd <= 0:
 			chon_don(d, p)
 	var CX: float = K["C4_SAN_CX"]
 	var CZ: float = K["C4_SAN_CZ"]
@@ -561,15 +714,20 @@ func chon_don(d: float, p: Vector2) -> void:
 	_lac = 0.0
 	var ds := []        # [ten, trong so]
 	if gd == 1:
-		ds = [["vo_bao", 3.0], ["lao_bao", 2.0 if d > 5.0 else .6]]
-		if d < 3.0:
+		ds = [["vo_bao", 2.0], ["lao_bao", 2.0 if d > 5.0 else .6], ["tron", 2.6]]
+		if d < 3.5:
 			ds.append(["cao_bao", 4.0])
 	else:
-		ds = [["dam_bao", 2.0 if d > 5.0 else 1.0], ["vo_bao", 1.0], ["phun_bao", 2.2], ["lao_bao", 1.6 if d > 5.0 else .5]]
+		ds = [["dam_bao", 1.6 if d > 5.0 else .8], ["vo_bao", 1.0], ["phun_bao", 1.8], ["lao_bao", 1.6 if d > 5.0 else .5], ["tron", 3.0]]
 		if d < 4.5:
-			ds.append(["quat_bao", 3.0])
+			ds.append(["quat_bao", 2.4])
+			ds.append(["cao_bao", 2.0])
 		if gd >= 3:
-			ds.append(["dap_bao", 3.2])
+			ds.append(["dap_bao", 2.6])
+		if toi_t <= 0 and toi < .05:
+			ds.append(["gao_toi", 1.8])
+		else:
+			ds.append(["tron", 3.0])      # trong bong toi: chu yeu rinh sau lung
 	var tong := 0.0
 	for x in ds:
 		if x[0] == _cu:
@@ -585,7 +743,18 @@ func chon_don(d: float, p: Vector2) -> void:
 	_cu = chon
 	if chon == "cao_bao":
 		tay_cao = 0.0
+		_cao_n = 0
+	if chon == "tron":
+		_tron_n = 0
 	doi(chon)
+
+
+func _bat_luot(p: Vector2, ben: float, sau := "ngam") -> void:
+	var f := Vector2(p.x - pos.x, p.y - pos.z).normalized()
+	luot_dir = (Vector2(f.y, -f.x) * ben + f * randf_range(-.25, .35)).normalized()
+	_lac = .25 * ben
+	_sau_luot = sau
+	doi("luot")
 
 
 func ban_cuc(p: Vector2, n: int) -> void:

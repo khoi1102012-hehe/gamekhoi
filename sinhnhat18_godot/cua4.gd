@@ -1246,6 +1246,7 @@ func update(dt: float) -> void:
 		mau_man = maxf(mau_man, .45)
 	if phase == "DANH":
 		P.py_ng = pos.y
+		P.nhin_ng = Vector2(-sin(yaw), -cos(yaw))
 		var trung = P.update(dt, px, pz, events)
 		if trung != null:
 			dinh_don(trung)
@@ -1485,10 +1486,23 @@ func frame() -> void:
 	var k := flash * 46
 	if k > 0:
 		amb = [amb[0] + k, amb[1] + k, amb[2] + k * 1.2]
+	var ds := lights_ds(e)
+	var tk: float = pet.toi if zone == "san" else 0.0
+	if tk > .01:
+		# bong toi cua Vat Te: tat gan het anh sang, chi con mat do cua no ruc len
+		var m := 1.0 - .9 * tk
+		amb = [amb[0] * m, amb[1] * m, amb[2] * m]
+		fog = [fog[0] + .16 * tk, [fog[1][0] * m, fog[1][1] * m, fog[1][2] * m]]
+		var ds2 := []
+		for l in ds:
+			var l2: Dictionary = l.duplicate()
+			l2["it"] = l["it"] * (1.0 - .85 * tk)
+			ds2.append(l2)
+		ds = ds2
 	env.background_color = Color8(int(fog[1][0]), int(fog[1][1]), int(fog[1][2]))
 	cam.position = e
 	cam.basis = Basis(Vector3.UP, y) * Basis(Vector3.RIGHT, p)
-	_dat_den(lights_ds(e), e, amb, fog, 1.8)
+	_dat_den(ds, e, amb, fog, 1.8)
 	khu.ap_het()
 
 
@@ -1607,6 +1621,15 @@ func ve_hud(h, Wd: float, Hd: float) -> void:
 				goi = ["BẮN VÀO CÁI LỖ Ở BỤNG NÓ", Color8(255, 230, 120)]
 			"ket":
 				goi = ["XÚC TU BỊ KẸT — BẮN NGAY", Color8(255, 230, 120)]
+			"tron", "rinh":
+				goi = ["NÓ BIẾN MẤT RỒI — QUAY LẠI TÌM NÓ", Color8(255, 120, 90)]
+			"tap_bao", "tap":
+				var sau: bool = P.nhin_ng.dot(Vector2(P.pos.x - pos.x, P.pos.z - pos.z).normalized()) < .3
+				goi = ["SAU LƯNG! NÉ NGAY" if sau else "NÓ VỒ TỚI — NÉ", Color8(255, 60, 50)]
+			"gao_toi":
+				goi = ["NÓ ĐANG GỌI BÓNG TỐI", Color8(200, 120, 255)]
+		if goi == null and P.toi > .3:
+			goi = ["BÓNG TỐI — NGHE TIẾNG GẦM MÀ NÉ", Color8(200, 150, 255)]
 		if goi == null and P.song_r >= 0:
 			goi = ["NHẢY QUA SÓNG ĐỎ", Color8(255, 150, 60)]
 		if goi != null:
