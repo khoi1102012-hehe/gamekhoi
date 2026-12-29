@@ -199,6 +199,7 @@ class Node:
 
     def __init__(self, mesh, pos=(0, 0, 0), yaw=0.0, pitch=0.0, visible=True):
         self.V, self.C, self.E, self.D = mesh.compile()
+        self.muot = getattr(mesh, 'muot', False)      # ban Godot: to bong muot (nguoi)
         self.pos = np.array(pos, np.float32)
         self.yaw = float(yaw)
         self.pitch = float(pitch)
@@ -1123,11 +1124,35 @@ NK_MOI = (170, 86, 90)
 NK_MAT_CY = .185                       # tam dau cach chan co
 NK_DAU = (.097, .122, .107)            # ban truc elip dau
 NK_THO = [False]                       # True: ve tho (dam dong o xa) cho nhe may
+NK_MIN = [False]                       # True: ve min (ban Godot dat co nay khi xuat): nhieu mat
+#                                        hon cho tron, mat/mieng/tay that hon, bo kieu ve tho
+
+
+def nk_muot(*ms):
+    """Danh dau mesh la nguoi: ban Godot se to bong muot (phap tuyen theo dinh)."""
+    for m in ms:
+        if isinstance(m, dict):
+            nk_muot(*m.values())
+        elif isinstance(m, Mesh):
+            m.muot = True
+    return ms[0] if len(ms) == 1 else ms
+
+
+def nk_tho():
+    return NK_THO[0] and not NK_MIN[0]
+
+
+def nk_vua():
+    """Ban min nhung la dam dong: van tron nhung it mat hon."""
+    return NK_THO[0] and NK_MIN[0]
 
 
 def nk_e(m, c, a, b, cc, mau, em=0.0, nu=8, nv=6, giu=None):
-    """c5_elip; khi NK_THO thi it mat hon."""
-    if NK_THO[0]:
+    """c5_elip; khi NK_THO thi it mat hon, khi NK_MIN thi nhieu mat hon."""
+    if NK_MIN[0]:
+        if not nk_vua():
+            nu, nv = round(nu * (1.4 if nu >= 7 else 1.15)), round(nv * (1.3 if nv >= 5 else 1.0))
+    elif NK_THO[0]:
         nu, nv = max(5, nu - 2), max(3, nv - 2)
     n0 = len(m.tris)
     c5_elip(m, c, a, b, cc, mau, em=em, nu=nu, nv=nv, giu=giu)
@@ -1139,7 +1164,10 @@ def nk_e(m, c, a, b, cc, mau, em=0.0, nu=8, nv=6, giu=None):
 
 def nk_vong(m, vong, col, sides=8):
     """Nhu c5_vong nhung khong day hai dau (nam trong nguoi, khong thay)."""
-    if NK_THO[0]:
+    if NK_MIN[0]:
+        sides = 14 if not nk_vua() else 10
+        vong = nk_vong_muot(vong, 2)
+    elif NK_THO[0]:
         sides = 6
     def diem(v, i):
         a = 2 * math.pi * i / sides
@@ -1153,9 +1181,32 @@ def nk_vong(m, vong, col, sides=8):
             m.quad(diem(v1, i), diem(v1, i + 1), diem(v0, i + 1), diem(v0, i), cc, dac=True)
 
 
+def nk_vong_muot(vong, chia=3):
+    """Chen them vong giua cac vong (Catmull-Rom) cho be mat cong deu, khong gay khuc."""
+    if len(vong) < 3:
+        return vong
+    V = [np.asarray(v, np.float64) for v in vong]
+    out = []
+    for i in range(len(V) - 1):
+        p0 = V[max(0, i - 1)]
+        p1, p2 = V[i], V[i + 1]
+        p3 = V[min(len(V) - 1, i + 2)]
+        for k in range(chia):
+            t = k / chia
+            t2, t3 = t * t, t * t * t
+            q = .5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2
+                      + (-p0 + 3 * p1 - 3 * p2 + p3) * t3)
+            q[3], q[4] = max(.005, q[3]), max(.005, q[4])
+            out.append(tuple(float(x) for x in q))
+    out.append(tuple(float(x) for x in V[-1]))
+    return out
+
+
 def nk_nap(y, rx, rz, col, sides=8):
     """Nap tron nam ngang o do cao y (bit lo tren cua than)."""
     m = Mesh()
+    if NK_MIN[0]:
+        sides = 14
     for i in range(sides):
         a0, a1 = 2 * math.pi * i / sides, 2 * math.pi * (i + 1) / sides
         m.tri((0, y, 0), (math.cos(a1) * rx, y, math.sin(a1) * rz),
@@ -1164,8 +1215,42 @@ def nk_nap(y, rx, rz, col, sides=8):
 
 
 def nk_lt(m, p0, p1, r0, r1, col, em=0.0, sides=6):
-    """ng_prism; khi NK_THO thi 4 canh."""
-    ng_prism(m, p0, p1, r0, r1, col, em=em, sides=4 if NK_THO[0] else sides)
+    """ng_prism; khi NK_THO thi 4 canh, khi NK_MIN thi tron (14 canh)."""
+    if NK_MIN[0]:
+        sides = (10 if not nk_vua() else 8) if sides >= 6 else sides + 1
+    ng_prism(m, p0, p1, r0, r1, col, em=em, sides=4 if nk_tho() else sides)
+
+
+def nk_oval(m, x, y, w, h, col, nho=0.0, em=0.0, n=14, nghieng=0.0):
+    """Mieng hinh bau duc dan sat len mat (mat, mieng, ma hong ...)."""
+    c, s_ = math.cos(nghieng), math.sin(nghieng)
+    pts = []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        dx, dy = math.cos(a) * w / 2, math.sin(a) * h / 2
+        px, py = x + dx * c - dy * s_, y + dx * s_ + dy * c
+        pts.append((px, py, nk_mat_z(px, py) - nho))
+    z0 = nk_mat_z(x, y) - nho
+    for i in range(n):
+        m.tri((x, y, z0), pts[(i + 1) % n], pts[i], col, em)
+
+
+def nk_cung(m, pts, rong, col, nho=0.0, em=0.0):
+    """Dai cong dan len mat (long may, mi mat, moi): pts [(x, y)], rong thon hai dau."""
+    n = len(pts)
+    tr, du = [], []
+    for i, (x, y) in enumerate(pts):
+        a = pts[min(n - 1, i + 1)]
+        b = pts[max(0, i - 1)]
+        dx, dy = a[0] - b[0], a[1] - b[1]
+        L = math.hypot(dx, dy) or 1e-6
+        nx, ny = -dy / L, dx / L
+        r = rong / 2 * (.35 + .65 * math.sin(math.pi * (i + .5) / n))
+        for arr, sg in ((tr, 1), (du, -1)):
+            px, py = x + nx * r * sg, y + ny * r * sg
+            arr.append((px, py, nk_mat_z(px, py) - nho))
+    for i in range(n - 1):
+        m.quad(du[i], du[i + 1], tr[i + 1], tr[i], col, em)
 
 
 def nk_mat_z(x, y):
@@ -1174,7 +1259,7 @@ def nk_mat_z(x, y):
     cy = NK_MAT_CY
     r = 1.0 - (x / A) ** 2 - ((y - cy) / B) ** 2
     z = -.004 - C * math.sqrt(max(0.0, r))
-    if not NK_THO[0]:
+    if not nk_tho():
         r2 = 1.0 - (x / .066) ** 2 - ((y - (cy - .066)) / .050) ** 2
         if r2 > 0:
             z = min(z, -.020 - .074 * math.sqrt(r2))
@@ -1202,6 +1287,17 @@ def nk_mieng(mo=False):
     """Mieng rieng (cua 1 can mieng ngam / mieng ha de noi chuyen)."""
     m = Mesh()
     y = NK_MAT_CY - .064
+    if NK_MIN[0]:
+        if mo:
+            nk_oval(m, 0, y - .004, .036, .024, (50, 22, 26), .003)
+            nk_cung(m, [(-.019, y + .004), (0, y + .009), (.019, y + .004)], .006, NK_MOI, .0035)
+            nk_cung(m, [(-.017, y - .012), (0, y - .019), (.017, y - .012)], .008, NK_MOI, .0035)
+        else:
+            nk_cung(m, [(-.020, y + .001), (-.008, y + .004), (0, y + .003), (.008, y + .004),
+                        (.020, y + .001)], .008, NK_MOI, .003)
+            nk_cung(m, [(-.016, y - .004), (0, y - .009), (.016, y - .004)], .009,
+                    tuple(int(v * 1.06) for v in NK_MOI), .003)
+        return m
     if mo:
         nk_phang(m, 0, y - .004, .034, .022, (50, 22, 26), .003)
     else:
@@ -1214,7 +1310,7 @@ def nk_dau(toc=(34, 28, 28), kieu_toc='ngan', mieng=True, mat_na=False, mu=None,
     """Dau nguoi, goc o chan co. kieu_toc: 'ngan', 'dai', 'buoi', 'bac', 'vuot'."""
     A, B, C = NK_DAU
     cy = NK_MAT_CY
-    tho = NK_THO[0]
+    tho = nk_tho()
     da_d = tuple(int(v * .87) for v in da)
     m = Mesh()
     nk_lt(m, (0, -.03, .014), (0, .085, .014), .058, .052, da_d, em=.40, sides=6)
@@ -1227,14 +1323,20 @@ def nk_dau(toc=(34, 28, 28), kieu_toc='ngan', mieng=True, mat_na=False, mu=None,
         nk_phang(m, 0, cy + .006, .110, .036, da, .010)
         if not tho:
             for sx in (-1, 1):
-                nk_phang(m, sx * .036, cy + .006, .026, .016, (20, 16, 16), .012)
+                if NK_MIN[0]:
+                    nk_oval(m, sx * .036, cy + .006, .028, .017, (20, 16, 16), .012)
+                    nk_oval(m, sx * .036, cy + .006, .010, .010, (90, 70, 60), .0125, n=10)
+                else:
+                    nk_phang(m, sx * .036, cy + .006, .026, .016, (20, 16, 16), .012)
         return m
     nk_e(m, (0, cy, 0), A, B, C, deu(B), em=NK_DA_EM, nu=8, nv=6)
     if not tho:
         nk_e(m, (0, cy - .066, -.020), .066, .050, .074, deu(.050), em=NK_DA_EM, nu=6, nv=4,
              giu=lambda x, y, z: z < .0)                     # cam, xuong ham
+    if NK_MIN[0]:
+        nk_mat_min(m, da, da_d, toc, mat, nu, mieng)
     # mat: long trang + con ngoi, long may
-    for sx in (-1, 1):
+    for sx in (-1, 1) if not NK_MIN[0] else ():
         x = sx * .037
         if tho:
             nk_phang(m, x, cy + .004, .022, .014, (40, 30, 28), .001)
@@ -1246,7 +1348,7 @@ def nk_dau(toc=(34, 28, 28), kieu_toc='ngan', mieng=True, mat_na=False, mu=None,
             nk_phang(m, sx * .052, cy - .030, .028, .016, (212, 154, 128), .0005)  # ma hong nhat
         nk_xien(m, x + sx * .002, cy + .036, .040 if not nu else .036,
                 .009 if not nu else .006, -sx * .05, toc, .002)   # long may
-    if not tho:                             # mui: hinh nem
+    if not tho and not NK_MIN[0]:           # mui: hinh nem
         z0 = nk_mat_z(0, cy - .030)
         zt = nk_mat_z(0, cy - .012)
         m.tri((-.015, cy - .032, z0 + .002), (0, cy - .002, zt - .006),
@@ -1284,8 +1386,52 @@ def nk_dau(toc=(34, 28, 28), kieu_toc='ngan', mieng=True, mat_na=False, mu=None,
     if mu is not None:                        # mu luoi trai
         nk_e(m, (0, cy + .040, .004), A + .016, .080, C + .018, mu, nu=8, nv=4,
              giu=lambda x, y, z: y > -.01)
-        m.box((0, cy + .046, -.150), (.18, .012, .085), mu)
+        if NK_MIN[0]:
+            nk_e(m, (0, cy + .046, -.118), .088, .008, .072, mu, nu=10, nv=4,
+                 giu=lambda x, y, z: z < .01)
+        else:
+            m.box((0, cy + .046, -.150), (.18, .012, .085), mu)
     return m
+
+
+def nk_mat_min(m, da, da_d, toc, mat, nu, mieng):
+    """Mat nguoi ban min: mat bau duc co mi, con ngoi tron, long may cong, mui, moi, tai."""
+    A, B, C = NK_DAU
+    cy = NK_MAT_CY
+    for sx in (-1, 1):
+        x = sx * .036
+        # hoc mat hoi toi + long trang + mong mat + con ngoi + dom sang
+        nk_oval(m, x, cy + .004, .040, .024, tuple(int(v * .80) for v in da), .0006, n=16)
+        nk_oval(m, x, cy + .003, .032, .015, (236, 232, 226), .0012, n=16)
+        nk_oval(m, x + sx * .001, cy + .003, .0145, .0145, mat, .0018, n=12)
+        nk_oval(m, x + sx * .001, cy + .003, .0065, .0065, (14, 10, 10), .0022, n=10)
+        nk_oval(m, x - sx * .003, cy + .007, .0035, .0035, (250, 250, 250), .0026, n=6, em=.6)
+        # mi tren dam (cong), mi duoi nhat
+        nk_cung(m, [(x - .018, cy + .002), (x - .009, cy + .010), (x, cy + .012),
+                    (x + .009, cy + .010), (x + .018, cy + .003)], .0045, (40, 30, 28), .0026)
+        nk_cung(m, [(x - .014, cy - .004), (x, cy - .0065), (x + .014, cy - .004)], .002,
+                tuple(int(v * .78) for v in da), .0022)
+        # long may cong
+        w = .019 if not nu else .017
+        nk_cung(m, [(x - sx * w, cy + .030), (x - sx * w * .3, cy + .037), (x + sx * w * .4, cy + .038),
+                    (x + sx * w, cy + .032)], .0085 if not nu else .006, toc, .002)
+        if nu:
+            nk_oval(m, sx * .054, cy - .030, .030, .018, (212, 154, 128), .0006)  # ma hong nhat
+        # tai
+        nk_e(m, (sx * (A - .004), cy - .004, .010), .014, .030, .020, da_d, em=NK_DA_EM * .9, nu=6, nv=5)
+        nk_e(m, (sx * (A + .004), cy - .004, .010), .004, .020, .012, tuple(int(v * .7) for v in da), nu=5, nv=4)
+    # mui: song mui + dau mui tron + hai canh mui
+    zb = nk_mat_z(0, cy - .010)
+    nk_e(m, (0, cy - .012, zb - .004), .008, .020, .010, da, em=NK_DA_EM, nu=6, nv=5)
+    zt = nk_mat_z(0, cy - .030)
+    nk_e(m, (0, cy - .030, zt - .012), .011, .010, .011, da, em=NK_DA_EM, nu=7, nv=5)
+    for sx in (-1, 1):
+        nk_e(m, (sx * .010, cy - .033, zt - .006), .007, .007, .008, da_d, em=NK_DA_EM * .9, nu=6, nv=4)
+        nk_oval(m, sx * .006, cy - .038, .006, .003, (70, 44, 40), .010, n=8)
+    # nhan trung + bong duoi moi duoi
+    nk_oval(m, 0, cy - .050, .008, .012, da_d, .0008, n=8)
+    if mieng:
+        m.extend(nk_mieng(False))
 
 
 def nk_than(ao, quan, nu=False, co_y=.60, vai_y=.53, rong=1.0, that_lung=True,
@@ -1298,7 +1444,7 @@ def nk_than(ao, quan, nu=False, co_y=.60, vai_y=.53, rong=1.0, that_lung=True,
     eo = .138 if nu else .152
     nk_vong(m, [(0, -.075, 0, .160 * w * (1.06 if nu else 1), .110),
                 (0, .045, 0, .166 * w * (1.04 if nu else 1), .112)], quan)
-    if NK_THO[0]:
+    if nk_tho():
         nk_vong(m, [(0, .040, 0, .160 * w, .106), (0, .20 * k, 0, eo * w, .100),
                     (0, vai_y - .020, -.002, .196 * w, .110),
                     (0, co_y - .030, .002, .100, .070)], ao)
@@ -1307,10 +1453,14 @@ def nk_than(ao, quan, nu=False, co_y=.60, vai_y=.53, rong=1.0, that_lung=True,
                     (0, .37 * k, -.006, .172 * w, .118), (0, vai_y - .020, -.002, .196 * w, .108),
                     (0, vai_y + .018, 0, .168 * w, .090), (0, co_y - .030, .002, .100, .070),
                     (0, co_y - .004, .004, .062, .056)], ao)
-    yt = co_y - .004 if not NK_THO[0] else co_y - .030
-    m.extend(nk_nap(yt, .062 if not NK_THO[0] else .100, .056 if not NK_THO[0] else .070,
+    yt = co_y - .004 if not nk_tho() else co_y - .030
+    m.extend(nk_nap(yt, .062 if not nk_tho() else .100, .056 if not nk_tho() else .070,
                     NK_DA_D))                                   # bit mieng co ao
-    if that_lung and vay is None and dai is None and not NK_THO[0]:
+    if that_lung and vay is None and dai is None and NK_MIN[0]:
+        nk_vong(m, [(0, .031, 0, .171 * w * (1.04 if nu else 1), .117),
+                    (0, .061, 0, .169 * w * (1.04 if nu else 1), .115)], (36, 30, 30))
+        nk_e(m, (0, .046, -.117), .021, .016, .005, (176, 160, 110), em=.2, nu=6, nv=4)
+    elif that_lung and vay is None and dai is None and not NK_THO[0]:
         m.box((0, .046, -.112), (.30, .030, .010), (36, 30, 30))
         m.box((0, .046, -.118), (.040, .030, .008), (176, 160, 110), em=.2)
     if co_ao is not None:                     # co ao so mi trang
@@ -1332,7 +1482,16 @@ def nk_tay(ao, da=NK_DA, L=.58, ngan=False):
     m = Mesh()
     lu = L * .46
     lf = L - .105
-    tho = NK_THO[0]
+    tho = nk_tho()
+    if NK_MIN[0]:
+        nk_e(m, (0, -.004, 0), .058, .054, .058, ao, nu=6, nv=4)            # vai tron
+        nk_lt(m, (0, -.004, 0), (0, -lu, .004), .056, .046, ao)
+        nk_e(m, (0, -lu, .004), .046, .040, .046, da if ngan else ao, nu=6, nv=4)  # khuyu
+        nk_lt(m, (0, -lu, .004), (0, -lf, -.004), .045, .034, da if ngan else ao)
+        if not ngan:                                                         # co tay ao
+            nk_lt(m, (0, -lf + .012, -.004), (0, -lf - .004, -.004), .038, .037, ao)
+        nk_ban_tay(m, L, lf, da)
+        return m
     if not tho:
         nk_e(m, (0, -.004, 0), .057, .052, .057, ao, nu=6, nv=4,
              giu=lambda x, y, z: y > -.012)
@@ -1348,6 +1507,27 @@ def nk_tay(ao, da=NK_DA, L=.58, ngan=False):
     return m
 
 
+def nk_ban_tay(m, L, lf, da):
+    """Ban tay buong xuoi (goc toa do o vai): co tay, long ban tay, 4 ngon hoi khum, ngon cai."""
+    da_d = tuple(int(v * .9) for v in da)
+    nk_lt(m, (0, -lf + .004, -.004), (0, -lf - .022, -.006), .029, .027, da)          # co tay
+    yb = -(L - .066)                                                                 # tam long ban tay
+    if nk_vua():                                                                     # dam dong: tay gon
+        nk_e(m, (0, yb - .012, -.006), .022, .056, .040, da, em=.22, nu=6, nv=5)
+        nk_lt(m, (0, yb + .018, -.040), (-.012, yb - .030, -.052), .011, .008, da, em=.18, sides=5)
+        return
+    nk_e(m, (0, yb, -.006), .022, .042, .040, da, em=.22, nu=6, nv=5)
+    for i, (dz, dl) in enumerate(((-.027, .042), (-.009, .050), (.009, .048), (.026, .038))):
+        y0 = yb - .030
+        a = (0, y0, -.006 + dz)
+        b = (-.004, y0 - dl * .55, -.006 + dz * 1.08)
+        c = (-.010, -L + (.050 - dl) * .5, -.006 + dz * 1.1 - .004)
+        nk_lt(m, a, b, .0095, .0085, da, em=.2, sides=5)
+        nk_lt(m, b, c, .0085, .0068, da_d, em=.2, sides=5)
+    nk_lt(m, (0, yb + .018, -.040), (-.010, yb - .016, -.052), .012, .010, da, em=.18, sides=5)  # ngon cai
+    nk_lt(m, (-.010, yb - .016, -.052), (-.014, yb - .040, -.050), .010, .007, da_d, em=.18, sides=5)
+
+
 def nk_dui(quan, L=.44, tren=.03, r=.082):
     """Dui, goc o khop hong. Mac vay thi bat dau thap hon, thon hon (tren < 0)
     de dau dui khong lo ra ngoai vay o hai ben hong."""
@@ -1358,6 +1538,14 @@ def nk_dui(quan, L=.44, tren=.03, r=.082):
 
 def nk_cang(quan, giay, L=.44):
     m = Mesh()
+    if NK_MIN[0]:
+        nk_e(m, (0, -.004, -.004), .063, .060, .066, quan, nu=6, nv=4)               # dau goi
+        nk_lt(m, (0, .02, 0), (0, -(L * .45), .010), .061, .054, quan)             # bap chan
+        nk_lt(m, (0, -(L * .45), .010), (0, -(L - .060), .004), .054, .040, quan)
+        nk_e(m, (0, -(L - .040), -.036), .052, .036, .112, giay, nu=8, nv=6)         # giay
+        nk_lt(m, (0, -(L - .062), .002), (0, -(L - .030), .002), .044, .050, giay)  # co giay
+        nk_e(m, (0, -(L - .008), -.040), .050, .008, .110, tuple(int(v * .6) for v in giay), nu=8, nv=4)  # de
+        return m
     nk_lt(m, (0, .02, 0), (0, -(L - .055), .006), .060, .042, quan)
     if NK_THO[0]:
         m.box((0, -(L - .030), -.040), (.095, .055, .21), giay)
@@ -1384,6 +1572,13 @@ def nk_canh_tay(m, vai, khuyu, tay, ao, da=NK_DA):
     co_tay = tay - u * .062
     nk_lt(m, khuyu - u * .03, co_tay, .046, .036, ao)
     nk_lt(m, co_tay, co_tay + u * .015, .030, .029, da, sides=5)
+    if NK_MIN[0]:
+        nk_e(m, khuyu, .047, .047, .047, ao, nu=6, nv=4)                       # khuyu tron
+        nk_e(m, tay - u * .024, .036, .024, .040, da, em=.22, nu=6, nv=5)
+        for dz in (-.022, -.007, .008, .022):                                # ngon tay
+            p0 = tay - u * .006 + np.array([0, 0, dz], np.float32)
+            nk_lt(m, p0, p0 + u * .040 + np.array([0, -.010, 0], np.float32), .0085, .007, da, em=.2, sides=5)
+        return
     nk_e(m, tay - u * .02, .036, .028, .036, da, em=.22, nu=5, nv=4)
 
 
@@ -1432,9 +1627,9 @@ def build_person(i):
     sit = nk_ngoi(shirt, pants, giay, nu, tay='ban')
     head = nk_dau(hair, kieu_toc[i], mieng=False, nu=nu)
     import copy
-    return {'b': body, 'bs': sit, 'h': head, 'm0': nk_mieng(False), 'm1': nk_mieng(True),
+    return nk_muot({'b': body, 'bs': sit, 'h': head, 'm0': nk_mieng(False), 'm1': nk_mieng(True),
             'legL': leg, 'legR': copy.deepcopy(leg),
-            'armL': arm, 'armR': copy.deepcopy(arm)}
+            'armL': arm, 'armR': copy.deepcopy(arm)})
 
 
 NECK_Y = 1.47      # khop co khi dung
@@ -7233,6 +7428,8 @@ def ng_prism(m, p0, p1, r0, r1, col, em=0.0, sides=4):
     L = float(np.linalg.norm(d))
     if L < 1e-6:
         return
+    if NK_MIN[0] and sides == 8:              # tay chan nguoi o cua 5: tron hon
+        sides = 16
     d /= L
     a = np.array([0, 1, 0], np.float32)
     if abs(d[1]) > .9:
@@ -11402,7 +11599,7 @@ def ku_build_nguoi(kieu, seed=0):
         ao, quan, mu = (82, 76, 58), (52, 50, 40), (60, 56, 42)
     m = {}
     nu = toc_dai
-    NK_THO[0] = kieu in ('khach', 'ac', 'gac')
+    NK_THO[0] = kieu in ('khach', 'ac', 'gac')     # ban min: dam dong ve vua phai (nk_vua)
     # --- than (goc o hong)
     co_ao = None
     if kieu in ('chu_re', 'cha'):
@@ -11431,7 +11628,11 @@ def ku_build_nguoi(kieu, seed=0):
         kt = 'buoi'
     d = nk_dau(toc, kt, mat_na=mat_na, mu=mu, nu=nu, rau=(kieu == 'cha'))
     if kieu == 'co_dau':                     # khan voan + hoa cai toc
-        d.box((0, .06, .150), (.30, .56, .025), (246, 246, 244), em=.15)
+        if NK_MIN[0]:
+            nk_e(d, (0, .02, .135), .15, .30, .030, (246, 246, 244), em=.15, nu=8, nv=6,
+                 giu=lambda x, y, z: y < .27)
+        else:
+            d.box((0, .06, .150), (.30, .56, .025), (246, 246, 244), em=.15)
         c5_elip(d, (0, .275, .060), .120, .030, .100, (246, 246, 244), em=.15, nu=8, nv=4)
         c5_elip(d, (.090, .27, -.040), .026, .026, .026, (226, 160, 170), nu=6, nv=4)
     m['dau'] = d
@@ -11443,6 +11644,7 @@ def ku_build_nguoi(kieu, seed=0):
     m['cang'] = nk_cang(chan, giay, .44)
     m['co_vay'] = vay is not None
     NK_THO[0] = False
+    nk_muot(m)
     return m
 
 
@@ -20746,8 +20948,8 @@ def c5_than_ngoi(kieu, tay_tien=False):
 def c5_nguoi_hoi(kieu):
     """Bo hinh khoi cua mot nguoi trong hoi tuong, cung kieu dict nhu
     build_person (b, bs, h, legL, legR) de khong phai doi cho dung."""
-    return {'b': c5_than_dung(kieu), 'bs': c5_than_ngoi(kieu, kieu == 'me'),
-            'h': c5_dau_nguoi(kieu), 'legL': c5_chan(kieu), 'legR': c5_chan(kieu)}
+    return nk_muot({'b': c5_than_dung(kieu), 'bs': c5_than_ngoi(kieu, kieu == 'me'),
+            'h': c5_dau_nguoi(kieu), 'legL': c5_chan(kieu), 'legR': c5_chan(kieu)})
 
 
 C5_TAY_L1 = .31                  # canh tay tren (vai -> khuyu)
@@ -20771,7 +20973,7 @@ def c5_me_chan_quy():
         ng_prism(m, goi, co_chan, .059, .043, q, sides=8)       # cang chan nam san
         c5_elip(m, (sx * .11, .05, .20), .050, .036, .10, C5_GIAY, nu=8, nv=6)
     c5_elip(m, (0, .40, .05), .175, .10, .14, q, nu=10, nv=7)   # mong ngoi len got
-    return m
+    return nk_muot(m)
 
 
 def c5_me_than():
@@ -20780,7 +20982,7 @@ def c5_me_than():
     m = nk_than(k['ao'], k['quan'], True, co_y=.495, vai_y=.43)
     for sx in (-1, 1):                                          # vai tron, khop voi tay
         c5_elip(m, (sx * .20, .425, 0), .057, .055, .057, k['ao'], nu=8, nv=6)
-    return m
+    return nk_muot(m)
 
 
 def c5_tay_tren():
@@ -20789,7 +20991,7 @@ def c5_tay_tren():
     m = Mesh()
     ng_prism(m, (0, 0, 0), (0, 0, C5_TAY_L1), .054, .046, ao, sides=8)
     c5_elip(m, (0, 0, C5_TAY_L1), .046, .046, .046, ao, nu=7, nv=5)
-    return m
+    return nk_muot(m)
 
 
 def c5_tay_duoi(kieu):
@@ -20809,7 +21011,7 @@ def c5_tay_duoi(kieu):
     if kieu == 'cat_ve':
         m.box((0, 0, C5_TAY_L2 - .008), (.022, .022, .022), C5_MAU_TAY, em=.5)
         m.box((0, -.025, .30), (.062, .006, .012), C5_MAU_TAY, em=.4)
-    return m
+    return nk_muot(m)
 
 
 def c5_ik(S, T, L1, L2, pole):
@@ -20865,7 +21067,7 @@ def c5_build_nguoi_nam():
     m.box((0, .19, -.43), (.46, .05, .10), (150, 164, 190))      # mep chan
     h = c5_dau_nguoi('be')
     m.extend(c5_xoay(h, -math.pi / 2), offset=(0, .16, -.50))
-    return m
+    return nk_muot(m)
 
 
 def c5_xoay(mesh, goc):
@@ -20876,6 +21078,7 @@ def c5_xoay(mesh, goc):
     m.tris = [[(-p[0], -(p[1] * c - p[2] * s2), p[1] * s2 + p[2] * c)
                for p in tri] for tri in mesh.tris]
     m.cols, m.ems, m.dac = list(mesh.cols), list(mesh.ems), list(mesh.dac)
+    m.muot = getattr(mesh, 'muot', False)
     return m
 
 
@@ -20891,6 +21094,7 @@ def c5_nghieng_dau(mesh, goc):
     m.cols = list(mesh.cols)
     m.ems = list(mesh.ems)
     m.dac = list(mesh.dac)
+    m.muot = getattr(mesh, 'muot', False)
     return m
 
 

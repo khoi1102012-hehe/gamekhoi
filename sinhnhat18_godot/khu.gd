@@ -14,6 +14,11 @@ func nap(ten: String, sh: Shader) -> void:
 	shader = sh
 	D = JSON.parse_string(FileAccess.get_file_as_string("res://du_lieu/%s.json" % ten))
 	var fl := FileAccess.get_file_as_bytes("res://du_lieu/%s.bin" % ten).to_float32_array()
+	# phap tuyen theo dinh cho nguoi (to bong muot), xuat san trong file .nrm
+	var f_nrm := "res://du_lieu/%s.nrm" % ten
+	var nr := PackedFloat32Array()
+	if FileAccess.file_exists(f_nrm):
+		nr = FileAccess.get_file_as_bytes(f_nrm).to_float32_array()
 	var vat := ShaderMaterial.new()
 	vat.shader = shader
 	vats.append(vat)
@@ -28,10 +33,17 @@ func nap(ten: String, sh: Shader) -> void:
 		uv.resize(n * 3)
 		var lo := Vector3(1e9, 1e9, 1e9)
 		var hi := -lo
+		var noff: int = int(nd.get("noff", -1)) if nr.size() > 0 else -1
+		var pt := PackedVector3Array()
+		if noff >= 0:
+			pt.resize(n * 3)
+			for j in n * 3:
+				var q := (noff * 3 + j) * 3
+				pt[j] = Vector3(nr[q], nr[q + 1], nr[q + 2])
 		for i in n:
 			var b := (off + i) * 13
 			var c := Color(fl[b + 9] / 255.0, fl[b + 10] / 255.0, fl[b + 11] / 255.0)
-			var em := Vector2(fl[b + 12], 0.0)
+			var em := Vector2(fl[b + 12], 1.0 if noff >= 0 else 0.0)
 			for k in 3:
 				var v := Vector3(fl[b + k * 3], fl[b + k * 3 + 1], fl[b + k * 3 + 2])
 				vx[i * 3 + k] = v
@@ -44,6 +56,8 @@ func nap(ten: String, sh: Shader) -> void:
 		arr[Mesh.ARRAY_VERTEX] = vx
 		arr[Mesh.ARRAY_COLOR] = co
 		arr[Mesh.ARRAY_TEX_UV] = uv
+		if noff >= 0:
+			arr[Mesh.ARRAY_NORMAL] = pt
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		m.surface_set_material(0, vat)

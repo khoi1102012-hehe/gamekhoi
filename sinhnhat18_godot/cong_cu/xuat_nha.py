@@ -18,6 +18,7 @@ os.environ.setdefault('SDL_AUDIODRIVER', 'dummy')
 spec = importlib.util.spec_from_file_location('g', os.path.join(GOC, 'sinhnhat18', 'sinhnhat18.py'))
 g = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(g)
+g.NK_MIN[0] = True          # nguoi ve min (tron, nhieu mat) cho ban Godot; ban Python van ve nhu cu
 RA = os.path.join(GOC, 'sinhnhat18_godot', 'du_lieu')
 
 
@@ -48,8 +49,37 @@ def den(L):
     return d
 
 
+def phap_tuyen_muot(V, goc_gay=62.0):
+    """Phap tuyen theo dinh cho mesh nguoi: trung binh mat ke ben (theo dien tich), nhung
+    giu canh gay khi hai mat lech nhau qua goc_gay do (mep giay, vanh mu ...). V: (n, 3, 3)."""
+    n = len(V)
+    fn = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]).astype(np.float64)
+    dl = np.linalg.norm(fn, axis=1, keepdims=True)
+    fu = fn / np.maximum(dl, 1e-12)
+    P = V.reshape(-1, 3).astype(np.float64)
+    key = np.round(P / 2e-4).astype(np.int64)
+    _, inv = np.unique(key, axis=0, return_inverse=True)
+    inv = inv.reshape(-1)
+    order = np.argsort(inv, kind='stable')
+    ranh = np.flatnonzero(np.diff(inv[order])) + 1
+    out = np.repeat(fu, 3, axis=0)
+    cg = np.cos(np.radians(goc_gay))
+    for nhom in np.split(order, ranh):
+        if len(nhom) < 2:
+            continue
+        f = nhom // 3
+        U = fu[f]
+        W = fn[f]
+        hop = (U @ U.T) > cg                     # mat nao du gan nhau thi gop
+        S = hop.astype(np.float64) @ W
+        S /= np.maximum(np.linalg.norm(S, axis=1, keepdims=True), 1e-12)
+        out[nhom] = S
+    return out.astype(np.float32).reshape(n, 3, 3)
+
+
 def xuat_node(nodes, ten_file):
     ds, chunks, off = [], [], 0
+    nrm, noff = [], 0
     for ten, nd in nodes.items():
         if len(nd.V) == 0:
             continue
@@ -65,8 +95,17 @@ def xuat_node(nodes, ten_file):
                        Rm=so(Rm) if Rm is not None else None, vm=vm,
                        gone=bool(getattr(nd, '_gone', False)),
                        hien=bool(nd.visible), cat_y=so(getattr(nd, 'cat_y', None))))
+        if getattr(nd, 'muot', False):
+            nrm.append(phap_tuyen_muot(nd.V.reshape(n, 3, 3)))
+            ds[-1]['noff'] = noff
+            noff += n
         off += n
     np.concatenate(chunks).tofile(os.path.join(RA, ten_file))
+    f_nrm = os.path.join(RA, ten_file[:-4] + '.nrm')
+    if nrm:
+        np.concatenate(nrm).tofile(f_nrm)
+    elif os.path.exists(f_nrm):
+        os.remove(f_nrm)
     return ds, off
 
 

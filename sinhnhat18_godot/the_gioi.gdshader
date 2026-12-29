@@ -20,9 +20,13 @@ uniform float cat_y = 1e9;       // cao hon muc nay thi giau di (con quai tan tu
 uniform vec3 nhan_mau = vec3(1.0); // nhan mau ca vat (xac thoi dan, do mau...)  // true: chi doi cho von da tu sang (lamp.E = where(E>0, ...))  // >= 0: ca vat tu sang bang muc nay (thay cho do tu sang rieng)
 
 varying vec3 wp;
+varying vec3 wn;        // phap tuyen theo dinh (chi mesh nguoi co, UV.y = 1: to bong muot)
+varying float muot;
 
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	muot = UV.y;
 }
 
 vec3 ra_tuyen_tinh(vec3 c) {
@@ -34,6 +38,9 @@ void fragment() {
 		discard;
 	}
 	vec3 n = normalize(cross(dFdx(wp), dFdy(wp)));
+	if (muot > 0.5) {
+		n = normalize(wn);
+	}
 	vec3 shade = amb;
 	for (int i = 0; i < nl; i++) {
 		vec3 d = lp[i].xyz - wp;
