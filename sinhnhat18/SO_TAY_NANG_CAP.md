@@ -628,3 +628,12 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
 - Kí ức "đường": nhạc `kiuc` → `cang` to dần; bọn cướp vây rồi siết vòng, 4 đứa tóm vai hai người; bỏ rung màn hình ở các cảnh đứng xem.
 - Kí ức "giam": lao tới đập hai tay vào song sắt 2 lần rồi mới nói; đầu cai ngục bị giữ ngoài song (z ≥ -0,78); bỏ đoạn giơ chìa lên xem (leng keng lần 2), cảnh mở khoá dời sớm 1 s.
 - Thử: `SN18_C3_QUAY=1` (quay lưng với xác trước khi nói), `SN18_KU_TU=<số cảnh>` vào thẳng một cảnh kí ức.
+
+## §62. Bản 2.00: cửa 4 – phù phép súng, Vật Tế mới (chỉ bản Godot)
+- Ông Xương đọc phép: bỏ rung; gần đọc xong (4 s) nổ như bom – lóe trắng, cầu lửa cam, khói cam ngả xám (`khoi4_tick`, `_khoi_to`), choáng mờ kiểu văng vào cột (`choang4`, `mo_kieu "choang"`), tim đập, thở, đứng dậy.
+- Súng lục bạc bắn chậm một nửa: `C4_BAN_CD_BAC` 0,06 → 0,12.
+- Bỏ câu của ông Xương "Đường này ta đi một lần rồi…" (bản Python vẫn còn).
+- Hình Vật Tế làm lại từ đầu (`vat_te_hinh.gd`, `VatTeHinh.ap_dung`): xác gầy trơ sườn, khâu vá, trói dây thừng, vải đỏ, đinh gỉ, dấu ấn sau lưng; đầu dê trơ sọ, sừng xoắn, mắt đỏ lõm trong hốc; bụng là miệng răng; mắt ở vết cụt cổ là nhãn cầu (`mat_mesh`). Xem 3D: `SN18_C4_XUAT=<thư mục>` xuất quai_gd1..3.bin.
+- Vật Tế kiểu sát thủ (ghep4.gd): nhanh gần gấp đôi (`C4G_SPD` 5,6/6,6/7,6, `C4G_CD` 0,85/0,65/0,45), gồng ngắn lại; chiêu mới `luot` (lướt né, cả khi trúng đạn), `tron`→`rinh`→`tap_bao`→`tap` (chạy khỏi tầm mắt, rình sau lưng, vồ), cào liên hoàn rồi `lui` (đánh xong rút), `gao_toi` (giai đoạn 2–3: sân tối đen 6–7,5 s, cua4 đọc `pet.toi` làm tối ánh sáng + sương). cua4 đặt `P.nhin_ng` (hướng nhìn) mỗi khung.
+- Sát thương giảm ~một nửa: vồ 14, cào 7, quét 11, đâm 12, lao 12, phun 8, sóng 10, vồ sau lưng 10.
+- Thử: `SN18_C4_DANH=1` vào thẳng trận đánh.
