@@ -560,13 +560,8 @@ def xuat_icon():
             pygame.image.save(ic, os.path.join(hinh, 'icon_' + k + '.png'))
 
 
-def main():
-    os.makedirs(RA, exist_ok=True)
-    if len(sys.argv) > 1:
-        for a in sys.argv[1:]:
-            globals()['xuat_' + a]()
-        return
-    xuat_mo_dau()
+def xuat_c1():
+    """Cua 1: vuc + can nha (ca thang mu)."""
     ch = g.Chapter(g.RW, g.RH)                       # khoi dau o vuc
     # --- vuc (co cau, ca hai lan deu co cau)
     nodes_vuc, n1 = xuat_node(ch.N, 'vuc.bin')
@@ -599,6 +594,16 @@ def main():
     nha['mon']['tents'] = [[ten_cua[id(nd)], so(root), so(ph)] for (nd, root, ph) in m.tents]
     json.dump(nha, open(os.path.join(RA, 'nha.json'), 'w', encoding='utf8'),
               ensure_ascii=False, separators=(',', ':'))
+
+
+def main():
+    os.makedirs(RA, exist_ok=True)
+    if len(sys.argv) > 1:
+        for a in sys.argv[1:]:
+            globals()['xuat_' + a]()
+        return
+    xuat_mo_dau()
+    xuat_c1()
 
     # --- hang so + loi thoai
     ten_hang = """GRAV JUMP_V SPD_CROUCH SPD_WALK SPD_RUN EYE_STAND EYE_CROUCH BODY_R FOOT_R COYOTE

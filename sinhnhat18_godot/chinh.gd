@@ -2084,14 +2084,19 @@ func xac_pose() -> void:
 	var k := u * u * (3 - 2 * u)
 	var p0: Dictionary = xac["p0"]
 	var NK: float = H["MON_NECK"]
-	var parts := [[m.b, Vector3.ZERO, Basis(Vector3.RIGHT, xac["b0"] * (1 - k))],
-			[m.h, Vector3(0, NK, 0), Basis(Vector3.RIGHT, xac["h0"] * (1 - k) - .18 * k)]]
 	var HIP: Array = H["MON_HIP"]
 	var SHO: Array = H["MON_SHO"]
+	var hong := Vector3(0, HIP[1], 0)
+	var Bb := Basis(Vector3.RIGHT, xac["b0"] * (1 - k))       # than nghieng quanh hong (giong Quai.sync)
+	var parts := [[m.b, hong - Bb * hong, Bb],
+			[m.h, hong + Bb * (Vector3(0, NK, 0) - hong), Basis(Vector3.RIGHT, xac["h0"] * (1 - k) - .18 * k)]]
 	for row in [["legL", -1, HIP, -.02], ["legR", 1, HIP, .02], ["armL", -1, SHO, -.06], ["armR", 1, SHO, .06]]:
 		var pv: Array = row[2]
 		var rest := Basis(Vector3(0, 0, 1), row[3] * k) * Basis(Vector3.RIGHT, p0.get(row[0], 0.0) * (1 - k))
-		parts.append([m.limbs[row[0]], Vector3(row[1] * pv[0], pv[1], pv[2]), rest])
+		var off := Vector3(row[1] * pv[0], pv[1], pv[2])
+		if row[0].begins_with("arm"):
+			off = hong + Bb * (off - hong)
+		parts.append([m.limbs[row[0]], off, rest])
 	for pt in parts:
 		var nd: NutP = pt[0]
 		nd.Rm = Rc * pt[2]
@@ -2120,7 +2125,7 @@ func vet_tick() -> void:
 			P = xac_goc()
 		else:
 			R = Basis(Vector3.UP, m.yaw) * Basis(Vector3.RIGHT, m.b.pitch)
-			P = m.pos
+			P = m.b.pos
 		nd.Rm = R
 		nd.pos = P + R * m.vet[i]
 

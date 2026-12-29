@@ -65,6 +65,22 @@ class Luoi:
 						return Vector2i(a, b)
 		return c
 
+	func thong(a: Vector2, b_: Vector2) -> bool:
+		# duong thang a->b_ khong cat o bi chan (de cat goc, di thang thay vi zic zac theo o)
+		var d := b_ - a
+		if d.length() < .01:
+			return true
+		var ng := Vector2(-d.y, d.x).normalized() * .14     # be ngang than, khong cat sat goc tuong
+		var n := maxi(1, int(d.length() / (cell * .2)))
+		for k in range(1, n + 1):
+			var p := a + d * (float(k) / n)
+			for o in [Vector2.ZERO, ng, -ng]:
+				var q: Vector2 = p + o
+				var c := cell_of(q.x, q.y)
+				if not tu_do(c.x, c.y):
+					return false
+		return true
+
 	func path(p0: Vector2, p1: Vector2):
 		var s := nearest_free(cell_of(p0.x, p0.y))
 		var t := nearest_free(cell_of(p1.x, p1.y))
@@ -95,6 +111,9 @@ var limbs := {}
 var tents := []                   # [NutP, Vector3 goc, pha]
 var moving := false
 var walk := 0.0
+var dong := 0.0                   # 0..1: muc dang di, chuyen dan (khong giat khi toi tung o duong di)
+var bien := 0.40                  # bien do vung tay chan, chuyen dan giua di dao / san
+var _t_sync := -1
 var pos := Vector3.ZERO
 var yaw := 0.0
 var state := "sleep"
@@ -108,6 +127,7 @@ var growl_t := 2.0
 var step_t := 0.0
 var flinch := 0.0
 var vet := []
+var vel := Vector2.ZERO           # van toc muot (tranh giat than khi doi huong o moi o luoi)
 
 
 func _init(H_: Dictionary, N: Dictionary, tent_ds: Array, home: Vector2) -> void:
@@ -159,6 +179,7 @@ func _bat_dau_leo(len_: bool) -> void:
 	var St := Vector3(sx, F2, S["z_dinh"] - .05)
 	var T := Vector3(L2[1] + .50, F2, S["z_dinh"] - .15)
 	cau = {"pts": [B, St, T] if len_ else [T, St, B], "i": 1, "len_": len_}
+	vel = Vector2.ZERO
 	path = null
 
 
@@ -260,36 +281,57 @@ func update(dt: float, pl: Vector2, ev: Array, player_tang: int = 0) -> void:
 	if path == null or repath <= 0:
 		repath = 0.75
 		path = nav().path(xz(), di)
+		# bo o dau neu da di qua no (tranh quay nguoc lai mot ti moi lan tim duong)
+		if path != null and path.size() > 1:
+			var p0: Vector2 = path[0]
+			var p1: Vector2 = path[1]
+			if (p1 - xz()).length() < (p1 - p0).length():
+				path.pop_front()
 	var spd := 2.95 if state == "hunt" else 1.00
 	moving = false
+	var muon := Vector2.ZERO          # huong muon di (da nhan toc do)
 	if (path == null or path.is_empty()) and d_pl < 3.2:
-		var dx := pl.x - pos.x
-		var dz := pl.y - pos.z
-		var dd := sqrt(dx * dx + dz * dz)
-		if dd > 0.05:
-			pos.x += dx / dd * spd * dt
-			pos.z += dz / dd * spd * dt
-			yaw = atan2(-dx, -dz)
-			moving = true
+		var dpl := pl - xz()
+		if dpl.length() > 0.05:
+			muon = dpl.normalized() * spd
 	if path != null and not path.is_empty():
 		var tp: Vector2 = path[0]
-		var dx := tp.x - pos.x
-		var dz := tp.y - pos.z
-		var dd := sqrt(dx * dx + dz * dz)
+		var dd := (tp - xz()).length()
+		while dd < 0.18 and path.size() > 1:
+			path.pop_front()
+			tp = path[0]
+			dd = (tp - xz()).length()
+		# nhin xa: bo cac diem giua neu di thang toi diem sau duoc
+		while path.size() > 1 and nav().thong(xz(), path[1]):
+			path.pop_front()
+		tp = path[0]
+		dd = (tp - xz()).length()
 		if dd < 0.18:
 			path.pop_front()
 			if path.is_empty() and target_tang == tang:
 				target = null
 		else:
-			pos.x += dx / dd * spd * dt
-			pos.z += dz / dd * spd * dt
-			moving = true
-			var want := atan2(-dx, -dz)
-			yaw += wrapf(want - yaw, -PI, PI) * minf(1.0, dt * 6)
+			muon = (tp - xz()) / dd * minf(spd, spd * (0.45 + dd) if path.size() == 1 else spd)
+	# tang / giam toc tu tu, doi huong vong cung chu khong be gap
+	vel = vel.move_toward(muon, dt * (12.0 if state == "hunt" else 5.0))
+	if vel.length() > 0.08:
+		var moi := xz() + vel * dt
+		var cm := nav().cell_of(moi.x, moi.y)
+		var c0 := nav().cell_of(pos.x, pos.z)
+		if not nav().tu_do(cm.x, cm.y) and nav().tu_do(c0.x, c0.y) and muon.length() > 0.01:
+			vel = muon                  # sap cua lan vao tuong: be thang theo duong di
+			moi = xz() + vel * dt
+		pos.x = moi.x
+		pos.z = moi.y
+		moving = true
+		var want := atan2(-vel.x, -vel.y)
+		yaw += wrapf(want - yaw, -PI, PI) * minf(1.0, dt * 5.0)
+	else:
+		vel = Vector2.ZERO
 	if moving:
 		walk += dt * (6.6 if state == "hunt" else 3.2)
 	var nen: float = H["FLOOR2_Y"] if tang == 1 else 0.0
-	pos.y = nen + (absf(sin(walk)) * 0.018 if moving else 0.0)
+	pos.y = nen + absf(sin(walk)) * 0.018 * dong
 	step_t += dt * (1.6 if state == "hunt" else 0.7)
 	growl_t -= dt
 	if growl_t <= 0:
@@ -309,36 +351,43 @@ func hide() -> void:
 func sync() -> void:
 	if state == "dead":
 		return
-	var neck := Vector3(0, H["MON_NECK"], 0)
-	b.Rm = null
-	h.Rm = null
-	b.pos = pos
-	b.yaw = yaw
-	var hyaw := yaw + 0.22 * sin(step_t * 1.1)
-	h.pos = pos + neck
-	h.yaw = hyaw
-	var Rb := Basis(Vector3.UP, yaw)
-	var amp := ((0.62 if state == "hunt" else 0.40) if moving else 0.0)
-	var sw := sin(walk) * amp
-	var lean := -0.10 if moving else 0.0
-	b.pitch = lean + 0.45 * flinch
-	h.pitch = -0.18 + 0.60 * flinch
+	# do tre giua hai lan ve (de vung tay chan / nghieng than chuyen dan, ke ca luc canh hu tu dat moving)
+	var now := Time.get_ticks_usec()
+	var dt := 0.0 if _t_sync < 0 else minf(0.1, (now - _t_sync) / 1e6)
+	_t_sync = now
+	dong = move_toward(dong, 1.0 if moving else 0.0, dt * 4.0)
+	bien = move_toward(bien, 0.62 if state == "hunt" else 0.40, dt * 1.5)
 	var hip: Array = H["MON_HIP"]
 	var sho: Array = H["MON_SHO"]
+	var neck := Vector3(0, H["MON_NECK"], 0)
+	var hong := Vector3(0, hip[1], 0)
+	var lean := -0.10 * dong
+	b.Rm = null
+	h.Rm = null
+	b.yaw = yaw
+	b.pitch = lean + 0.45 * flinch
+	var Rb := Basis(Vector3.UP, yaw)
+	var Rbl := Rb * Basis(Vector3.RIGHT, b.pitch)       # than nghieng quanh hong, khong quanh ban chan
+	b.pos = pos + hong - Rbl * hong
+	var hyaw := yaw + 0.22 * sin(step_t * 1.1)
+	h.pos = pos + hong + Rbl * (neck - hong)
+	h.yaw = hyaw
+	h.pitch = -0.18 + 0.60 * flinch + lean
+	var sw := sin(walk) * bien * dong
 	for row in [["legL", -1, hip, 1.0], ["legR", 1, hip, -1.0], ["armL", -1, sho, -0.75],
 			["armR", 1, sho, 0.75]]:
 		var nd: NutP = limbs[row[0]]
 		var pv: Array = row[2]
 		var off := Vector3(row[1] * pv[0], pv[1], pv[2])
+		var la_tay: bool = row[0].begins_with("arm")
 		nd.Rm = null
-		nd.pos = pos + Rb * off
+		nd.pos = (pos + hong + Rbl * (off - hong)) if la_tay else (pos + Rb * off)
 		nd.yaw = yaw
-		nd.pitch = sw * row[3] + (0.06 if row[0].begins_with("arm") else 0.0)
-	var R := Basis(Vector3.UP, hyaw)
+		nd.pitch = sw * row[3] + (0.06 if la_tay else 0.0)
 	for t in tents:
 		var nd: NutP = t[0]
 		var ph: float = t[2]
 		nd.Rm = null
-		nd.pos = pos + neck + R * t[1]
-		nd.yaw = hyaw + 0.34 * sin(step_t * 1.7 + ph)
+		nd.pos = pos + hong + Rbl * (neck + t[1] - hong)
+		nd.yaw = yaw + 0.34 * sin(step_t * 1.7 + ph)
 		nd.pitch = 0.26 * sin(step_t * 1.25 + ph * 1.6)
