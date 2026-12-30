@@ -658,7 +658,7 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
 - Đồ đạc, phù phép, súng, shotgun là của riêng từng máy → mỗi người lấy được một lần (két, súng, shotgun, phù phép đều có cho cả hai).
 - Thử 2 máy trên một máy: `SN18_MANG=chu:<stage>[:moc]` / `SN18_MANG=khach:127.0.0.1`; cửa 1 `SN18_MANG_NHA=x,z,yaw[,di|h][,q|q2][,b]` (vào thẳng nhà; h = hết cửa sau 3 s; q = thả quái săn, q2 = quái bỏ qua chủ; b = tự bắn); cửa 3 `chu:temple:A`; cửa 4 `SN18_C4=… SN18_C4_DANH=1`; menu `SN18_MENU_HAI=menu|tao|vao`.
 
-## 65. Ông Xương mới (hết vẩu)
+## 65. Bản 2.03: thân ông Xương mới, giữ đầu cũ (chỉ đăng bản PC)
 
 - Khôi thấy ông Xương bị vẩu: hàm dưới cũ là hộp vuông, răng dưới chìa ra trước mặt sọ.
 - Dựng lại toàn bộ bộ xương trong `sinhnhat18.py` (bản Godot lấy theo khi xuất c2 c3 c4 c5):
