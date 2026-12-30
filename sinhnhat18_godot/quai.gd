@@ -209,7 +209,11 @@ func shot() -> String:
 	hp -= 1
 	flinch = 1.0
 	if vet.size() < 6:
-		vet.append(Vector3(randf_range(-.15, .15), randf_range(.92, 1.50), -.125))
+		# vet dan dan sat da nguc (than gay cua thang mu): mat truoc nguc lui vao o hai ben
+		var vx := randf_range(-.10, .10)
+		var vy := randf_range(1.14, 1.44)
+		var vz := -(.064 - .5 * (vy - 1.25) * (vy - 1.25) - 2.4 * vx * vx) - .004
+		vet.append(Vector3(vx, vy, vz))
 	if hp <= 0:
 		state = "dead"
 		return "kill"
