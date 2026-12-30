@@ -94,6 +94,7 @@ var _vong_t := 2.0
 var _cu := ""
 var _chop := 0.0
 # --- kieu sat thu (Khoi: nhanh, co dong, tron khoi man hinh, kho chiu; dam be lai)
+var mang_k := 1.0                # che do 2 nguoi: nhanh hon
 var nhin_ng := Vector2(0, -1)   # huong nguoi choi dang nhin (cua4 dat moi khung)
 var toi := 0.0                  # 0..1 bong toi phu kin san (cua4 doc de lam toi canh)
 var toi_t := 0.0
@@ -302,6 +303,42 @@ func an_dan() -> void:
 
 
 # -------------------------------------------------------------- nao
+# ---- 2 nguoi: may chu gui trang thai, may khach chep lai roi ve (khong tu tinh)
+const _KHONG_CHEP := ["K", "nodes", "mang_k"]
+
+
+func chup_mang() -> Dictionary:
+	var d := {}
+	for pr in get_property_list():
+		if pr["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE == 0 or pr["name"] in _KHONG_CHEP:
+			continue
+		var v = get(pr["name"])
+		match typeof(v):
+			TYPE_NIL, TYPE_FLOAT, TYPE_INT, TYPE_BOOL, TYPE_STRING, TYPE_VECTOR2, TYPE_VECTOR3, TYPE_BASIS:
+				d[pr["name"]] = v
+	d["huong_dam"] = huong_dam
+	var cs := []
+	for c in cuc:
+		cs.append([c.get("p0", Vector3.ZERO), c.get("p1", Vector3.ZERO), c.get("k", -1.0), c.get("bay", 1.0)])
+	d["_cuc"] = cs
+	return d
+
+
+func dat_mang(d: Dictionary) -> void:
+	for k in d:
+		if k == "_cuc":
+			for i in mini(cuc.size(), d[k].size()):
+				var c: Dictionary = cuc[i]
+				var a: Array = d[k][i]
+				c["p0"] = a[0]
+				c["p1"] = a[1]
+				c["k"] = a[2]
+				c["bay"] = a[3]
+		else:
+			set(k, d[k])
+	sync()
+
+
 func update(dt: float, px: float, pz: float, ev: Array):
 	_t0 = t
 	t += dt
@@ -312,7 +349,7 @@ func update(dt: float, px: float, pz: float, ev: Array):
 	var s := state
 	var trung = null
 	var g := gd - 1
-	var nhanh: float = [1.0, 1.25, 1.55][g]
+	var nhanh: float = [1.0, 1.25, 1.55][g] * mang_k
 	var CD: Array = K["C4G_CD"]
 	_ne_cd = maxf(0.0, _ne_cd - dt)
 	toi_t = maxf(0.0, toi_t - dt) if s in ["ngam", "luot", "tron", "rinh", "tap_bao", "tap", "lui", "cao_bao", "cao", "vo_bao", "vo", "ngua"] else 0.0
@@ -678,7 +715,7 @@ func update(dt: float, px: float, pz: float, ev: Array):
 		var muon := 4.0 if gd == 1 else 5.5
 		var tien := 1.0 if d > muon + 1.0 else (-.6 if d < 2.4 else .15)
 		var mv := f * tien + ngang * .8
-		var v: float = K["C4G_SPD"][g] * (.65 + .35 * absf(sin(t * 3.1)))
+		var v: float = K["C4G_SPD"][g] * mang_k * (.65 + .35 * absf(sin(t * 3.1)))
 		mv = mv.normalized()
 		pos.x += mv.x * v * dt
 		pos.z += mv.y * v * dt

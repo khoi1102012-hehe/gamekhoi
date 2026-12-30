@@ -99,6 +99,8 @@ func bat_dau() -> void:
 	for i in 3:
 		vach.append(N["vach.%d" % i])
 	pet = Ghep4.new(N, K, Vector2(K["C4_SAN_CX"], K["C4_SAN_CZ"] + 12.0), c4)
+	if Mang.on:
+		pet.mang_k = MANG_NHANH
 	mau = int(K["C4_MAU_NG"])
 	inv = {"torch": false, "batt": 0, "sung_phep": false, "sg": false, "khoa": false}
 	var s = Luu.snap
@@ -970,7 +972,7 @@ func bat_dau_danh() -> void:
 func dinh_don(kieu: String) -> void:
 	if bat_tu > 0 or phase != "DANH":
 		return
-	var sat: float = K["C4G_DON"].get(kieu, 15) * (1.25 if pet.gd >= 3 else 1.0)
+	var sat: float = K["C4G_DON"].get(kieu, 15) * (1.25 if pet.gd >= 3 else 1.0) * (MANG_DAM if Mang.on else 1.0)
 	mau = maxi(0, mau - int(round(sat)))
 	bat_tu = K["C4_BAT_TU_G"]
 	red = 1.0
@@ -1002,6 +1004,98 @@ func ong_xuong_giup() -> void:
 	noi("Bộ Xương", "Ta sẽ giúp ngươi.", K["C4_GIUP_LAU"])
 	if not (pet.state in ["chet", "bien"]):
 		pet.doi("cho")
+
+
+# ------------------------------------------------------------ 2 nguoi choi
+const MANG_NHANH := 1.25         # Vat Te nhanh hon
+const MANG_DAM := 1.5            # danh dau hon
+const MANG_GIAP := 0.65          # trau hon (moi vien dan chi an 65%)
+var _pq_t := -99.0
+var _pq_gui := 0.0
+
+
+func pet_rieng() -> bool:
+	return Mang.on and not Mang.chu and phase == "DANH" and total - _pq_t < 1.0
+
+
+func _ban_dang_danh() -> bool:
+	var b: Dictionary = Mang.ban
+	return Mang.on and not b.is_empty() and b.get("canh", "") == ten_canh() and not b.get("chet", false) \
+			and b.get("ph", "") == "DANH"
+
+
+# chu phong: Vat Te danh nguoi gan nhat; khach: chi chep lai trang thai chu gui
+func pet_tick(dt: float, px: float, pz: float, ca_minh := true) -> void:
+	var P := pet
+	if pet_rieng():
+		return                                   # (mang_quai da chep + ve)
+	var tx := px
+	var tz := pz
+	var la_ban := false
+	if Mang.on and Mang.chu and _ban_dang_danh():
+		var b: Dictionary = Mang.ban
+		if not ca_minh or P.dist(Vector2(b["x"], b["z"])) < P.dist(Vector2(px, pz)):
+			tx = b["x"]
+			tz = b["z"]
+			la_ban = true
+			P.py_ng = b["y"]
+			P.nhin_ng = Vector2(-sin(b["yaw"]), -cos(b["yaw"]))
+	elif not ca_minh:
+		return
+	if not la_ban:
+		P.py_ng = pos.y
+		P.nhin_ng = Vector2(-sin(yaw), -cos(yaw))
+	var n0 := events.size()
+	var trung = P.update(dt, tx, tz, events)
+	if trung != null:
+		if la_ban:
+			Mang.gui("don", {"k": trung})
+		else:
+			dinh_don(trung)
+	if Mang.on and Mang.chu:
+		if events.size() > n0:
+			Mang.gui("am4", {"e": events.slice(n0)})
+		_pq_gui -= dt
+		if _pq_gui <= 0:
+			_pq_gui = 1.0 / 20.0
+			Mang.gui_quai(P.chup_mang())
+
+
+func mang_quai(d: Dictionary) -> void:
+	if phase == "DANH" and not Mang.chu:
+		_pq_t = total
+		pet.dat_mang(d)
+
+
+func mang_trang_thai() -> Dictionary:
+	return {"ph": phase}
+
+
+func den_bat() -> bool:
+	return co("den") and torch_on and torch_batt > 0
+
+
+func mang_chet_tick(dt: float) -> void:
+	if xong == "xem" and Mang.chu and phase == "DANH":
+		pet_tick(minf(dt, .05), pos.x, pos.z, false)
+
+
+func mang_su_kien(ten: String, d: Dictionary) -> void:
+	match ten:
+		"don":
+			print("[mang] Vat Te danh trung minh: ", d["k"])
+			if not chet_han:
+				dinh_don(d["k"])
+		"banh":
+			print("[mang] ban kia ban trung Vat Te, hp ", pet.hp)
+			if Mang.chu and phase == "DANH" and pet.banh(d["s"]):
+				pet_chet()
+		"pet_chet":
+			if not Mang.chu:
+				pet_chet()
+		"am4":
+			for e in d["e"]:
+				am.play(e[0], e[1])
 
 
 func chet() -> void:
@@ -1042,7 +1136,10 @@ func ban() -> void:
 	var rong := (1.6 if sg else 1.05) + (.35 if P.gd >= 3 else 0.0)
 	if cham > 0 and lech < rong and (not sg or dist < 18):
 		var yeu := P.dang_yeu()
-		if P.banh(K["C4G_SAT_SG"] if sg else K["C4G_SAT_LUC"]):
+		var sat: float = (K["C4G_SAT_SG"] if sg else K["C4G_SAT_LUC"]) * (MANG_GIAP if Mang.on else 1.0)
+		if pet_rieng():                      # Vat Te that o may chu phong: bao sat thuong sang
+			Mang.gui("banh", {"s": sat})
+		elif P.banh(sat):
 			pet_chet()
 		play("trung", .9 if yeu else .45)
 		if yeu:
@@ -1050,6 +1147,13 @@ func ban() -> void:
 
 
 func pet_chet() -> void:
+	if phase != "DANH":
+		return
+	if Mang.on and Mang.chu:
+		Mang.gui("pet_chet")
+	if pet.state != "chet":
+		pet.hp = 0.0
+		pet.doi("chet")
 	phase = "TAN"
 	tan_t = 0.0
 	objective = ""
@@ -1247,9 +1351,7 @@ func update(dt: float) -> void:
 	if phase == "DANH":
 		P.py_ng = pos.y
 		P.nhin_ng = Vector2(-sin(yaw), -cos(yaw))
-		var trung = P.update(dt, px, pz, events)
-		if trung != null:
-			dinh_don(trung)
+		pet_tick(dt, px, pz)
 		var tm := P.tam()
 		if Vector2(px - tm.x, pz - tm.z).length() < 1.7 and P.y < .5:
 			var dx := px - tm.x

@@ -1568,7 +1568,7 @@ func mang_su_kien(ten: String, d: Dictionary) -> void:
 		"gru":
 			if mon != null and area == "house":
 				var dd := Vector2(mon.pos.x - pos.x, mon.pos.z - pos.z).length()
-				ev("growl", clampf(1.25 - dd / 16.0, 0.12, 1.0))
+				am.play("growl", clampf(1.25 - dd / 16.0, 0.12, 1.0))
 
 
 # ------------------------------------------------------------------ do dac
