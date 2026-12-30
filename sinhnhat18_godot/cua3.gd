@@ -840,7 +840,6 @@ func bi_dam(ly_do := "Xúc tu của nó xuyên qua người. Không đứng dậ
 	hp_lac = .45
 	xt_dam = 0.0
 	play("dam", 1.0)
-	print("[mang] bi quai danh, mau con ", hp)
 	if hp <= 0:
 		die(ly_do)
 

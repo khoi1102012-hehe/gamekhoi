@@ -1547,7 +1547,6 @@ func mang_su_kien(ten: String, d: Dictionary) -> void:
 		"ban_trung":
 			if Mang.chu and mon != null and mon.state != "dead" and mon.state != "sleep":
 				var r := mon.shot()
-				print("[mang] ban kia ban trung, quai con ", mon.hp)
 				if area == "house" and Vector2(mon.pos.x - pos.x, mon.pos.z - pos.z).length() < 16:
 					spray_blood(Vector3(mon.pos.x, mon.pos.y + 1.15, mon.pos.z), 12)
 				if r == "kill":

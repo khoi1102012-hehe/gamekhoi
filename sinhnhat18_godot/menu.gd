@@ -31,6 +31,13 @@ func bat_dau() -> void:
 	bang.tac_gia = true
 	_menu_chinh()
 	# thu tu dong che do 2 nguoi: SN18_MANG=chu:<canh> hoac khach:<ip>
+	match OS.get_environment("SN18_MENU_HAI"):    # (thu) chup man menu 2 nguoi
+		"menu":
+			_menu_hai()
+		"tao":
+			_tao_phong()
+		"vao":
+			_vao_phong()
 	var tm := OS.get_environment("SN18_MANG")
 	if tm != "":
 		var p := tm.split(":")
@@ -95,7 +102,7 @@ func frame() -> void:
 
 
 # ------------------------------------------------------------------ choi 2 nguoi
-var o_ip: LineEdit = null
+var o_ip: Control = null
 var _cho_vao := false
 
 
@@ -121,9 +128,17 @@ func _tao_phong() -> void:
 		bang.chon = func(_i: int) -> void: _menu_hai()
 		return
 	var dc: Array = Mang.dia_chi()
-	var chu_dc := "  hoặc  ".join(dc.slice(0, 2)) if dc.size() > 0 else "(không thấy địa chỉ mạng)"
-	bang.dat("ĐANG CHỜ BẠN VÀO…", "bạn kia chọn Vào phòng rồi gõ:  " + chu_dc,
+	var chu_dc := "   hoặc   ".join(dc.slice(0, 2)) if dc.size() > 0 else "(không thấy địa chỉ mạng)"
+	bang.dat("ĐANG CHỜ BẠN VÀO…", "bạn kia chọn Vào phòng rồi gõ địa chỉ này:",
 			["Huỷ"], [true], true)
+	_bo_o_ip()
+	var nhan := Label.new()
+	nhan.text = chu_dc
+	nhan.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nhan.add_theme_font_size_override("font_size", 34)
+	nhan.add_theme_color_override("font_color", Color(1, .86, .62))
+	_dat_o(nhan)
+	o_ip = nhan
 	bang.chon = func(_i: int) -> void: _menu_hai()
 	if not Mang.da_noi.is_connected(_khi_noi):
 		Mang.da_noi.connect(_khi_noi)
@@ -159,18 +174,15 @@ func _vao_phong() -> void:
 	bang.dat("VÀO PHÒNG", "gõ địa chỉ chủ phòng hiện trên máy bạn kia rồi bấm Enter",
 			["Vào", "Quay lại"], [true, true], true)
 	_bo_o_ip()
-	o_ip = LineEdit.new()
-	o_ip.placeholder_text = "ví dụ 192.168.1.5"
-	o_ip.text = str(Luu.doc().get("ip_cu", ""))
-	o_ip.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	o_ip.add_theme_font_size_override("font_size", 26)
-	var lop := bang.get_parent()
-	lop.add_child(o_ip)
-	var s := get_viewport().get_visible_rect().size
-	o_ip.size = Vector2(s.x * .34, 46)
-	o_ip.position = Vector2(s.x / 2 - o_ip.size.x / 2, s.y * .25)
-	o_ip.grab_focus()
-	o_ip.text_submitted.connect(func(_t: String) -> void: _noi_ip())
+	var o := LineEdit.new()
+	o.placeholder_text = "ví dụ 192.168.1.5"
+	o.text = str(Luu.doc().get("ip_cu", ""))
+	o.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	o.add_theme_font_size_override("font_size", 26)
+	_dat_o(o)
+	o.grab_focus()
+	o.text_submitted.connect(func(_t: String) -> void: _noi_ip())
+	o_ip = o
 	bang.chon = func(i: int) -> void:
 		if i == 0:
 			_noi_ip()
@@ -178,10 +190,18 @@ func _vao_phong() -> void:
 			_menu_hai()
 
 
+func _dat_o(o: Control) -> void:
+	# o chu giua dong chu nho va cac muc chon cua bang
+	bang.get_parent().add_child(o)
+	var s := get_viewport().get_visible_rect().size
+	o.size = Vector2(s.x * .40, s.y * .064)
+	o.position = Vector2(s.x / 2 - o.size.x / 2, s.y * .282)
+
+
 func _noi_ip() -> void:
-	if o_ip == null or o_ip.text.strip_edges() == "" or Mang.cho:
+	if not (o_ip is LineEdit) or o_ip.text.strip_edges() == "" or Mang.cho:
 		return
-	var ip := o_ip.text.strip_edges()
+	var ip: String = o_ip.text.strip_edges()
 	var d := Luu.doc()
 	d["ip_cu"] = ip
 	Luu.ghi(d)

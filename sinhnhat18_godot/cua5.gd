@@ -571,7 +571,9 @@ func dien_ngoi(dt: float) -> void:
 		# bi giam mai mai: choi lai cua nay luon, khong hien bang "BAN DA CHET"
 		_het = true
 		chet_han = true
-		if OS.get_environment("SN18_C5") == "":
+		if Mang.on:                     # 2 nguoi: bi nhot = chet (xem ban choi; ca hai cung sai thi choi lai)
+			xong = "chet"
+		elif OS.get_environment("SN18_C5") == "":
 			Luu.lam_lai()
 
 
@@ -1528,3 +1530,8 @@ func thu_tu_dong() -> void:
 			if _het:
 				print("[c5] XONG het game")
 				get_tree().quit()
+
+
+# che do 2 nguoi: canh phim, khong ve nhan vat ban
+func hien_ban() -> bool:
+	return false

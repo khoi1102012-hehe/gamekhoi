@@ -1083,11 +1083,9 @@ func mang_chet_tick(dt: float) -> void:
 func mang_su_kien(ten: String, d: Dictionary) -> void:
 	match ten:
 		"don":
-			print("[mang] Vat Te danh trung minh: ", d["k"])
 			if not chet_han:
 				dinh_don(d["k"])
 		"banh":
-			print("[mang] ban kia ban trung Vat Te, hp ", pet.hp)
 			if Mang.chu and phase == "DANH" and pet.banh(d["s"]):
 				pet_chet()
 		"pet_chet":

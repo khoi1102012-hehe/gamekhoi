@@ -358,6 +358,9 @@ func _process(dt: float) -> void:
 	for k in inp:                          # chon_o() co the da dat san
 		if k in ["torch", "battery", "reload", "slot"] and inp[k]:
 			vao[k] = inp[k]
+	if Luu._menu != null:                  # 2 nguoi: dang mo menu tam dung (game van chay) -> dung yen
+		vao = {"move": Vector2.ZERO, "sprint": false, "crouch": false, "look": Vector2.ZERO,
+				"chuot": chuot_zoom, "hold_click": false}
 	inp = vao
 	go["look"] = Vector2.ZERO
 	for k in ["interact", "jump", "shoot", "torch", "battery", "reload", "swap", "hand_l", "slot", "scroll"]:
@@ -400,6 +403,11 @@ func den_ban(mau: Dictionary, it := 1.1):
 	tl["dir"] = bf
 	tl["it"] = it
 	return tl
+
+
+# canh viet lai: false o canh phim (mo dau, cua 5) de khong ve nguoi ban dung giua canh
+func hien_ban() -> bool:
+	return true
 
 
 # canh viet lai: them thong tin rieng cua canh vao goi tu the gui cho ban
@@ -451,7 +459,7 @@ func mang_tick(dt: float) -> void:
 	if toi_da_chet():
 		mang_chet_tick(dt)
 	if ban_hinh != null:
-		ban_hinh.cap_nhat(dt, ten_canh(), area, xong == "xem")
+		ban_hinh.cap_nhat(dt, ten_canh(), area, xong == "xem" or not hien_ban())
 	if xong == "chet" and Mang.chu and Mang.ban.get("chet", false):
 		_cho_lam_lai += dt
 		if _cho_lam_lai > 4.0:

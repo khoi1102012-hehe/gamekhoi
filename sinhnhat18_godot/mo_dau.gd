@@ -547,3 +547,8 @@ func thu_tu_dong() -> void:
 			if t > 7.6:
 				chup.call("7d_nut")
 				_tb = 12
+
+
+# che do 2 nguoi: canh phim, khong ve nhan vat ban
+func hien_ban() -> bool:
+	return false
