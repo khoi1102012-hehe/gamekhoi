@@ -668,3 +668,5 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
 - Xương rơi lẻ ở nghĩa trang được nâng lên trong toạ độ riêng (`NG_XUONG_NANG`) để khỏi lún xuống đất. `NG_SKEL` trừ bù lại, nên lúc ráp thành người vẫn đúng chỗ.
 - Hàm dưới nằm dưới đất lúc đầu cửa 2 được nâng y từ .03 lên .09.
 - Đã chạy thử Godot: cửa 2 tự chơi (nhặt đầu lâu, xếp xương, đọc phép, bộ xương đứng dậy, cổng trắng) và cửa 3 (đi cùng ông Xương, nói chuyện) đều hiện đúng, không lỗi.
+- **Chốt lại:** Khôi chê đầu nặn to quá (người cao chỉ khoảng 4,5 đầu), rồi chọn **giữ đầu cũ hình hộp** (`ng_build_skull`/`ng_build_jaw` như trước) trên thân xương mới. Hàm dưới nằm đất trả về y .03.
+- Đầu nặn vẫn còn trong code: `ng_build_skull_moi`/`ng_build_jaw_moi`, đã thu nhỏ `XS_CO = 0.75`. Muốn dùng lại thì đổi tên hai hàm cho nhau.

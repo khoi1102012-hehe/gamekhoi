@@ -8695,12 +8695,17 @@ def x_khuc(kind):
 _XS_CACHE = {}
 
 
-def _xs_lay(ten, f, nang):
-    """Dung mot lan roi chep lai (ban tia ton ~1 s)."""
+XS_CO = 0.75          # thu nho ca dau (so + ham) cho can doi voi than: nguoi cao ~7 cai dau
+
+
+def _xs_lay(ten, f, nang, goc_y):
+    """Dung mot lan roi chep lai (ban tia ton ~1 s). Thu nho quanh dinh co (goc_y)."""
     if ten not in _XS_CACHE:
         m = f()
         nk_muot(m)
         _day(m, nang)
+        k = XS_CO
+        m.tris = [[(p[0] * k, goc_y + (p[1] - goc_y) * k, p[2] * k) for p in t] for t in m.tris]
         _XS_CACHE[ten] = ng_thu_nho(m)
     c = _XS_CACHE[ten]
     m = Mesh()
@@ -8709,12 +8714,44 @@ def _xs_lay(ten, f, nang):
     return m
 
 
+def ng_build_skull_moi():
+    """Dau nan (chua dung: Khoi muon giu dau cu)."""
+    return _xs_lay('so', x_so, .09, .04)
+
+
+def ng_build_jaw_moi():
+    return _xs_lay('ham', x_ham, .251, .201)      # tam xoay ham = so - .161
+
+
+# Dau cu (hop vuong) - Khoi chon giu lai
 def ng_build_skull():
-    return _xs_lay('so', x_so, .09)
+    m = Mesh()
+    B = (224, 216, 194)
+    m.box((0, .36, -.02), (.80, .64, .72), B)
+    m.box((0, .68, .02), (.62, .08, .58), (234, 226, 206))
+    m.box((0, .45, .29), (.72, .10, .14), (204, 196, 174))
+    m.box((0, .00, .12), (.58, .30, .50), B)
+    for s in (-1, 1):
+        m.box((s * .31, .10, .22), (.14, .22, .24), (198, 190, 168))
+        m.box((s * .19, .27, .34), (.26, .24, .06), (8, 8, 12))
+        m.quad((s * .19 - .07, .21, .375), (s * .19 + .07, .21, .375),
+               (s * .19 + .07, .33, .375), (s * .19 - .07, .33, .375), (130, 255, 220), em=2.2)
+    m.tri((0, .15, .375), (-.06, .04, .375), (.06, .04, .375), (8, 8, 12))
+    for i in range(6):
+        m.box((-.2 + i * .08, -.14, .34), (.07, .10, .07), (238, 232, 216))
+    for i in range(4):                                  # vet nut tren so
+        m.box((-.1 + i * .07, .70, .10 + i * .06), (.03, .02, .16), (150, 142, 124))
+    return ng_thu_nho(m)
 
 
 def ng_build_jaw():
-    return _xs_lay('ham', x_ham, .251)      # tam xoay ham = so - .161
+    m = Mesh()
+    m.box((0, -.07, .26), (.54, .12, .44), (214, 206, 184))
+    for i in range(6):
+        m.box((-.2 + i * .08, .0, .42), (.07, .09, .07), (238, 232, 216))
+    for s in (-1, 1):
+        m.box((s * .27, .06, .0), (.08, .22, .14), (200, 192, 170))
+    return ng_thu_nho(m)
 
 
 # --------------------------------------------------------------- vat the
@@ -9120,7 +9157,7 @@ class NgWorld:
         sk = self.add(ng_build_skull(), (NG_DAU_DAT[0], .12, NG_DAU_DAT[1]), always=True)
         sk.yaw, sk.pitch = 2.2, .45
         self.N['skull'] = sk
-        jw = self.add(ng_build_jaw(), (NG_DAU_DAT[0] + .22, .09, NG_DAU_DAT[1] + .18), always=True)
+        jw = self.add(ng_build_jaw(), (NG_DAU_DAT[0] + .22, .03, NG_DAU_DAT[1] + .18), always=True)
         jw.yaw = 1.1
         self.N['jaw'] = jw
         self.keep.append((NG_DAU_DAT[0], NG_DAU_DAT[1], 1.6))
