@@ -529,6 +529,20 @@ def xuat_ku():
         gm.xuat('ku%d' % i, du)
 
 
+def xuat_ban():
+    """Nhan vat nguoi choi kia (che do 2 nguoi): hai kieu nguoi, chu phong = ban.0, khach = ban.1."""
+    PHAN = ('than', 'dau', 'tayL', 'tayR', 'duiL', 'duiR', 'cangL', 'cangR')
+    gm = Gom()
+    ds = []
+    for k, seed in enumerate((3, 11)):
+        p = g.KuNguoi('nam', seed, 1.0, (0, -50, 0), 0.0)
+        p.sync()
+        for ph in PHAN:
+            gm.them_n(p.n[ph], 'ban.%d.%s' % (k, ph))
+        ds.append(_ng_js(p))
+    gm.xuat('ban', dict(nguoi=ds))
+
+
 def xuat_hang():
     """Moi hang so viet hoa cua ban Python (DN_*, KU_*, C4_* ...) ra hang.json."""
     gm = Gom()

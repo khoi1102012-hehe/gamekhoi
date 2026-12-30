@@ -16,6 +16,7 @@ boot_splash/use_filter=true
 [autoload]
 
 Luu="*res://luu.gd"
+Mang="*res://mang.gd"
 
 [display]
 

@@ -103,8 +103,15 @@ func co_canh(stage: String) -> bool:
 
 # vao mot canh (mot cua). s = tien trinh mang theo (do dac...).
 func vao(stage: String, s = null) -> void:
+	if Mang.on:                       # 2 nguoi: cho ban cung sang roi moi doi canh
+		Mang.xin_vao(stage, s if s != null else {"stage": stage})
+		return
+	vao_that(stage, s)
+
+
+func vao_that(stage: String, s = null) -> void:
 	snap = s if s != null else {"stage": stage}
-	if stage != "intro":
+	if stage != "intro" and not Mang.on:   # choi 2 nguoi khong ghi de ban luu choi mot minh
 		luu(snap)
 	_dong_menu()
 	get_tree().paused = false
@@ -112,6 +119,7 @@ func vao(stage: String, s = null) -> void:
 
 
 func ve_menu() -> void:
+	Mang.thoat_phong()
 	_dong_menu()
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -119,9 +127,18 @@ func ve_menu() -> void:
 
 
 func lam_lai() -> void:
+	if Mang.on:                       # 2 nguoi: chu phong cho ca hai choi lai
+		if Mang.chu:
+			Mang.lam_lai_ca_hai()
+		return
+	lam_lai_that()
+
+
+func lam_lai_that() -> void:
+	print("[luu] choi lai canh")
 	_dong_menu()
 	get_tree().paused = false
-	if snap != null and snap.get("stage", "") != "intro":
+	if snap != null and snap.get("stage", "") != "intro" and not Mang.on:
 		luu(snap)
 	get_tree().reload_current_scene.call_deferred()
 
@@ -135,11 +152,11 @@ func thoat() -> void:
 func tam_dung(canh) -> void:
 	if _menu != null:
 		return
-	if canh != null and canh.has_method("snapshot"):
+	if canh != null and canh.has_method("snapshot") and not Mang.on:
 		var s = canh.snapshot()
 		if s != null:
 			luu(s)
-	get_tree().paused = true
+	get_tree().paused = not Mang.on   # 2 nguoi: game van chay (ban kia van dang choi)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var lop := CanvasLayer.new()
 	lop.layer = 50

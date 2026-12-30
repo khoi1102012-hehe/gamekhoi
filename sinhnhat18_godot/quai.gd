@@ -127,6 +127,7 @@ var growl_t := 2.0
 var step_t := 0.0
 var flinch := 0.0
 var vet := []
+var nhanh := 1.0                  # che do 2 nguoi: quai manh hon (di nhanh hon)
 var vel := Vector2.ZERO           # van toc muot (tranh giat than khi doi huong o moi o luoi)
 
 
@@ -241,7 +242,7 @@ func update(dt: float, pl: Vector2, ev: Array, player_tang: int = 0) -> void:
 	if state == "sleep" or state == "dead":
 		return
 	if cau != null:
-		_leo_tick(dt, 2.95 if state == "hunt" else 1.4)
+		_leo_tick(dt, (2.95 if state == "hunt" else 1.4) * nhanh)
 		step_t += dt
 		return
 	if stun > 0:
@@ -291,7 +292,7 @@ func update(dt: float, pl: Vector2, ev: Array, player_tang: int = 0) -> void:
 			var p1: Vector2 = path[1]
 			if (p1 - xz()).length() < (p1 - p0).length():
 				path.pop_front()
-	var spd := 2.95 if state == "hunt" else 1.00
+	var spd := (2.95 if state == "hunt" else 1.00) * nhanh
 	moving = false
 	var muon := Vector2.ZERO          # huong muon di (da nhan toc do)
 	if (path == null or path.is_empty()) and d_pl < 3.2:

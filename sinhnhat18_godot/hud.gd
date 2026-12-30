@@ -122,6 +122,8 @@ func _vi_tri_nut(n) -> Array:
 
 # ------------------------------------------------------------------ cam ung
 func _input(ev: InputEvent) -> void:
+	if game.xong == "xem":
+		return
 	if game.xong != "":
 		if (ev is InputEventScreenTouch or ev is InputEventMouseButton or ev is InputEventKey) \
 				and ev.pressed and Time.get_ticks_msec() / 1000.0 > _xong_t + 0.8:
@@ -272,6 +274,11 @@ func _draw() -> void:
 	var sz_obj := int(maxf(14, Hh / 38))
 	var sz_msg := int(maxf(26, Hh / 15))
 	if g.an_hud:
+		return
+	if g.xong == "xem":
+		_chu("ĐÃ CHẾT — đang xem bạn kia chơi", Vector2(W / 2, Hh * .90), int(Hh / 30), Color8(178, 40, 40), true, f_dam)
+		_chu("bạn kia sống sót tới cửa sau thì bạn được đi cùng", Vector2(W / 2, Hh * .95), int(Hh / 46),
+				Color8(150, 120, 116))
 		return
 	if g.xong != "":
 		_ve_xong(W, Hh)
@@ -623,7 +630,8 @@ func _ve_xong(W: float, Hh: float) -> void:
 	if game.xong == "chet":
 		draw_rect(Rect2(0, 0, W, Hh), Color8(9, 3, 4))
 		_chu("BẠN ĐÃ CHẾT", Vector2(W / 2, Hh * .42), int(Hh / 12), Color8(158, 10, 14), true, f_dam)
-		_chu("Làm lại từ đầu.", Vector2(W / 2, Hh * .60), int(Hh / 30), Color8(168, 120, 112))
+		_chu("Cả hai đều chết. Đang chơi lại cửa này…" if Mang.on else "Làm lại từ đầu.",
+				Vector2(W / 2, Hh * .60), int(Hh / 30), Color8(168, 120, 112))
 		_chu("Ở đây không có hồi sinh. Chết là mất hết.", Vector2(W / 2, Hh * .67), int(Hh / 42),
 				Color8(118, 92, 90))
 	else:

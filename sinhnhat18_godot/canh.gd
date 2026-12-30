@@ -75,6 +75,7 @@ var inp := {}
 var chuot_zoom := Vector2(9, 9)
 var giu_ban := false
 var _last_w := -1.0
+var ban_hinh: BanHinh = null      # che do 2 nguoi: nhan vat cua nguoi choi kia
 
 
 # lop lam mo man hinh: dat mo_v > 0 (va mo_kieu "choang" / "bop") moi khung
@@ -139,6 +140,10 @@ func _ready() -> void:
 	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
 	get_tree().set_quit_on_go_back(false)    # nut Quay lai tren dien thoai: tam dung, khong thoat
 	bat_dau()
+	if Mang.on and not an_hud:
+		ban_hinh = BanHinh.new()
+		add_child(ban_hinh)
+		ban_hinh.tao(sh)
 	if not dien_thoai and not an_hud:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -280,7 +285,10 @@ func _dat_den(ds: Array, e: Vector3, amb: Array, fog: Array, grain: float = 2.2)
 			lc.append(Vector4.ZERO)
 			ld.append(Vector4(0, 0, 0, -2.0))
 			li.append(1.0)
-	for vat in khu.vats:
+	var ds_vat: Array = khu.vats
+	if ban_hinh != null:
+		ds_vat = ds_vat + ban_hinh.vats()
+	for vat in ds_vat:
 		vat.set_shader_parameter("amb", Vector3(amb[0], amb[1], amb[2]) / 255.0)
 		vat.set_shader_parameter("nl", mini(ds.size(), 8))
 		vat.set_shader_parameter("lp", lp)
@@ -319,8 +327,10 @@ func _process(dt: float) -> void:
 		_log_t = 0.0
 		print("[fps] ", Engine.get_frames_per_second(), "  ", phase)
 	thu_tu_dong()
+	mang_xet_chet()
 	if xong != "":
 		frame()
+		mang_tick(dt)
 		return
 	# gom phim cho khung nay
 	var mv: Vector2 = go["move"]
@@ -356,7 +366,72 @@ func _process(dt: float) -> void:
 	for e in events:
 		am.play(e[0], e[1])
 	frame()
+	mang_tick(dt)
 	ap_mo()
+
+
+# ------------------------------------------------------------------ 2 nguoi choi
+func ten_canh() -> String:
+	return scene_file_path.get_file().get_basename()
+
+
+func toi_da_chet() -> bool:
+	return dead_t > 0.0 or xong == "chet" or xong == "xem"
+
+
+# den pin cua minh dang bat (canh co den pin viet lai) - de may kia ve luong sang cua minh
+func den_bat() -> bool:
+	return false
+
+
+# canh viet lai: chay tiep nhung gi can khi minh da chet ma ban con choi (vd. chu phong van chay quai)
+func mang_chet_tick(_dt: float) -> void:
+	pass
+
+
+var _xem_pos := Vector3.ZERO      # cho minh nam chet (khi dang xem ban choi)
+var _cho_lam_lai := 0.0
+
+
+# minh chet ma ban con song: khong hien man "BAN DA CHET" ma xem ban choi tiep (xong = "xem").
+# Ca hai cung chet: chu phong cho ca hai choi lai cua nay.
+func mang_xet_chet() -> void:
+	if not Mang.on:
+		if xong == "xem":
+			xong = "chet"
+		return
+	var b: Dictionary = Mang.ban
+	if xong == "chet" and not b.is_empty() and not b.get("chet", false):
+		xong = "xem"
+		print("[mang] toi chet -> xem ban")
+		_xem_pos = pos
+		Mang.bao("Bạn đã chết. Đang xem bạn kia chơi tiếp…", 5.0)
+	elif xong == "xem":
+		if b.is_empty() or b.get("chet", false):
+			print("[mang] ca hai chet")
+			xong = "chet"
+		elif b.get("canh", "") == ten_canh() and b.get("khu", "") == area:
+			pos = Vector3(b["x"], b["y"], b["z"])
+			yaw = b["yaw"]
+			pitch = b["pitch"]
+			crouch = b.get("ngoi", false)
+
+
+func mang_tick(dt: float) -> void:
+	if not Mang.on or an_hud:
+		return
+	var p := _xem_pos if xong == "xem" else pos
+	Mang.gui_tu_the(dt, {"x": p.x, "y": p.y, "z": p.z, "yaw": yaw, "pitch": pitch,
+			"ngoi": crouch, "khu": area, "canh": ten_canh(), "chet": toi_da_chet(), "den": den_bat()})
+	if toi_da_chet():
+		mang_chet_tick(dt)
+	if ban_hinh != null:
+		ban_hinh.cap_nhat(dt, ten_canh(), area, xong == "xem")
+	if xong == "chet" and Mang.chu and Mang.ban.get("chet", false):
+		_cho_lam_lai += dt
+		if _cho_lam_lai > 4.0:
+			_cho_lam_lai = -99.0
+			Luu.lam_lai()
 
 
 func _unhandled_input(e: InputEvent) -> void:

@@ -88,6 +88,8 @@ func bat_dau() -> void:
 func thu_tu_dong() -> void:
 	if OS.get_environment("SN18_THU") != "":
 		_thu()
+	if OS.get_environment("SN18_MANG_NHA") != "":
+		_thu_mang_nha()
 	if OS.get_environment("SN18_CHET") != "":
 		_thu_chet()
 	if OS.get_environment("SN18_CHAI") != "":
@@ -96,6 +98,34 @@ func thu_tu_dong() -> void:
 		_do_nem()
 	if OS.get_environment("SN18_QUAY_CHAI") != "":
 		_quay_chai()
+
+
+# SN18_MANG_NHA=x,z,yaw[,di] : (thu 2 nguoi) vao thang nha, dung o (x, z), di toi/lui neu di=1
+var _mn_t := 0.0
+var _thu_khong_san := false     # (thu) quai bo qua chu phong, chi san ban
+func _thu_mang_nha() -> void:
+	var p := OS.get_environment("SN18_MANG_NHA").split(",")
+	if _mn_t == 0.0:
+		load_house()
+		phase = "HOUSE"
+		t = 2.0
+		locked = false
+		fade = 0.0
+		inv["torch"] = true
+		torch_batt = 150.0
+		torch_on = true
+		equip("den")
+		mon_wake = 999.0
+		pos = Vector3(float(p[0]), 0, float(p[1]))
+		yaw = float(p[2])
+		_thu_khong_san = p.size() > 4 and p[4] == "q2"
+		if p.size() > 4 and p[4].begins_with("q"):
+			mon.state = "hunt"
+			mon.pos = Vector3(-14.0, 0, 0.3)
+			mon.alert = 9.0
+	_mn_t += get_process_delta_time()
+	if p.size() > 3 and p[3] == "1":
+		go["move"] = Vector2(0, 1 if fmod(_mn_t, 4.0) < 2.0 else -1)
 
 
 # ------------------------------------------------------------------ khu vuc
@@ -191,6 +221,9 @@ func load_house() -> void:
 	mon.navs[1] = Quai.Luoi.new([HS["x0"], HS["x1"] + 2.5, HS["z0"], HS["z1"]], D["nav_blk2"])
 	lam_nav()
 	mon_wake = 14.0
+	if Mang.on:                       # 2 nguoi: thang mu nhanh hon, chiu duoc nhieu dan hon
+		mon.nhanh = H.get("MANG_NHANH", 1.3)
+		mon.hp = 9
 	xac = null
 	cui = 0.0
 	khoa_xac = false
@@ -339,7 +372,7 @@ func vo_chai(at: Vector3, tren = null) -> void:
 	ev("glass", clampf(1.15 - d / 22.0, .25, 1.0))
 	if mon != null and dead_t <= 0:            # quai da lao vao nguoi thi chai vo cung vo ich
 		var tang := 1 if y > H["FLOOR2_Y"] - .5 else 0
-		mon.hear(Vector2(at.x, at.z), ChaiNem.TIENG, tang)
+		nghe(Vector2(at.x, at.z), ChaiNem.TIENG, tang)
 	if y > -2.0:
 		var m := nha.nhan_ban("chai_manh")
 		m.pos = Vector3(at.x, y, at.z)
@@ -563,12 +596,19 @@ func blocked(x: float, z: float, y: float) -> bool:
 func noise(loud: float, pt = null) -> void:
 	if crouch:
 		loud *= 0.35
-	if mon == null:
-		return
 	if pt == null:
-		mon.hear(Vector2(pos.x, pos.z), loud, tang_minh())
+		nghe(Vector2(pos.x, pos.z), loud, tang_minh())
 	else:
-		mon.hear(pt, loud, 0)
+		nghe(pt, loud, 0)
+
+
+# quai nghe tieng: o may khach thi gui sang chu phong (quai that chay o may chu)
+func nghe(pt: Vector2, loud: float, tang_: int) -> void:
+	if Mang.on and not Mang.chu:
+		Mang.gui("nghe", {"x": pt.x, "z": pt.y, "l": loud, "t": tang_})
+		return
+	if mon != null:
+		mon.hear(pt, loud, tang_)
 
 
 func eye_pos() -> Vector3:
@@ -1250,12 +1290,14 @@ func house_tick(dt: float) -> void:
 		xac_tick(dt)
 	# quai
 	if mon != null:
-		mon_wake -= dt
-		if mon_wake <= 0 and mon.state == "sleep":
-			mon.state = "wander"
-			ev("growl", 0.9)
-		mon.update(dt, Vector2(pos.x, pos.z), events, tang_minh())
-		mon.sync()
+		if Mang.on and not Mang.chu:
+			mon_khach(dt)
+		else:
+			mon_wake -= dt
+			if mon_wake <= 0 and mon.state == "sleep":
+				mon.state = "wander"
+				ev("growl", 0.9)
+			mon_ai(dt, true)
 		if not fired.has("gan_quai") and mon.state != "dead":
 			if Vector2(mon.pos.x - pos.x, mon.pos.z - pos.z).length() < H["GAN_QUAI_LAN_DAU"]:
 				fired["gan_quai"] = true
@@ -1275,8 +1317,10 @@ func house_tick(dt: float) -> void:
 			var d2 := Vector2(pos.x - mon.pos.x, pos.z - mon.pos.z).length()
 			if absf(pos.y - mon.pos.y) > 1.2:
 				d2 = 99.0
-			if d2 < 0.85:
+			if d2 < 0.85 and not _thu_khong_san:
 				die("Nó tóm được mày.", true)
+				if Mang.on and not Mang.chu:
+					Mang.gui("bi_tom")
 			near_mon = d2
 		else:
 			near_mon = 99.0
@@ -1346,19 +1390,165 @@ func shoot() -> void:
 		var fx := -sin(yaw)
 		var fz := -cos(yaw)
 		if d < 15 and (dx * fx + dz * fz) / maxf(d, .01) > 0.930:
-			var r := m.shot()
 			spray_blood(Vector3(m.pos.x, m.pos.y + 1.15, m.pos.z), 20)
 			red = maxf(red, .22)
 			ev("growl", 1.0)
+			if Mang.on and not Mang.chu:     # quai that o may chu: bao trung dan, chu tinh mau
+				m.flinch = 1.0
+				Mang.gui("ban_trung")
+				return
+			var r := m.shot()
 			if r == "kill":
-				ev("stinger")
-				m.sync()
-				var p0 := {}
-				for k in m.limbs:
-					p0[k] = m.limbs[k].pitch
-				xac = {"p": m.pos, "yaw": m.yaw, "nga": 0.0, "lat": 0.0, "dung": 0.0, "vung": 0.0,
-						"p0": p0, "b0": m.b.pitch, "h0": m.h.pitch, "lat_on": false, "moi": -1.0,
-						"xong": false, "keu": false, "nen": H["FLOOR2_Y"] if m.tang == 1 else 0.0}
+				tao_xac(m)
+
+
+func tao_xac(m: Quai) -> void:
+	ev("stinger")
+	m.sync()
+	var p0 := {}
+	for k in m.limbs:
+		p0[k] = m.limbs[k].pitch
+	xac = {"p": m.pos, "yaw": m.yaw, "nga": 0.0, "lat": 0.0, "dung": 0.0, "vung": 0.0,
+			"p0": p0, "b0": m.b.pitch, "h0": m.h.pitch, "lat_on": false, "moi": -1.0,
+			"xong": false, "keu": false, "nen": H["FLOOR2_Y"] if m.tang == 1 else 0.0}
+	if Mang.on and Mang.chu:
+		var vs := []
+		for v in m.vet:
+			vs.append([v.x, v.y, v.z])
+		Mang.gui("quai_chet", {"x": m.pos.x, "y": m.pos.y, "z": m.pos.z, "yaw": m.yaw, "tang": m.tang,
+				"vet": vs})
+
+
+# ------------------------------------------------------------------ 2 nguoi: thang mu
+var _mq = null                    # trang thai quai moi nhat tu chu phong (may khach)
+var _mq_gui := 0.0
+var _mq_hien := false
+
+
+func den_bat() -> bool:
+	return torch_on and torch_batt > 0 and inv.get("torch", false)
+
+
+# chu phong: quai san nguoi gan nhat (minh hoac ban). ca_minh = minh con song de bi san
+func mon_ai(dt: float, ca_minh: bool) -> void:
+	ca_minh = ca_minh and not _thu_khong_san
+	var pl := Vector2(pos.x, pos.z)
+	var pt := tang_minh()
+	var b: Dictionary = Mang.ban
+	var ban_ok: bool = Mang.on and not b.is_empty() and b.get("canh", "") == ten_canh() \
+			and b.get("khu", "") == "house" and not b.get("chet", false)
+	if ban_ok:
+		var bp := Vector2(b["x"], b["z"])
+		var bt := 1 if float(b["y"]) > 1.6 else 0
+		var dm := 1e9
+		if ca_minh:
+			dm = (pl - mon.xz()).length() + (0.0 if pt == mon.tang else 8.0)
+		var db := (bp - mon.xz()).length() + (0.0 if bt == mon.tang else 8.0)
+		if db < dm:
+			pl = bp
+			pt = bt
+	elif not ca_minh:
+		pl = Vector2(1e4, 1e4)
+		pt = -1
+	var n0 := events.size()
+	mon.update(dt, pl, events, pt)
+	mon.sync()
+	if Mang.on:
+		for i in range(n0, events.size()):
+			if events[i][0] == "growl":
+				Mang.gui("gru")
+		_mq_gui -= dt
+		if _mq_gui <= 0:
+			_mq_gui = 1.0 / 20.0
+			Mang.gui_quai({"x": mon.pos.x, "y": mon.pos.y, "z": mon.pos.z, "yaw": mon.yaw,
+					"st": mon.state, "mv": mon.moving, "tg": mon.tang, "fl": mon.flinch})
+
+
+# may khach: quai chi la hinh, di theo vi tri chu phong gui sang
+func mon_khach(dt: float) -> void:
+	if mon.state == "dead" or _mq == null:
+		mon.flinch = maxf(0.0, mon.flinch - dt * 2.6)
+		if mon.state != "dead":
+			mon.sync()
+		return
+	var d: Dictionary = _mq
+	var p := Vector3(d["x"], d["y"], d["z"])
+	if mon.pos.distance_to(p) > 2.5:
+		mon.pos = p
+	else:
+		mon.pos = mon.pos.lerp(p, minf(1.0, dt * 12.0))
+	mon.yaw += wrapf(float(d["yaw"]) - mon.yaw, -PI, PI) * minf(1.0, dt * 12.0)
+	mon.state = d["st"]
+	mon.moving = d["mv"]
+	mon.tang = d["tg"]
+	mon.flinch = maxf(float(d["fl"]), mon.flinch - dt * 2.6)
+	if mon.moving:
+		mon.walk += dt * (6.6 if mon.state == "hunt" else 3.2)
+	mon.step_t += dt * (1.6 if mon.state == "hunt" else 0.7)
+	mon.sync()
+
+
+func mang_quai(d: Dictionary) -> void:
+	_mq = d
+
+
+# minh da chet (dang xem ban choi): chu phong van chay quai san ban; khach van ve quai theo chu
+func mang_chet_tick(dt: float) -> void:
+	if xong != "xem":
+		return
+	torch_on = Mang.ban.get("den", false)          # dang xem: nhin bang den pin cua ban
+	torch_batt = maxf(torch_batt, 30.0)
+	if mon == null or area != "house":
+		return
+	if not _mq_hien:
+		_mq_hien = true
+		for nd in [mon.b, mon.h] + mon.limbs.values():
+			nd.gone = mon.state == "dead"
+			nd.visible = true
+		mon.h.Rm = null
+	if mon.state == "dead":
+		return
+	if Mang.chu:
+		mon_ai(minf(dt, .06), false)
+	else:
+		mon_khach(minf(dt, .06))
+
+
+func mang_su_kien(ten: String, d: Dictionary) -> void:
+	match ten:
+		"nghe":
+			if Mang.chu and mon != null:
+				mon.hear(Vector2(d["x"], d["z"]), d["l"], d["t"])
+		"thuc":
+			if Mang.chu and mon != null and mon.state == "sleep":
+				mon.state = "wander"
+		"bi_tom":
+			if Mang.chu and mon != null and mon.state != "dead":
+				mon.stun = 3.0                # vua tom duoc nguoi kia: dung lai mot chut
+		"ban_trung":
+			if Mang.chu and mon != null and mon.state != "dead" and mon.state != "sleep":
+				var r := mon.shot()
+				if area == "house" and Vector2(mon.pos.x - pos.x, mon.pos.z - pos.z).length() < 16:
+					spray_blood(Vector3(mon.pos.x, mon.pos.y + 1.15, mon.pos.z), 12)
+				if r == "kill":
+					tao_xac(mon)
+		"quai_chet":
+			if not Mang.chu and mon != null and xac == null:
+				mon.state = "dead"
+				mon.pos = Vector3(d["x"], d["y"], d["z"])
+				mon.yaw = d["yaw"]
+				mon.tang = d["tang"]
+				mon.vet = []
+				for v in d["vet"]:
+					mon.vet.append(Vector3(v[0], v[1], v[2]))
+				for nd in [mon.b, mon.h] + mon.limbs.values():
+					nd.gone = false
+					nd.visible = true
+				tao_xac(mon)
+		"gru":
+			if mon != null and area == "house":
+				var dd := Vector2(mon.pos.x - pos.x, mon.pos.z - pos.z).length()
+				ev("growl", clampf(1.25 - dd / 16.0, 0.12, 1.0))
 
 
 # ------------------------------------------------------------------ do dac
@@ -1847,6 +2037,8 @@ func bao_dong_ket() -> void:
 	rung_cam = maxf(rung_cam, .02)
 	if mon != null and mon.state == "sleep":
 		mon.state = "wander"
+	if Mang.on and not Mang.chu:
+		Mang.gui("thuc")
 
 
 func bao_dong_tick(dt: float) -> void:
@@ -1861,7 +2053,7 @@ func bao_dong_tick(dt: float) -> void:
 		bao_coi = 1.0
 		ev("coi", 1.0)
 		if mon != null and mon.state != "sleep" and mon.state != "dead":
-			mon.hear(Vector2(safe_pt.x, safe_pt.z), 99.0)
+			nghe(Vector2(safe_pt.x, safe_pt.z), 99.0, 0)
 	den_bao["it"] = 3.2 if fmod(bao_dong * 5, 1.0) < .5 else 0.0
 	rung_cam = maxf(0.0, rung_cam - dt * .05)
 
@@ -2335,6 +2527,10 @@ func frame() -> void:
 	var e := eye_pos()
 	if area == "house":
 		sync_viewmodel(e)
+		if xong == "xem":                 # dang xem ban choi: an tay cam do cua minh
+			for k in N:
+				if k.begins_with("vm_"):
+					N[k].visible = false
 		quai_tick(get_process_delta_time())
 		if mon != null and mon.state == "dead" and xac == null:
 			mon.hide()
@@ -2371,6 +2567,16 @@ func frame() -> void:
 			lights = [moon, torch]
 		if den_dat != null:
 			lights.append(den_dat)
+		if Mang.on and xong != "xem":
+			var b: Dictionary = Mang.ban
+			if b.get("den", false) and b.get("khu", "") == area and b.get("canh", "") == ten_canh():
+				var tl: Dictionary = torch.duplicate()
+				var be := Vector3(b["x"], float(b["y"]) + (1.0 if b.get("ngoi", false) else 1.55), b["z"])
+				var bf := Basis(Vector3.UP, b["yaw"]) * Basis(Vector3.RIGHT, b["pitch"]) * Vector3(0, 0, -1)
+				tl["pos"] = be + bf * .25
+				tl["dir"] = bf
+				tl["it"] = 1.1
+				lights.append(tl)
 		if bao_dong > 0:
 			lights.append(den_bao)
 		for l in den_ngu:
