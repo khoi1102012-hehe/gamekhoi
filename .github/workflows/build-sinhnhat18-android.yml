@@ -1,16 +1,11 @@
 # Dong goi "Sinh nhat thu 18" thanh file .apk cho dien thoai Android.
-# - Day len nhanh nao cung build, tai ve o tab Actions (SinhNhat18-android).
-# - Day len nhanh main: dang file SinhNhat18.apk len Release "sinhnhat18-android"
+# - CHI CHAY KHI BAM TAY (Khoi: tu ban 2.02 chi dang ban PC): tab Actions ->
+#   "Build Sinh nhat thu 18 (Android)" -> Run workflow.
+# - Chay tren nhanh main: dang file SinhNhat18.apk len Release "sinhnhat18-android"
 #   (trang web tro thang vao do).
 name: Build Sinh nhat thu 18 (Android)
 
 on:
-  push:
-    paths:
-      - "sinhnhat18/sinhnhat18.py"
-      - "sinhnhat18/am/**"
-      - "sinhnhat18/android/**"
-      - ".github/workflows/build-sinhnhat18-android.yml"
   workflow_dispatch:
 
 permissions:
