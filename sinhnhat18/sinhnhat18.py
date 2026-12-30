@@ -3701,10 +3701,10 @@ def mu_luoi(m, W_, ZF_, ZB_, y0, y1, ZC, mau, f=None, NS=18, NY=24, bo=None):
 MT_CZ = ((.60, .010), (.66, .011), (.72, .012), (.80, .018), (.90, .024), (1.00, .026), (1.10, .028), (1.20, .034),
          (1.32, .040), (1.44, .052), (1.51, .062), (1.555, .070), (1.590, .076), (1.615, .076), (1.638, .072),
          (1.652, .066), (1.668, .060))
-MT_RX = ((.60, .104), (.66, .156), (.72, .176), (.80, .182), (.90, .176), (1.00, .124), (1.10, .130), (1.20, .152),
+MT_RX = ((.60, .104), (.66, .156), (.76, .168), (.80, .182), (.90, .176), (1.00, .124), (1.10, .130), (1.20, .152),
          (1.32, .164), (1.44, .166), (1.51, .176), (1.555, .206), (1.590, .222), (1.615, .192), (1.638, .140),
          (1.652, .098), (1.668, .068))
-MT_RZ = ((.60, .070), (.66, .094), (.72, .102), (.80, .100), (.90, .090), (1.00, .080), (1.10, .090), (1.20, .100),
+MT_RZ = ((.60, .070), (.66, .094), (.76, .072), (.82, .098), (.90, .090), (1.00, .080), (1.10, .090), (1.20, .100),
          (1.32, .104), (1.44, .102), (1.51, .098), (1.555, .090), (1.590, .078), (1.615, .070), (1.638, .064),
          (1.652, .058), (1.668, .054))
 MT_DA = (150, 136, 138)
@@ -3746,7 +3746,8 @@ def mt_ct(y, x, u, s_):
         off -= .008 * math.exp(-((y - 1.03) / .06) ** 2) * f                          # bung hom
     col = tuple(v * (1 - toi) for v in MT_DA)
     if y < .935:                                                                # quan sam lien mot khoi voi ong quan
-        col = (54, 46, 42)
+        k = min(1.0, max(0.0, (y - .76) / .10))
+        col = tuple(v * (.62 + .38 * k) for v in (54, 46, 42))                 # toi dan xuong day hang
     # hoc bung bi moc toac: lo sau, mep rach nham nho do thit
     if f > .15:
         th = math.atan2(y - .995, x)
@@ -3884,7 +3885,7 @@ def build_monster_min():
     vl_m = (112, 30, 28)                   # vet mau kho tham tren vai
     t = Mesh()
     NA = 32
-    ys = [.60 + .02 * k for k in range(23)]                       # .60 .. 1.04
+    ys = [.76 + .02 * k for k in range(15)]                       # .76 .. 1.04 (day hong cao, khong phinh giua hai chan)
     ys += [1.048 + .008 * k for k in range(72)]                   # day o vung suon, vai
     ys = [y for y in ys if y < 1.664] + [1.668]
     G = []
@@ -3900,7 +3901,7 @@ def build_monster_min():
             c = tuple((u + v) / 2 for u, v in zip(G[j][i][1], G[j + 1][i + 1][1]))
             t.quad(tuple(G[j + 1][i][0]), tuple(G[j + 1][i + 1][0]), tuple(G[j][i + 1][0]), tuple(G[j][i][0]), c, dac=True)
     for i in range(NA):                                 # bit day hong
-        t.tri(tuple(G[0][i][0]), tuple(G[0][i + 1][0]), (0, .60, .010), (48, 41, 37))
+        t.tri(tuple(G[0][i][0]), tuple(G[0][i + 1][0]), (0, .775, .016), (48, 41, 37))
     tam = tuple(np.mean([G[-1][i][0] for i in range(NA)], axis=0) + np.array([0, .028, 0]))
     for i in range(NA):                                 # bit dinh vai (truoc day mu trum che)
         t.tri(tuple(G[-1][i + 1][0]), tuple(G[-1][i][0]), tam, G[-1][i][1])
@@ -4008,25 +4009,6 @@ def build_monster_min():
         for (z, y0, dai) in ((-.05, -1.24, .07), (-.01, -1.27, .09)):    # mau dinh ngon tay
             mu_dan(m, [(hx - sgn * .011, y0 - dai * k / 3, z - .01 * k / 3) for k in range(4)],
                    [.007, .006, .005, .003], (100, 8, 12), (-sgn, 0, 0), em=.12)
-        return m
-
-    def ruot(dai, seed):
-        """Khuc ruot long thong ra tu bung, lac lu khi di."""
-        r = np.random.default_rng(seed)
-        m = Mesh()
-        n = 7
-        V = []
-        for k in range(n + 1):
-            y = -k * dai / n
-            x = .016 * math.sin(k * 1.7 + seed)
-            z = -.010 * k + .008 * math.cos(k * 2.1)
-            rr = .016 + .003 * math.sin(k * 2.3 + seed)
-            V.append((x, y, z, rr, rr * .95))
-        c = (int(150 + r.integers(-14, 14)), int(56 + r.integers(-10, 10)), 66)
-        nk_vong(m, V, c)
-        nk_e(m, V[0][:3], .017, .014, .017, c, em=.1)
-        nk_e(m, (V[-1][0], V[-1][1] - .004, V[-1][2]), .016, .017, .016, c, em=.1)
-        nk_e(m, (V[-1][0], V[-1][1] - .03, V[-1][2]), .007, .012, .007, (110, 8, 12), em=.15)
         return m
 
     # ---------------------------------------------------------------- dau (goc o co)
@@ -4177,9 +4159,7 @@ def build_monster_min():
 
     out = {'b': t, 'h': h, 'ham': j,
            'legL': leg(-1), 'legR': leg(1), 'armL': arm(-1), 'armR': arm(1),
-           'tents': [(ruot(.30, 1), (-.05, .88 - MON_NECK, -.070)),
-                     (ruot(.20, 2), (.045, .87 - MON_NECK, -.068)),
-                     (ruot(.14, 3), (-.005, .90 - MON_NECK, -.074))]}
+           'tents': []}                     # bo ruot thong lac lu truoc hang
     nk_muot(t, h, j, out['legL'], out['legR'], out['armL'], out['armR'])
     for (tm, _) in out['tents']:
         nk_muot(tm)
