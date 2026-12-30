@@ -8242,21 +8242,28 @@ NG_SKEL_GOC = {
     'armR':   ((.53, 2.62, .06), 0.0, _P2),
     'vai':    ((0.0, 3.32, .02), 0.0, 0.0),        # xuong don ngang vai
 }
-NG_SKEL = {k: (_tl(off), yw, pt) for k, (off, yw, pt) in NG_SKEL_GOC.items()}
+# khuc xuong duoc nang len trong toa do rieng (de nam tren dat) -> tru lai o day
+NG_XUONG_NANG = {'leg': .13, 'arm': .085, 'spine': 0.0, 'ribs': .29, 'pelvis': .19, 'vai': .26}
+_XUONG_LOAI = {'legL': 'leg', 'legR': 'leg', 'armL': 'arm', 'armR': 'arm', 'pelvis': 'pelvis',
+               'spine': 'spine', 'ribs': 'ribs', 'vai': 'vai'}
+
+
+def _skel_bu(bid, off, pt):
+    n = NG_XUONG_NANG[_XUONG_LOAI[bid]]
+    d = rot_x(pt) @ np.array([0.0, n, 0.0], np.float32)
+    return (off[0] - float(d[0]), off[1] - float(d[1]), off[2] - float(d[2]))
+
+
+NG_SKEL = {k: (_tl(_skel_bu(k, off, pt)), yw, pt) for k, (off, yw, pt) in NG_SKEL_GOC.items()}
 NG_SKULL_ON = _tl((0.0, 3.80, .02))   # so gan len dinh co
 NG_NECK_AT = _tl((0.0, 3.42, -.04))   # dot song co noi so voi cot song
 
 
 def ng_build_neck():
     """May dot song co - khong co cai nay nhin cu cut lut."""
-    m = Mesh()
-    B, B2 = NG_BONE_C, (206, 198, 174)
-    for i in range(4):
-        y = i * .105
-        m.box((0, y, 0), (.19 - i * .012, .072, .17), B)
-        m.box((0, y, -.085), (.07, .05, .07), B2)
-    m.box((0, .42, 0), (.23, .06, .20), B2)
-    return ng_thu_nho(m)
+    return x_co()
+
+
 NG_WALK = [(1.95, -23.6), (1.95, -27.6), (0.30, -30.4)]   # duong no di ra cong
 
 NG_SKIN = (198, 158, 124)
@@ -8345,49 +8352,7 @@ def ng_annulus(m, r0, r1, y, col, segs=28, em=0.0, c=(0, 0)):
 # --------------------------------------------------------------- xuong
 def ng_build_bone(kind):
     """Moi manh xuong nam doc theo truc z, goc o giua. Xuong to (bo xuong khong lo)."""
-    m = Mesh()
-    B, B2 = NG_BONE_C, (200, 192, 168)
-    if kind == 'spine':
-        ng_prism(m, (0, .09, -.72), (0, .09, .72), .05, .05, B2, sides=4)
-        for i in range(10):
-            z = -.66 + i * .147
-            m.box((0, .10, z), (.24, .17, .11), B)
-            m.box((0, .21, z), (.06, .09, .08), B2)
-    elif kind == 'ribs':
-        m.box((0, .08, 0), (.10, .12, .70), B2)
-        for k in range(6):
-            z = -.30 + k * .12
-            for s in (-1, 1):
-                ng_prism(m, (s * .04, .10, z), (s * .30, .26, z), .034, .03, B)
-                ng_prism(m, (s * .30, .26, z), (s * .40, .06, z), .03, .025, B)
-        m.box((0, .30, 0), (.10, .06, .60), B)
-    elif kind == 'pelvis':
-        for s in (-1, 1):
-            m.box((s * .24, .11, 0), (.32, .20, .40), B)
-            m.box((s * .38, .17, -.08), (.14, .12, .26), B2)
-        m.box((0, .10, .12), (.20, .17, .22), B2)
-    elif kind == 'arm':
-        ng_prism(m, (0, .07, -.62), (0, .07, 0), .06, .05, B)
-        m.box((0, .07, -.66), (.16, .13, .14), B2)
-        m.box((0, .07, 0), (.13, .12, .13), B2)
-        for s in (-1, 1):
-            ng_prism(m, (s * .03, .07, .02), (s * .03, .07, .52), .035, .028, B)
-        m.box((0, .05, .60), (.16, .06, .16), B2)
-        for i in range(4):
-            ng_prism(m, (-.06 + i * .04, .05, .66), (-.06 + i * .04, .05, .80), .014, .01, B)
-    elif kind == 'vai':                     # hai xuong don, nam ngang theo truc x
-        m.box((0, .08, 0), (.16, .12, .18), B2)
-        for sx in (-1, 1):
-            ng_prism(m, (sx * .07, .08, 0), (sx * .28, .10, .05), .04, .036, B)
-            ng_prism(m, (sx * .28, .10, .05), (sx * .50, .09, -.02), .036, .034, B)
-            m.box((sx * .53, .09, -.02), (.11, .11, .12), B2)
-    elif kind == 'leg':
-        ng_prism(m, (0, .09, -.88), (0, .09, -.02), .085, .065, B)
-        m.box((0, .09, -.92), (.22, .17, .16), B2)
-        m.box((0, .09, 0), (.20, .17, .15), B2)
-        ng_prism(m, (0, .08, .04), (0, .07, .76), .06, .045, B)
-        m.box((0, .05, .84), (.18, .08, .26), B2)
-    return ng_thu_nho(m)
+    return x_khuc(kind)
 
 
 def ng_build_o_sang():
@@ -8443,34 +8408,279 @@ NG_DONG = (NG_ALTAR_C[0] + 1.55, NG_ALTAR_C[1] + .9)     # dong xuong mang ve
 NG_LUI_TOI = (0.0, NG_ALTAR_C[1] + 4.8)                  # xep xong thi lui ra day de nhin
 
 
-def ng_build_skull():
-    m = Mesh()
-    B = (224, 216, 194)
-    m.box((0, .36, -.02), (.80, .64, .72), B)
-    m.box((0, .68, .02), (.62, .08, .58), (234, 226, 206))
-    m.box((0, .45, .29), (.72, .10, .14), (204, 196, 174))
-    m.box((0, .00, .12), (.58, .30, .50), B)
+# ---- ong Xuong (ban 2.03): so tron co go ma + hoc mat sau, ham duoi lui sau ham tren
+# (ban cu bi vau: rang duoi chia ra truoc mat). Xuong tay chan tron, co khop.
+XB = (224, 216, 192)      # xuong
+XB2 = (204, 195, 170)     # khop, mat duoi
+XB3 = (172, 162, 138)     # ke, ranh
+XT = (14, 12, 14)         # hoc toi
+XR = (236, 230, 212)      # rang
+
+
+def x_cau(m, c, r, col, R=None, nu=10, nv=7, em=0.0):
+    """Khoi elip (r = ban kinh 3 truc), xoay R (ma tran 3x3) quanh tam."""
+    c = np.asarray(c, np.float32)
+    r = np.broadcast_to(np.asarray(r, np.float32), (3,))
+    R = np.eye(3, dtype=np.float32) if R is None else np.asarray(R, np.float32)
+    P = []
+    for j in range(nv + 1):
+        v = math.pi * j / nv
+        hang = []
+        for i in range(nu):
+            u = 2 * math.pi * i / nu
+            p = np.array([math.sin(v) * math.cos(u), math.cos(v), math.sin(v) * math.sin(u)], np.float32) * r
+            hang.append(tuple(c + R @ p))
+        P.append(hang)
+    for j in range(nv):
+        for i in range(nu):
+            k = (i + 1) % nu
+            a, b, cc, d = P[j][i], P[j][k], P[j + 1][k], P[j + 1][i]
+            if j == 0:
+                m.tri(a, cc, d, col, em, dac=True)
+            elif j == nv - 1:
+                m.tri(a, b, cc, col, em, dac=True)
+            else:
+                m.quad(a, b, cc, d, col, em, dac=True)
+
+
+def x_doc(m, p0, p1, r0, r1, col, sides=8):
+    ng_prism(m, p0, p1, r0, r1, col, sides=sides)
+    ng_prism(m, p1, p0, r1, r0, col, sides=sides)          # bit dau kia
+
+
+def x_cong(m, ds, r, col, sides=6, khop=True):
+    """Thanh cong qua nhieu diem (xuong suon, xuong don...)."""
+    for a, b in zip(ds[:-1], ds[1:]):
+        ng_prism(m, a, b, r, r, col, sides=sides)
+    if khop:
+        for p in ds[1:-1]:
+            x_cau(m, p, r, col, nu=sides, nv=3)
+
+
+def _lat_z(m):
+    m.tris = [[(p[0], p[1], -p[2]) for p in (t[0], t[2], t[1])] for t in m.tris]
+    return m
+
+
+def _day(m, dy):
+    m.tris = [[(p[0], p[1] + dy, p[2]) for p in t] for t in m.tris]
+
+
+def _vao(m, M, tam=(0, 0, 0)):
+    """Doi khoi ve dung theo the gioi -> toa do rieng cua khuc xuong (M = nghich dao xoay)."""
+    M = np.asarray(M, np.float32)
+    m.tris = [[tuple(M @ (np.asarray(p, np.float32) - tam)) for p in t] for t in m.tris]
+    return m
+
+
+# ------------------------------------------------------------------ so
+SO_W = ((-.24, .12), (-.18, .16), (-.11, .21), (-.05, .27), (.02, .335), (.08, .35), (.16, .34),
+        (.26, .335), (.38, .335), (.48, .31), (.56, .25), (.61, .15), (.64, .0))
+SO_ZF = ((-.24, .30), (-.17, .32), (-.08, .335), (.02, .34), (.10, .35), (.20, .335), (.30, .37),
+         (.38, .345), (.47, .29), (.55, .21), (.61, .11), (.64, .0))
+SO_ZB = ((-.24, .0), (-.17, .06), (-.06, .17), (.06, .30), (.20, .38), (.34, .40), (.46, .36),
+         (.55, .25), (.61, .13), (.64, .0))
+MAT_C = (.152, .245)       # tam hoc mat
+MAT_R = (.122, .108)
+
+
+def _lo(x, y):
+    """Lo tren mat so: hai hoc mat + hoc mui (hinh tim nguoc)."""
     for s in (-1, 1):
-        m.box((s * .31, .10, .22), (.14, .22, .24), (198, 190, 168))
-        m.box((s * .19, .27, .34), (.26, .24, .06), (8, 8, 12))
-        m.quad((s * .19 - .07, .21, .375), (s * .19 + .07, .21, .375),
-               (s * .19 + .07, .33, .375), (s * .19 - .07, .33, .375), (130, 255, 220), em=2.2)
-    m.tri((0, .15, .375), (-.06, .04, .375), (.06, .04, .375), (8, 8, 12))
-    for i in range(6):
-        m.box((-.2 + i * .08, -.14, .34), (.07, .10, .07), (238, 232, 216))
-    for i in range(4):                                  # vet nut tren so
-        m.box((-.1 + i * .07, .70, .10 + i * .06), (.03, .02, .16), (150, 142, 124))
+        dx = (x - s * MAT_C[0]) / MAT_R[0]
+        dy = (y - MAT_C[1]) / MAT_R[1]
+        if dx * dx + dy * dy < 1.0:
+            return True
+    if .015 < y < .125 and abs(x) < .055 * (y - .005) / .12 + .006:
+        return True
+    return False
+
+
+def _mat_so(x, y):
+    zf = nk_noi(SO_ZF, y)
+    W = nk_noi(SO_W, y)
+    sx = min(1.0, abs(x) / max(W, 1e-3))
+    z = zf * max(0.0, 1 - sx ** 2.6) ** .5
+    if .30 < y < .40:                               # cung may (go tren hoc mat)
+        z += .025 * math.sin((y - .30) / .10 * math.pi) * max(0.0, 1 - sx * 1.3)
+    if -.02 < y < .16 and .55 < sx < .95:           # go ma
+        z += .03 * math.sin((y + .02) / .18 * math.pi) * math.sin((sx - .55) / .4 * math.pi)
+    return z
+
+
+def x_so():
+    m = Mesh()
+    ZC = .02
+    mau = lambda x, y, s: XB2 if y < .0 else (XB if y < .62 else (230, 222, 200))
+    mu_luoi(m, SO_W, SO_ZF, SO_ZB, -.24, .64, ZC, mau, f=_mat_so, NS=22, NY=26, bo=_lo)
+    # (mu_luoi: mat truoc huong -z; lat lai cho mat nhin +z)
+    _lat_z(m)
+    zt = -ZC                                        # z tam sau khi lat
+    # hoc mat sau + dom sang xanh
+    for s in (-1, 1):
+        x_cau(m, (s * MAT_C[0], MAT_C[1], zt + .19), (.115, .10, .08), XT, nu=10, nv=6)
+        x_cau(m, (s * MAT_C[0], MAT_C[1] - .01, zt + .285), (.034, .03, .012), (130, 255, 220), nu=8, nv=4, em=2.2)
+    x_cau(m, (0, .07, zt + .23), (.05, .06, .05), XT, nu=8, nv=5)      # hoc mui
+    x_cau(m, (0, -.225, zt + .18), (.17, .035, .125), XB2, nu=12, nv=4)     # loi ham tren
+    # rang tren (hang cong, nam lui duoi ham tren -> khong vau)
+    for i in range(8):
+        a = (i - 3.5) / 3.5 * .95
+        x = math.sin(a) * .16
+        z = zt + .17 + math.cos(a) * .11
+        w = .04 if abs(i - 3.5) < 1 else .034
+        m.box((x, -.265, z), (w, .065, .036), XR)
+    # xuong thai duong / lo tai (hai ben)
+    for s in (-1, 1):
+        x_cau(m, (s * .345, .06, zt - .02), (.05, .07, .09), XB2, nu=8, nv=5)
+        x_cau(m, (s * .385, .05, zt - .06), (.018, .028, .028), XT, nu=6, nv=3)
+    # vet nut tren dinh so
+    for (a, b) in (((.02, .74, .18), (.10, .70, .30)), ((.10, .70, .30), (.07, .64, .38)),
+                   ((.02, .74, .18), (-.06, .72, .04))):
+        ng_prism(m, (a[0], a[1], a[2] + zt), (b[0], b[1], b[2] + zt), .008, .006, XB3, sides=4)
+    nk_muot(m)
+    _day(m, .09)
     return ng_thu_nho(m)
+
+
+# ------------------------------------------------------------------ ham duoi (tam xoay = khop ham)
+def x_ham():
+    m = Mesh()
+    # tam ham o y = -.161 cua so; rang tren o y -.185+.16 = -.025 (toa do ham), z ~ .32..
+    zt = -.02
+    pts = []
+    for i in range(13):
+        a = (i - 6) / 6 * 1.62                    # cung chu U
+        pts.append((math.sin(a) * .22, -.205, zt + .03 + math.cos(a) * .23))
+    for a, b in zip(pts[:-1], pts[1:]):
+        ng_prism(m, a, b, .045, .045, XB, sides=6)
+    for p in pts[1:-1]:
+        x_cau(m, p, (.045, .05, .045), XB, nu=6, nv=4)
+    x_cau(m, (0, -.23, zt + .245), (.075, .045, .04), XB2, nu=8, nv=4)        # cam
+    for s in (-1, 1):                               # canh ham di len khop tai
+        x_cong(m, [(s * .22, -.205, zt + .01), (s * .26, -.08, zt - .04), (s * .29, .15, zt - .06)], .038, XB, sides=6)
+        x_cau(m, (s * .29, .17, zt - .06), (.035, .03, .04), XB2, nu=6, nv=4)
+    for i in range(8):                              # rang duoi: lui sau rang tren mot chut (khong vau)
+        a = (i - 3.5) / 3.5 * .95
+        m.box((math.sin(a) * .15, -.155, zt + .155 + math.cos(a) * .10), (.032, .055, .034), XR)
+    nk_muot(m)
+    _day(m, .09)
+    return ng_thu_nho(m)
+
+
+def x_co():
+    m = Mesh()
+    for i in range(4):
+        y = i * .105
+        x_cau(m, (0, y, 0), (.095 - i * .006, .036, .085), XB, nu=8, nv=4)
+        ng_prism(m, (0, y, -.04), (0, y - .02, -.12), .022, .016, XB2, sides=5)
+        for s in (-1, 1):
+            ng_prism(m, (s * .05, y, -.01), (s * .12, y - .01, -.02), .016, .012, XB2, sides=5)
+    x_cau(m, (0, .42, 0), (.11, .03, .1), XB2, nu=8, nv=4)
+    nk_muot(m)
+    return ng_thu_nho(m)
+
+
+# ------------------------------------------------------------------ cac khuc xuong
+_XOAY_DUNG = {   # the gioi -> rieng (nghich dao cua rot_x(pitch) dat o NG_SKEL)
+    'leg': rot_x(-math.pi / 2), 'arm': rot_x(-math.pi / 2),
+    'spine': rot_x(math.pi / 2), 'ribs': rot_x(math.pi / 2),
+    'pelvis': np.eye(3), 'vai': np.eye(3)}
+
+
+def x_chan(m):
+    x_cau(m, (0, .90, 0), .10, XB2, nu=10, nv=6)                     # chom dui
+    x_doc(m, (0, .86, 0), (0, .05, .01), .072, .058, XB)
+    for s in (-1, 1):
+        x_cau(m, (s * .05, .0, .0), (.06, .055, .07), XB2, nu=8, nv=5)    # loi cau goi
+    x_cau(m, (0, .01, .075), (.045, .055, .025), XB2, nu=8, nv=4)        # banh che
+    x_doc(m, (-.02, -.05, .0), (-.02, -.78, .0), .058, .044, XB)       # xuong chay
+    x_doc(m, (.065, -.07, -.02), (.065, -.76, -.02), .022, .02, XB2)   # xuong mac
+    for s in (-1, 1):
+        x_cau(m, (s * .05, -.81, 0), .045, XB2, nu=8, nv=4)
+    x_cau(m, (0, -.88, -.05), (.07, .06, .08), XB2, nu=8, nv=5)       # got
+    for i in range(5):
+        x = -.075 + i * .0375
+        x_doc(m, (x * .6, -.86, .0), (x, -.93, .20), .022, .017, XB, sides=5)
+        x_doc(m, (x, -.93, .20), (x * 1.05, -.955, .30), .015, .011, XB, sides=5)
+
+
+def x_tay(m):
+    x_cau(m, (0, .63, 0), .085, XB2, nu=10, nv=6)
+    x_doc(m, (0, .60, 0), (0, .04, 0), .058, .048, XB)
+    for s in (-1, 1):
+        x_cau(m, (s * .04, 0, 0), (.05, .045, .05), XB2, nu=8, nv=4)
+        x_doc(m, (s * .032, -.03, 0), (s * .032, -.52, .01), .03, .025, XB, sides=6)
+    x_cau(m, (0, -.565, .01), (.07, .04, .045), XB2, nu=8, nv=4)       # co tay
+    for i in range(4):
+        x = -.054 + i * .036
+        x_doc(m, (x * .7, -.59, .01), (x, -.69, .01), .016, .014, XB, sides=5)
+        x_doc(m, (x, -.69, .01), (x, -.76, .035), .013, .011, XB, sides=5)
+        x_doc(m, (x, -.76, .035), (x, -.81, .065), .011, .008, XB, sides=5)
+    x_doc(m, (0, -.585, .05), (0, -.66, .10), .016, .013, XB, sides=5)  # ngon cai
+    x_doc(m, (0, -.66, .10), (0, -.72, .13), .012, .009, XB, sides=5)
+
+
+def x_song(m):
+    for i in range(12):
+        y = .66 - i * .12
+        x_cau(m, (0, y, -.09), (.085, .045, .075), XB, nu=8, nv=4)
+        ng_prism(m, (0, y, -.15), (0, y - .05, -.25), .026, .016, XB2, sides=5)
+        for s in (-1, 1):
+            ng_prism(m, (s * .04, y + .01, -.13), (s * .13, y + .02, -.16), .02, .014, XB2, sides=5)
+
+
+def x_suon(m):
+    ds = []
+    for k in range(6):
+        y = .28 - k * .11
+        w = (.28, .33, .36, .37, .36, .33)[k]
+        d = (.17, .19, .21, .22, .21, .20)[k]
+        for s in (-1, 1):
+            pts = []
+            for i in range(7):
+                t = i / 6
+                a = math.pi * (.05 + .80 * t)
+                pts.append((s * w * math.sin(a), y - .20 * t + .03 * math.sin(a), -.15 + d * (1 - math.cos(a))))
+            x_cong(m, pts, .022, XB, sides=4, khop=False)
+            if k < 5:          # sun noi voi xuong uc
+                x_cong(m, [pts[-1], (s * .035, y - .12, .22)], .015, XB2, sides=4)
+    x_doc(m, (0, .26, .21), (0, -.30, .23), .035, .03, XB2, sides=6)    # xuong uc
+
+
+def x_chau(m):
+    for s in (-1, 1):
+        R = rot_z(-s * .35)
+        x_cau(m, (s * .21, .10, -.02), (.15, .13, .025), XB, R=R @ rot_y(-s * .5), nu=10, nv=6)     # canh chau
+        x_cau(m, (s * .26, -.05, .02), .062, XB2, nu=8, nv=5)                      # o khop hang
+        x_cong(m, [(s * .26, -.06, .05), (s * .16, -.12, .09), (s * .03, -.11, .11)], .035, XB, sides=6)
+        x_cong(m, [(s * .25, -.08, .0), (s * .16, -.16, .02), (s * .04, -.14, .08)], .03, XB2, sides=5)
+    x_cau(m, (0, .06, -.09), (.09, .13, .05), XB2, nu=8, nv=5)                   # xuong cung
+
+
+def x_vai(m):
+    for s in (-1, 1):
+        x_cong(m, [(s * .05, .07, .08), (s * .20, .10, .07), (s * .36, .09, .02), (s * .48, .10, -.01)],
+               .03, XB, sides=6)
+        x_cau(m, (s * .27, -.12, -.20), (.10, .14, .02), XB2, R=rot_y(-s * .4), nu=8, nv=5)   # xuong ba vai
+        x_cau(m, (s * .52, .08, -.01), (.065, .06, .065), XB2, nu=8, nv=5)
+    x_cau(m, (0, .03, .11), (.07, .05, .035), XB2, nu=8, nv=4)
+
+
+def x_khuc(kind):
+    m = Mesh()
+    {'leg': x_chan, 'arm': x_tay, 'spine': x_song, 'ribs': x_suon, 'pelvis': x_chau, 'vai': x_vai}[kind](m)
+    _vao(m, _XOAY_DUNG[kind])
+    _day(m, NG_XUONG_NANG[kind])          # nam tren mat dat khi roi le (NG_SKEL da tru lai)
+    nk_muot(m)
+    return ng_thu_nho(m)
+
+
+def ng_build_skull():
+    return x_so()
 
 
 def ng_build_jaw():
-    m = Mesh()
-    m.box((0, -.07, .26), (.54, .12, .44), (214, 206, 184))
-    for i in range(6):
-        m.box((-.2 + i * .08, .0, .42), (.07, .09, .07), (238, 232, 216))
-    for s in (-1, 1):
-        m.box((s * .27, .06, .0), (.08, .22, .14), (200, 192, 170))
-    return ng_thu_nho(m)
+    return x_ham()
 
 
 # --------------------------------------------------------------- vat the
@@ -8876,7 +9086,7 @@ class NgWorld:
         sk = self.add(ng_build_skull(), (NG_DAU_DAT[0], .12, NG_DAU_DAT[1]), always=True)
         sk.yaw, sk.pitch = 2.2, .45
         self.N['skull'] = sk
-        jw = self.add(ng_build_jaw(), (NG_DAU_DAT[0] + .22, .03, NG_DAU_DAT[1] + .18), always=True)
+        jw = self.add(ng_build_jaw(), (NG_DAU_DAT[0] + .22, .09, NG_DAU_DAT[1] + .18), always=True)
         jw.yaw = 1.1
         self.N['jaw'] = jw
         self.keep.append((NG_DAU_DAT[0], NG_DAU_DAT[1], 1.6))

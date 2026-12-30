@@ -657,3 +657,14 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
   - Cửa 4 Vật Tế: nhanh ×1,25 (`Ghep4.mang_k`), đánh ×1,5, đạn chỉ ăn 65% (`MANG_GIAP`); chủ gửi cả trạng thái (`chup_mang`/`dat_mang`) + tiếng.
 - Đồ đạc, phù phép, súng, shotgun là của riêng từng máy → mỗi người lấy được một lần (két, súng, shotgun, phù phép đều có cho cả hai).
 - Thử 2 máy trên một máy: `SN18_MANG=chu:<stage>[:moc]` / `SN18_MANG=khach:127.0.0.1`; cửa 1 `SN18_MANG_NHA=x,z,yaw[,di|h][,q|q2][,b]` (vào thẳng nhà; h = hết cửa sau 3 s; q = thả quái săn, q2 = quái bỏ qua chủ; b = tự bắn); cửa 3 `chu:temple:A`; cửa 4 `SN18_C4=… SN18_C4_DANH=1`; menu `SN18_MENU_HAI=menu|tao|vao`.
+
+## 65. Ông Xương mới (hết vẩu)
+
+- Khôi thấy ông Xương bị vẩu: hàm dưới cũ là hộp vuông, răng dưới chìa ra trước mặt sọ.
+- Dựng lại toàn bộ bộ xương trong `sinhnhat18.py` (bản Godot lấy theo khi xuất c2 c3 c4 c5):
+  - **Sọ** (`x_so`): lưới cong bằng `mu_luoi`, có gò má, cung mày, hốc mắt sâu (đốm xanh nằm trong hốc), hốc mũi, lỗ tai. Răng trên nằm lùi dưới hàm trên.
+  - **Hàm dưới** (`x_ham`): cung chữ U, cành hàm chạy lên sát lỗ tai. Răng dưới nằm sau răng trên (cắn bình thường), nên hết vẩu. Tâm xoay hàm vẫn ở chỗ cũ, nên nói chuyện / há miệng không đổi.
+  - **Tay, chân, cột sống, xương sườn, chậu, xương đòn, đốt cổ**: tròn, có khớp, có xương bánh chè, ngón tay ngón chân, xương bả vai.
+- Xương rơi lẻ ở nghĩa trang được nâng lên trong toạ độ riêng (`NG_XUONG_NANG`) để khỏi lún xuống đất. `NG_SKEL` trừ bù lại, nên lúc ráp thành người vẫn đúng chỗ.
+- Hàm dưới nằm dưới đất lúc đầu cửa 2 được nâng y từ .03 lên .09.
+- Đã chạy thử Godot: cửa 2 tự chơi (nhặt đầu lâu, xếp xương, đọc phép, bộ xương đứng dậy, cổng trắng) và cửa 3 (đi cùng ông Xương, nói chuyện) đều hiện đúng, không lỗi.
