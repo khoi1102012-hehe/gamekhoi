@@ -646,7 +646,7 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
 - Thằng Mù đi mượt không giật (quai.gd): `Luoi.thong` (nhìn xa cắt góc, có kiểm tra bề rộng thân ±0,14), vận tốc `vel` tăng/giảm từ từ, quay người từ từ, chặn lấn vào ô tường. Vết đạn bám sát da ngực mới (trước lơ lửng trước ngực).
 - CI chỉ dựng + đăng bản Windows .exe (bỏ .apk, bỏ chạy thử điện thoại ảo). Nút tải Android trên trang vẫn trỏ tới file .apk cũ (2.00) còn trên Release.
 
-## §64. Chơi 2 người qua mạng LAN (chỉ bản Godot, đang làm – chưa đăng)
+## §64. Bản 2.02: chơi 2 người qua mạng LAN (chỉ bản Godot, chỉ đăng bản PC)
 - Menu chính thêm "Chơi 2 người": **Tạo phòng** (hiện địa chỉ máy, ưu tiên 192.168.x rồi 26.x của Radmin VPN) / **Vào phòng** (gõ địa chỉ, nhớ địa chỉ cũ `ip_cu`). Nối xong chủ phòng chọn "Chơi từ đầu" hoặc "Chơi tiếp (cửa N)" theo bản lưu của chủ phòng. Cổng ENet 24518 (Windows sẽ hỏi tường lửa: bấm Cho phép).
 - Autoload `Mang` (mang.gd): `tao_phong/vao_phong/thoat_phong`, `gui_tu_the` (20 lần/giây: vị trí, hướng, ngồi, khu, cảnh, chết, đèn pin + `mang_trang_thai()` riêng của cảnh), `gui(ten, d)` → cảnh nhận ở `mang_su_kien`, `gui_quai` → `mang_quai` (chủ phòng gửi trạng thái quái). Chuyển cảnh cùng nhau: `Luu.vao` → `Mang.xin_vao` (chờ bạn cùng xin, hoặc bạn đã chết) → chủ phòng gọi `_di` cho cả hai (`Luu.vao_that`). Chơi 2 người không ghi đè bản lưu, tạm dừng không dừng game (đứng yên khi đang mở menu).
 - Nhân vật bạn: `ban_hinh.gd` (BanHinh) dùng người kiểu anime xuất từ Python (`xuat_nha.py ban` → du_lieu/ban.*; chủ phòng là `ban.1`, khách là `ban.0` theo hình người kia). Đèn pin của bạn chiếu sáng thật (`Canh.den_ban`). Ẩn ở mở đầu và cửa 5 (`hien_ban()` = false), ẩn khi camera quá gần. Khách vào cảnh đứng lệch 0,8 m sang phải.
