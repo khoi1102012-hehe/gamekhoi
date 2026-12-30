@@ -123,7 +123,26 @@ func _thu_mang_nha() -> void:
 			mon.state = "hunt"
 			mon.pos = Vector3(-14.0, 0, 0.3)
 			mon.alert = 9.0
+		if p.size() > 5 and p[5] == "b":
+			inv["gun"] = true
+			inv["ammo"] = 99
+			equip("sung")
+	var cu_t := _mn_t
 	_mn_t += get_process_delta_time()
+	# (thu) tu ban vao quai khi no lai gan
+	if p.size() > 5 and p[5] == "b" and mon != null and mon.state != "dead" and dead_t <= 0:
+		var dx := mon.pos.x - pos.x
+		var dz := mon.pos.z - pos.z
+		if Vector2(dx, dz).length() < 14.0:
+			yaw = atan2(-dx, -dz)
+			if int(cu_t / .3) != int(_mn_t / .3):
+				shoot()
+	if mon != null and mon.state == "dead" and not fired.has("thu_xac"):
+		fired["thu_xac"] = true
+		print("[mang] quai chet, xac=", xac != null, " chu=", Mang.chu)
+	if p.size() > 3 and p[3] == "h" and cu_t < 3.0 and _mn_t >= 3.0:
+		print("[mang] thu het cua")
+		het_cua("graveyard", {})
 	if p.size() > 3 and p[3] == "1":
 		go["move"] = Vector2(0, 1 if fmod(_mn_t, 4.0) < 2.0 else -1)
 
@@ -1528,6 +1547,7 @@ func mang_su_kien(ten: String, d: Dictionary) -> void:
 		"ban_trung":
 			if Mang.chu and mon != null and mon.state != "dead" and mon.state != "sleep":
 				var r := mon.shot()
+				print("[mang] ban kia ban trung, quai con ", mon.hp)
 				if area == "house" and Vector2(mon.pos.x - pos.x, mon.pos.z - pos.z).length() < 16:
 					spray_blood(Vector3(mon.pos.x, mon.pos.y + 1.15, mon.pos.z), 12)
 				if r == "kill":
@@ -2567,16 +2587,9 @@ func frame() -> void:
 			lights = [moon, torch]
 		if den_dat != null:
 			lights.append(den_dat)
-		if Mang.on and xong != "xem":
-			var b: Dictionary = Mang.ban
-			if b.get("den", false) and b.get("khu", "") == area and b.get("canh", "") == ten_canh():
-				var tl: Dictionary = torch.duplicate()
-				var be := Vector3(b["x"], float(b["y"]) + (1.0 if b.get("ngoi", false) else 1.55), b["z"])
-				var bf := Basis(Vector3.UP, b["yaw"]) * Basis(Vector3.RIGHT, b["pitch"]) * Vector3(0, 0, -1)
-				tl["pos"] = be + bf * .25
-				tl["dir"] = bf
-				tl["it"] = 1.1
-				lights.append(tl)
+		var tb = den_ban(torch)
+		if tb != null:
+			lights.append(tb)
 		if bao_dong > 0:
 			lights.append(den_bao)
 		for l in den_ngu:

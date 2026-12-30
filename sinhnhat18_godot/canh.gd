@@ -140,6 +140,8 @@ func _ready() -> void:
 	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
 	get_tree().set_quit_on_go_back(false)    # nut Quay lai tren dien thoai: tam dung, khong thoat
 	bat_dau()
+	if Mang.on and not an_hud and not Mang.chu:
+		pos += Basis(Vector3.UP, yaw) * Vector3(0.8, 0, 0)    # khach dung lech sang phai chu phong
 	if Mang.on and not an_hud:
 		ban_hinh = BanHinh.new()
 		add_child(ban_hinh)
@@ -384,6 +386,27 @@ func den_bat() -> bool:
 	return false
 
 
+# luong sang den pin cua ban (theo mau den pin cua canh), null neu ban khong bat den / khong o cung cho
+func den_ban(mau: Dictionary, it := 1.1):
+	if not Mang.on or xong == "xem":
+		return null
+	var b: Dictionary = Mang.ban
+	if not b.get("den", false) or b.get("khu", "") != area or b.get("canh", "") != ten_canh():
+		return null
+	var tl: Dictionary = mau.duplicate()
+	var be := Vector3(b["x"], float(b["y"]) + (1.0 if b.get("ngoi", false) else 1.55), b["z"])
+	var bf := Basis(Vector3.UP, b["yaw"]) * Basis(Vector3.RIGHT, b["pitch"]) * Vector3(0, 0, -1)
+	tl["pos"] = be + bf * .25
+	tl["dir"] = bf
+	tl["it"] = it
+	return tl
+
+
+# canh viet lai: them thong tin rieng cua canh vao goi tu the gui cho ban
+func mang_trang_thai() -> Dictionary:
+	return {}
+
+
 # canh viet lai: chay tiep nhung gi can khi minh da chet ma ban con choi (vd. chu phong van chay quai)
 func mang_chet_tick(_dt: float) -> void:
 	pass
@@ -421,8 +444,10 @@ func mang_tick(dt: float) -> void:
 	if not Mang.on or an_hud:
 		return
 	var p := _xem_pos if xong == "xem" else pos
-	Mang.gui_tu_the(dt, {"x": p.x, "y": p.y, "z": p.z, "yaw": yaw, "pitch": pitch,
-			"ngoi": crouch, "khu": area, "canh": ten_canh(), "chet": toi_da_chet(), "den": den_bat()})
+	var tt := {"x": p.x, "y": p.y, "z": p.z, "yaw": yaw, "pitch": pitch,
+			"ngoi": crouch, "khu": area, "canh": ten_canh(), "chet": toi_da_chet(), "den": den_bat()}
+	tt.merge(mang_trang_thai())
+	Mang.gui_tu_the(dt, tt)
 	if toi_da_chet():
 		mang_chet_tick(dt)
 	if ban_hinh != null:

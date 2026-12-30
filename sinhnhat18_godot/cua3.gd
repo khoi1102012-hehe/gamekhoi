@@ -125,6 +125,105 @@ func snapshot():
 	return {"stage": "temple", "inv": v, "deaths": deaths}
 
 
+# ------------------------------------------------------------ 2 nguoi choi
+const MANG_NHANH := 1.3          # quai di nhanh hon
+const MANG_DAM := 1.5            # quai danh dau hon
+var dam_ban_cd := 0.0
+var _lq = null                    # trang thai quai moi nhat tu chu phong
+var _lq_t := -99.0
+var _lq_gui := 0.0
+
+
+# may khach dang dung quai cua chu phong (chu dang choi doan san trong den)
+func lord_rieng() -> bool:
+	return Mang.on and not Mang.chu and phase == "PLAY" and total - _lq_t < 1.0
+
+
+func lord_tick(dt: float, px: float, pz: float) -> void:
+	if lord_rieng():
+		_lord_theo(dt)
+		return
+	if not (Mang.on and Mang.chu):
+		mu_tick(dt, px, pz)
+		return
+	dam_ban_cd = maxf(0.0, dam_ban_cd - dt)
+	var b: Dictionary = Mang.ban
+	var ban_ok := _ban_trong_den()
+	if ban_ok and (chet_han or Lord_xa(px, pz) > Lord_xa(b["x"], b["z"])):
+		mu_tick(dt, b["x"], b["z"], true)
+	elif not chet_han:
+		mu_tick(dt, px, pz)
+	_lq_gui -= dt
+	if _lq_gui <= 0:
+		_lq_gui = 1.0 / 20.0
+		var L := lord
+		Mang.gui_quai({"x": L.pos.x, "y": L.pos.y, "z": L.pos.z, "yaw": L.yaw, "st": L.state,
+				"ln": L.lean, "di": L.dang_di})
+
+
+func Lord_xa(x: float, z: float) -> float:
+	return lord.dist_to(Vector2(x, z))
+
+
+func _ban_trong_den() -> bool:
+	var b: Dictionary = Mang.ban
+	return Mang.on and not b.is_empty() and b.get("canh", "") == ten_canh() and not b.get("chet", false) \
+			and b.get("ph", "") == "PLAY"
+
+
+func _lord_theo(dt: float) -> void:
+	var d: Dictionary = _lq
+	var L := lord
+	L.sway += dt
+	var p := Vector3(d["x"], d["y"], d["z"])
+	L.pos = p if L.pos.distance_to(p) > 3.0 else L.pos.lerp(p, minf(1.0, dt * 12.0))
+	L.yaw += (fposmod(float(d["yaw"]) - L.yaw + PI, TAU) - PI) * minf(1.0, dt * 12.0)
+	L.state = d["st"]
+	L.lean = d["ln"]
+	L.dang_di = d["di"]
+	var dm := L.dist_to(Vector2(pos.x, pos.z))
+	L.buoc_cd -= dt
+	if L.dang_di and L.buoc_cd <= 0 and dm < 14:
+		L.buoc_cd = .5
+		play("step", maxf(.12, .7 - dm / 20))
+	L.sync()
+
+
+func mang_quai(d: Dictionary) -> void:
+	_lq = d
+	_lq_t = total
+
+
+func mang_trang_thai() -> Dictionary:
+	return {"ph": phase}
+
+
+func den_bat() -> bool:
+	return co("den") and torch_on and torch_batt > 0
+
+
+func mang_chet_tick(dt: float) -> void:
+	# minh chet roi nhung ban con trong den: chu phong van cho quai san ban
+	if xong == "xem" and Mang.chu and phase == "PLAY" and not lord_chet:
+		lord_tick(minf(dt, .05), pos.x, pos.z)
+	elif xong == "xem" and not Mang.chu and lord_rieng():
+		_lord_theo(minf(dt, .05))
+
+
+func mang_su_kien(ten: String, d: Dictionary) -> void:
+	match ten:
+		"dam":
+			if not chet_han and phase == "PLAY":
+				bi_dam()
+		"an_dan":
+			if Mang.chu and not lord_chet:
+				var e2 := []
+				lord.shot(e2, d.get("manh", false))
+				for e in e2:
+					if e[0] != "cong":
+						play(e[0], e[1])
+
+
 func die(ly_do: String) -> void:
 	if chet_han:
 		return
@@ -654,8 +753,9 @@ func nhat_sg() -> void:
 
 
 # ------------------------------------------------------------ con quai duoi theo
-func mu_tick(dt: float, px: float, pz: float) -> void:
+func mu_tick(dt: float, px: float, pz: float, la_ban := false) -> void:
 	var Lr := lord
+	var nk: float = MANG_NHANH if Mang.on else 1.0
 	Lr.sway += dt
 	Lr.dang_di = false
 	dam_cd = maxf(0.0, dam_cd - dt)
@@ -682,7 +782,7 @@ func mu_tick(dt: float, px: float, pz: float) -> void:
 	var ph = phong[p] if p >= 0 else null
 	if ph != null and ph["dong"] and pm != p:
 		var ngoai := Vector2(ph["sx"] * (G - 1.6), ph["zc"])
-		if Lr.state == "dap" or Lr.di_toi(ngoai, dt, K["DN_MU_SPD"]):
+		if Lr.state == "dap" or Lr.di_toi(ngoai, dt, K["DN_MU_SPD"] * nk):
 			Lr.state = "dap"
 			Lr.quay_ve(Vector2(ph["sx"] * G, ph["zc"]), dt)
 			dap_tick(ph, dt, px, pz)
@@ -696,15 +796,20 @@ func mu_tick(dt: float, px: float, pz: float) -> void:
 			if not q["dong"]:
 				q["dap"] = 0.0
 		if d_pl > 1.45:
-			Lr.di_toi(Vector2(px, pz), dt, K["DN_MU_SPD_XA"] if d_pl > 14 else K["DN_MU_SPD"])
+			Lr.di_toi(Vector2(px, pz), dt, (K["DN_MU_SPD_XA"] if d_pl > 14 else K["DN_MU_SPD"]) * nk)
 		else:
 			Lr.quay_ve(Vector2(px, pz), dt)
 	Lr.lean += ((-.13 if Lr.dang_di else 0.0) - Lr.lean) * minf(1.0, dt * 4)
 	Lr.buoc_cd -= dt
-	if Lr.dang_di and Lr.buoc_cd <= 0 and d_pl < 14:
+	var d_minh := Lr.dist_to(Vector2(pos.x, pos.z))
+	if Lr.dang_di and Lr.buoc_cd <= 0 and d_minh < 14:
 		Lr.buoc_cd = .5
-		play("step", maxf(.12, .7 - d_pl / 20))
-	if d_pl < K["DN_MU_DAM_R"] and dam_cd <= 0 and Lr.state == "san" \
+		play("step", maxf(.12, .7 - d_minh / 20))
+	if la_ban:
+		if d_pl < K["DN_MU_DAM_R"] and dam_ban_cd <= 0 and Lr.state == "san":
+			dam_ban_cd = K["DN_MU_DAM_CD"]
+			Mang.gui("dam")                # quai danh trung nguoi kia
+	elif d_pl < K["DN_MU_DAM_R"] and dam_cd <= 0 and Lr.state == "san" \
 			and thay_xuyen(Vector3(Lr.pos.x, 2.5, Lr.pos.z), Vector2(px, pz)):
 		bi_dam()
 	Lr.sync()
@@ -729,12 +834,13 @@ func dap_tick(ph: Dictionary, dt: float, px: float, pz: float) -> void:
 
 func bi_dam(ly_do := "Xúc tu của nó xuyên qua người. Không đứng dậy nổi nữa.") -> void:
 	dam_cd = K["DN_MU_DAM_CD"]
-	hp = maxf(0.0, hp - K["DN_MU_DAM"])
+	hp = maxf(0.0, hp - K["DN_MU_DAM"] * (MANG_DAM if Mang.on else 1.0))
 	red = maxf(red, .55)
 	shake = maxf(shake, .03)
 	hp_lac = .45
 	xt_dam = 0.0
 	play("dam", 1.0)
+	print("[mang] bi quai danh, mau con ", hp)
 	if hp <= 0:
 		die(ly_do)
 
@@ -850,6 +956,10 @@ func tia_ban(p: Vector3) -> void:
 
 
 func an_dan(manh_: bool) -> void:
+	if lord_rieng():                      # quai that o may chu phong: bao trung dan
+		Mang.gui("an_dan", {"manh": manh_})
+		play("cong", 1.0 if manh_ else .75)
+		return
 	var e2 := []
 	lord.shot(e2, manh_)
 	for e in e2:
@@ -1977,7 +2087,7 @@ func update(dt: float) -> void:
 	if phase == "PLAY":
 		phong_tick(dt, px, pz)
 		if not lord_chet and not chet_han:
-			mu_tick(dt, px, pz)
+			lord_tick(dt, px, pz)
 		objective = obj_text()
 	if phase == "LUA":
 		lua_tick(dt)
@@ -2094,6 +2204,9 @@ func lights_ds(e: Vector3) -> Array:
 		tl["pos"] = e + f * .15
 		tl["dir"] = f
 		out.append(tl)
+	var tb = den_ban(L["torch_light"], 1.5)
+	if tb != null:
+		out.append(tb)
 	if muzzle > 0:
 		L["flash_gun"]["pos"] = e + f * .6
 		L["flash_gun"]["it"] = 7.5 * (muzzle / .075)

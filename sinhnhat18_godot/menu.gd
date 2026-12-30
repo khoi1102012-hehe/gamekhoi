@@ -38,7 +38,10 @@ func bat_dau() -> void:
 			Mang.tao_phong()
 			Mang.da_noi.connect(func() -> void:
 				await get_tree().create_timer(1.0).timeout
-				Mang.chu_vao(p[1], {"stage": p[1]}))
+				var s := {"stage": p[1]}
+				if p.size() > 2:
+					s["moc"] = p[2]
+				Mang.chu_vao(p[1], s))
 		else:
 			Mang.vao_phong(p[1])
 

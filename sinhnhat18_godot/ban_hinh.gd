@@ -37,6 +37,10 @@ func cap_nhat(dt: float, canh_ten: String, khu_ten: String, dang_xem := false) -
 	var b: Dictionary = Mang.ban
 	var cung: bool = Mang.on and not b.is_empty() and b.get("canh", "") == canh_ten \
 			and b.get("khu", "") == khu_ten and not dang_xem
+	if cung:
+		var c := get_viewport().get_camera_3d()
+		if c != null and c.global_position.distance_to(Vector3(b["x"], float(b["y"]) + 1.0, b["z"])) < .55:
+			cung = false                   # camera nam trong nguoi ban: an di cho khoi che
 	ng.visible = cung
 	if not cung:
 		_co = false
