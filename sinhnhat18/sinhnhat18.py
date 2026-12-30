@@ -8473,98 +8473,115 @@ def _vao(m, M, tam=(0, 0, 0)):
     return m
 
 
-# ------------------------------------------------------------------ so
-SO_W = ((-.24, .12), (-.18, .16), (-.11, .21), (-.05, .27), (.02, .335), (.08, .35), (.16, .34),
-        (.26, .335), (.38, .335), (.48, .31), (.56, .25), (.61, .15), (.64, .0))
-SO_ZF = ((-.24, .30), (-.17, .32), (-.08, .335), (.02, .34), (.10, .35), (.20, .335), (.30, .37),
-         (.38, .345), (.47, .29), (.55, .21), (.61, .11), (.64, .0))
-SO_ZB = ((-.24, .0), (-.17, .06), (-.06, .17), (.06, .30), (.20, .38), (.34, .40), (.46, .36),
-         (.55, .25), (.61, .13), (.64, .0))
-MAT_C = (.152, .245)       # tam hoc mat
-MAT_R = (.122, .108)
+# ------------------------------------------------------------------ so + ham
+# So "nan" tu khoi dac (ham khoang cach): hop so + mat + go ma + ham tren, khoet hoc mat/mui/thai duong.
+# Ban tia tu tam so ra ngoai de lay mat ngoai -> luoi kin, khong vau.
+def xs_elip(P, c, r):
+    r = np.asarray(r, np.float32)
+    q = (P - np.asarray(c, np.float32)) / r
+    return (np.linalg.norm(q, axis=-1) - 1.0) * r.min()
 
+def xs_que(P, a, b, r):
+    a = np.asarray(a, np.float32); b = np.asarray(b, np.float32)
+    pa = P - a; ba = b - a
+    h = np.clip((pa @ ba) / (ba @ ba), 0, 1)
+    return np.linalg.norm(pa - h[..., None] * ba, axis=-1) - r
 
-def _lo(x, y):
-    """Lo tren mat so: hai hoc mat + hoc mui (hinh tim nguoc)."""
+def xs_hop(a, b, k):      # smooth union
+    h = np.clip(.5 + .5 * (b - a) / k, 0, 1)
+    return b * (1 - h) + a * h - k * h * (1 - h)
+
+def xs_tru(a, b, k):      # smooth subtract b from a
+    h = np.clip(.5 - .5 * (a + b) / k, 0, 1)
+    return a * (1 - h) + (-b) * h + k * h * (1 - h)
+
+def xs_khoi(P):
+    d = xs_elip(P, (0, .34, -.05), (.32, .33, .40))
+    d = xs_hop(d, xs_elip(P, (0, .18, .10), (.31, .27, .27)), .07)
     for s in (-1, 1):
-        dx = (x - s * MAT_C[0]) / MAT_R[0]
-        dy = (y - MAT_C[1]) / MAT_R[1]
-        if dx * dx + dy * dy < 1.0:
-            return True
-    if .015 < y < .125 and abs(x) < .055 * (y - .005) / .12 + .006:
-        return True
-    return False
+        d = xs_hop(d, xs_elip(P, (s * .25, .07, .11), (.10, .075, .17)), .05)
+    d = xs_hop(d, xs_elip(P, (0, -.11, .17), (.19, .14, .15)), .06)
 
+    d = xs_hop(d, xs_que(P, (-.22, .335, .27), (.22, .335, .27), .05), .05)
+    return d
 
-def _mat_so(x, y):
-    zf = nk_noi(SO_ZF, y)
-    W = nk_noi(SO_W, y)
-    sx = min(1.0, abs(x) / max(W, 1e-3))
-    z = zf * max(0.0, 1 - sx ** 2.6) ** .5
-    if .30 < y < .40:                               # cung may (go tren hoc mat)
-        z += .025 * math.sin((y - .30) / .10 * math.pi) * max(0.0, 1 - sx * 1.3)
-    if -.02 < y < .16 and .55 < sx < .95:           # go ma
-        z += .03 * math.sin((y + .02) / .18 * math.pi) * math.sin((sx - .55) / .4 * math.pi)
-    return z
+def xs_lo(P):
+    d = xs_elip(P, (0, .04, .36), (.046, .078, .07))
+    for s in (-1, 1):
+        d = np.minimum(d, xs_elip(P, (s * .135, .215, .375), (.105, .095, .08)))
+    return d
 
+def xs_sdf(P, du=True):
+    d = xs_khoi(P)
+    for s in (-1, 1):
+        d = xs_tru(d, xs_elip(P, (s * .43, .30, .02), (.10, .15, .22)), .06)
+    if du:
+        d = xs_tru(d, xs_lo(P), .025)
+    return np.maximum(d, -(P[..., 1] + .225))
+
+XS_TAM = np.array([0, .22, .02], np.float32)
+
+def xs_ban(NU=80, NV=52, du=True):
+    th = np.linspace(0, math.pi, NV + 1)
+    ph = np.linspace(0, 2 * math.pi, NU, endpoint=False)
+    T, Ph = np.meshgrid(th, ph, indexing='ij')
+    D = np.stack([np.sin(T) * np.sin(Ph), np.cos(T), np.sin(T) * np.cos(Ph)], -1).astype(np.float32)
+    rs = np.linspace(.85, 0.0, 200, dtype=np.float32)
+    P = XS_TAM + D[..., None, :] * rs[:, None]
+    v = xs_sdf(P, du)
+    vao = v < 0
+    i = np.argmax(vao, axis=-1)
+    i = np.maximum(i, 1)
+    hi = rs[i - 1]; lo_ = rs[i]
+    for _ in range(10):
+        m = (hi + lo_) / 2
+        ins = xs_sdf(XS_TAM + D * m[..., None], du) < 0
+        lo_ = np.where(ins, m, lo_); hi = np.where(ins, hi, m)
+    return XS_TAM + D * lo_[..., None], lo_
 
 def x_so():
+    V, r = xs_ban()
+    _, r0 = xs_ban(du=False)
+    sau = r0 - r
+    NV1, NU = r.shape
     m = Mesh()
-    ZC = .02
-    mau = lambda x, y, s: XB2 if y < .0 else (XB if y < .62 else (230, 222, 200))
-    mu_luoi(m, SO_W, SO_ZF, SO_ZB, -.24, .64, ZC, mau, f=_mat_so, NS=22, NY=26, bo=_lo)
-    # (mu_luoi: mat truoc huong -z; lat lai cho mat nhin +z)
-    _lat_z(m)
-    zt = -ZC                                        # z tam sau khi lat
-    # hoc mat sau + dom sang xanh
-    for s in (-1, 1):
-        x_cau(m, (s * MAT_C[0], MAT_C[1], zt + .19), (.115, .10, .08), XT, nu=10, nv=6)
-        x_cau(m, (s * MAT_C[0], MAT_C[1] - .01, zt + .285), (.034, .03, .012), (130, 255, 220), nu=8, nv=4, em=2.2)
-    x_cau(m, (0, .07, zt + .23), (.05, .06, .05), XT, nu=8, nv=5)      # hoc mui
-    x_cau(m, (0, -.225, zt + .18), (.17, .035, .125), XB2, nu=12, nv=4)     # loi ham tren
-    # rang tren (hang cong, nam lui duoi ham tren -> khong vau)
-    for i in range(8):
-        a = (i - 3.5) / 3.5 * .95
-        x = math.sin(a) * .16
-        z = zt + .17 + math.cos(a) * .11
-        w = .04 if abs(i - 3.5) < 1 else .034
-        m.box((x, -.265, z), (w, .065, .036), XR)
-    # xuong thai duong / lo tai (hai ben)
-    for s in (-1, 1):
-        x_cau(m, (s * .345, .06, zt - .02), (.05, .07, .09), XB2, nu=8, nv=5)
-        x_cau(m, (s * .385, .05, zt - .06), (.018, .028, .028), XT, nu=6, nv=3)
-    # vet nut tren dinh so
-    for (a, b) in (((.02, .74, .18), (.10, .70, .30)), ((.10, .70, .30), (.07, .64, .38)),
-                   ((.02, .74, .18), (-.06, .72, .04))):
-        ng_prism(m, (a[0], a[1], a[2] + zt), (b[0], b[1], b[2] + zt), .008, .006, XB3, sides=4)
-    nk_muot(m)
-    _day(m, .09)
-    return ng_thu_nho(m)
+    for j in range(NV1 - 1):
+        for i in range(NU):
+            k = (i + 1) % NU
+            a, b, c, d = V[j, i], V[j, k], V[j + 1, k], V[j + 1, i]
+            s = (sau[j, i] + sau[j, k] + sau[j + 1, k] + sau[j + 1, i]) / 4
+            y = (a[1] + c[1]) / 2
+            t = min(1.0, max(0.0, (s - .006) / .02))
+            base = np.array(XB2 if y < .02 else (XB if y < .60 else (230, 222, 200)), np.float32)
+            col = base * (1 - t) + np.array((26, 22, 22), np.float32) * t
+            # mat ngoai: dinh lat theo chieu de phap tuyen huong ra
+            m.quad(tuple(a), tuple(d), tuple(c), tuple(b), tuple(col), dac=True)
+    for s in (-1, 1):       # long hoc mat toi + dom sang trong day
+        x_cau(m, (s * .135, .215, .285), (.095, .085, .035), XT, nu=12, nv=6)
+        x_cau(m, (s * .135, .205, .315), (.032, .028, .012), (130, 255, 220), nu=8, nv=4, em=2.2)
+    x_cau(m, (0, .04, .29), (.04, .07, .02), XT, nu=8, nv=5)
+    for i in range(8):      # rang tren
+        a = (i - 3.5) / 3.5 * 1.0
+        w = .036 if abs(i - 3.5) < 1 else .031
+        x_cau(m, (math.sin(a) * .15, -.24, .12 + math.cos(a) * .15), (w / 2, .03, .022), XR, nu=8, nv=5)
+    return m
 
-
-# ------------------------------------------------------------------ ham duoi (tam xoay = khop ham)
 def x_ham():
     m = Mesh()
-    # tam ham o y = -.161 cua so; rang tren o y -.185+.16 = -.025 (toa do ham), z ~ .32..
-    zt = -.02
-    pts = []
-    for i in range(13):
-        a = (i - 6) / 6 * 1.62                    # cung chu U
-        pts.append((math.sin(a) * .22, -.205, zt + .03 + math.cos(a) * .23))
-    for a, b in zip(pts[:-1], pts[1:]):
-        ng_prism(m, a, b, .045, .045, XB, sides=6)
-    for p in pts[1:-1]:
-        x_cau(m, p, (.045, .05, .045), XB, nu=6, nv=4)
-    x_cau(m, (0, -.23, zt + .245), (.075, .045, .04), XB2, nu=8, nv=4)        # cam
-    for s in (-1, 1):                               # canh ham di len khop tai
-        x_cong(m, [(s * .22, -.205, zt + .01), (s * .26, -.08, zt - .04), (s * .29, .15, zt - .06)], .038, XB, sides=6)
-        x_cau(m, (s * .29, .17, zt - .06), (.035, .03, .04), XB2, nu=6, nv=4)
-    for i in range(8):                              # rang duoi: lui sau rang tren mot chut (khong vau)
-        a = (i - 3.5) / 3.5 * .95
-        m.box((math.sin(a) * .15, -.155, zt + .155 + math.cos(a) * .10), (.032, .055, .034), XR)
-    nk_muot(m)
-    _day(m, .09)
-    return ng_thu_nho(m)
+    for i in range(25):
+        a = (i - 12) / 12 * 1.45
+        c = math.cos(a)
+        x_cau(m, (math.sin(a) * .19, -.315 - .025 * c, .08 + c * .19),
+                  (.03, .04 + .01 * c, .034), XB, nu=8, nv=5)
+    x_cau(m, (0, -.35, .255), (.055, .028, .032), XB2, nu=8, nv=4)          # cam
+    for s in (-1, 1):
+        x_cau(m, (s * .195, -.17, .04), (.022, .16, .055), XB, R=rot_x(-.20), nu=8, nv=6)
+        x_cau(m, (s * .20, -.02, .0), (.03, .025, .04), XB2, nu=6, nv=4)    # loi cau
+        x_cau(m, (s * .195, -.07, .08), (.018, .04, .018), XB, nu=6, nv=3)          # mom vet
+    for i in range(8):
+        a = (i - 3.5) / 3.5 * 1.0
+        x_cau(m, (math.sin(a) * .135, -.282, .115 + math.cos(a) * .135), (.016, .026, .019), XR, nu=8, nv=5)
+    return m
 
 
 def x_co():
@@ -8675,12 +8692,29 @@ def x_khuc(kind):
     return ng_thu_nho(m)
 
 
+_XS_CACHE = {}
+
+
+def _xs_lay(ten, f, nang):
+    """Dung mot lan roi chep lai (ban tia ton ~1 s)."""
+    if ten not in _XS_CACHE:
+        m = f()
+        nk_muot(m)
+        _day(m, nang)
+        _XS_CACHE[ten] = ng_thu_nho(m)
+    c = _XS_CACHE[ten]
+    m = Mesh()
+    m.tris, m.cols, m.ems, m.dac = list(c.tris), list(c.cols), list(c.ems), list(c.dac)
+    m.muot = True
+    return m
+
+
 def ng_build_skull():
-    return x_so()
+    return _xs_lay('so', x_so, .09)
 
 
 def ng_build_jaw():
-    return x_ham()
+    return _xs_lay('ham', x_ham, .251)      # tam xoay ham = so - .161
 
 
 # --------------------------------------------------------------- vat the

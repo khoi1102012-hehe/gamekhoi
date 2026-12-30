@@ -662,8 +662,8 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
 
 - Khôi thấy ông Xương bị vẩu: hàm dưới cũ là hộp vuông, răng dưới chìa ra trước mặt sọ.
 - Dựng lại toàn bộ bộ xương trong `sinhnhat18.py` (bản Godot lấy theo khi xuất c2 c3 c4 c5):
-  - **Sọ** (`x_so`): lưới cong bằng `mu_luoi`, có gò má, cung mày, hốc mắt sâu (đốm xanh nằm trong hốc), hốc mũi, lỗ tai. Răng trên nằm lùi dưới hàm trên.
-  - **Hàm dưới** (`x_ham`): cung chữ U, cành hàm chạy lên sát lỗ tai. Răng dưới nằm sau răng trên (cắn bình thường), nên hết vẩu. Tâm xoay hàm vẫn ở chỗ cũ, nên nói chuyện / há miệng không đổi.
+  - **Sọ** (`x_so`, làm lại lần 2 vì Khôi chê lần 1 như bóng đèn): "nặn" từ khối đặc bằng hàm khoảng cách (`xs_sdf`). Gồm hộp sọ, mặt, gò má, hàm trên và mày gồ nối mềm với nhau, rồi khoét hốc mắt, hốc mũi và thái dương. Lấy mặt ngoài bằng cách bắn tia từ tâm sọ ra (`xs_ban`, 80×52 tia). Chỗ bị khoét tô tối dần, có lòng hốc mắt tối và đốm sáng xanh. Dựng một lần rồi chép lại (`_XS_CACHE`, mất khoảng 0,8 s).
+  - **Hàm dưới** (`x_ham`): cung chữ U nhỏ gọn, cành hàm ôm sát mặt chạy lên dưới tai. Răng dưới nằm sau răng trên, nên hết vẩu. Tâm xoay hàm vẫn ở chỗ cũ.
   - **Tay, chân, cột sống, xương sườn, chậu, xương đòn, đốt cổ**: tròn, có khớp, có xương bánh chè, ngón tay ngón chân, xương bả vai.
 - Xương rơi lẻ ở nghĩa trang được nâng lên trong toạ độ riêng (`NG_XUONG_NANG`) để khỏi lún xuống đất. `NG_SKEL` trừ bù lại, nên lúc ráp thành người vẫn đúng chỗ.
 - Hàm dưới nằm dưới đất lúc đầu cửa 2 được nâng y từ .03 lên .09.
