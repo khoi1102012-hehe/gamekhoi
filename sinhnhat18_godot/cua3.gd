@@ -2394,6 +2394,23 @@ func ve_nhat_ki(h, Wd: float, Hd: float) -> void:
 		h.draw_line(Vector2(x0 + w * .13, y0), Vector2(x0 + w * .13, y0 + ph), Color8(196, 120, 116), 1)
 		var txt: String = K["DN_NK_TRANG"][nk_hien]
 		var sz := int(maxf(16, Hd / 30))
+		if txt.begins_with("~"):                 # chu nguech ngoac: tung chu xieu veo, mau nau do
+			var rr := RandomNumberGenerator.new()
+			rr.seed = 77 + nk_hien
+			var dong2: Array = h._ngat_dong(txt.substr(1), int(sz * 1.25), w * .70)
+			for j in dong2.size():
+				var x := x0 + w * .16
+				for ch in String(dong2[j]):
+					var k := rr.randf_range(1.05, 1.45)
+					var csz := int(sz * k)
+					var y := y0 + top + j * lh * 1.5 - 3 + rr.randf_range(-5, 5)
+					h.draw_set_transform(Vector2(x + rr.randf_range(-2, 2), y), deg_to_rad(rr.randf_range(-16, 16)), Vector2.ONE)
+					h.draw_string(h.f_nho, Vector2.ZERO, ch, HORIZONTAL_ALIGNMENT_LEFT, -1, csz,
+							Color8(88 + rr.randi_range(0, 30), 22, 24))
+					var cw: float = h.f_nho.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, csz).x
+					x += cw * 1.9 if ch == " " else cw * .82 + rr.randf_range(0, 3)
+			h.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			txt = ""
 		if txt != "":
 			var dong: Array = h._ngat_dong(txt, sz, w * .78)
 			for j in dong.size():
@@ -2488,6 +2505,10 @@ func thu_tu_dong() -> void:
 	var SK := OS.get_environment("SN18_KU")
 	if SK != "":
 		thu_ki_uc(SK)
+		return
+	var SN := OS.get_environment("SN18_NK")     # (thu) mo thang cuon nhat ki, chup tung trang
+	if SN != "":
+		_thu_nk(SN)
 		return
 	var S := OS.get_environment("SN18_C3")
 	if S == "":
@@ -2700,3 +2721,22 @@ func thu_tu_dong() -> void:
 				chup.call("29_het")
 				print("[c3] XONG xong=", xong)
 				_tb = 21
+
+
+var _nk_t := 0.0
+
+
+func _thu_nk(S: String) -> void:
+	_nk_t += get_process_delta_time()
+	if phase != "NHATKI" and _nk_t > 1.0 and _nk_t < 2.0:
+		mo_nhat_ki()
+	if phase == "NHATKI" and nk_mo >= 1.0 and nk_lat <= 0 and _nk_t > 2.0:
+		var ten := "%s_%d.png" % [S, nk_hien + 1]
+		if not FileAccess.file_exists(ten):
+			get_viewport().get_texture().get_image().save_png(ten)
+			print("[nk] chup trang ", nk_hien + 1)
+			if nk_hien + 1 >= K["DN_NK_TRANG"].size():
+				get_tree().quit()
+			else:
+				nk_i += 1
+				nk_lat = 1.0

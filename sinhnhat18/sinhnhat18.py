@@ -12137,13 +12137,13 @@ DN_GO_XA = 6.6
 DN_GO_GOI_Y = "Hãy ghi chữ ở trang cuối"
 DN_GO_O = (.5, .815, .40, .085)         # o go chu, dung cho thoai hay hien (ti le man hinh)
 DN_GO_MA = 'f491f8386b4a8e468714300417cd15d3f1a7decbfb62ec4dc074d275832ba5b0'
-DN_NK_TRANG = [
-    "Xin lỗi vì đã quá chủ quan. Em xin lỗi vì em quá yếu đuối. Em xin lỗi vì em "
-    "không thể bảo vệ bản thân. Không biết anh đã ra sao, không biết anh đã như thế nào.",
-    "Em nhớ anh lắm, em rất nhớ anh. Từ cái lúc em bị bắt đi đấy. Em chỉ mong được "
-    "nhìn thấy anh lần cuối.",
-    "Nơi đây là nơi nào? Em đã phải vượt qua rất nhiều thử thách, gặp một người đàn ông "
-    "to lớn, nhưng hắn lại không cho em về với anh. Em nhớ anh lắm.",
+DN_NK_TRANG = [   # nhat ki cua co gai (con quai trong den); "~" o dau = chu nguech ngoac
+    "Hôm đó tụi mình chỉ đi về muộn một chút thôi. Bọn chúng từ trong bụi cây lao ra, "
+    "nhốt anh với em ở hai phòng khác nhau. Đêm qua em nghe anh hét lên một tiếng rất dài, "
+    "rồi im bặt. Chúng bảo đêm nay đến lượt em lên bàn thờ.",
+    "~Anh có ổn không. Nó như đắp lửa vào da vậy, đau quá",
+    "Nếu em không còn là em nữa, anh đừng sợ em nhé. Em sẽ đợi anh ở đây. "
+    "Bao lâu em cũng đợi.",
     "", "", "", "", "",
     "Chắc thời gian đã làm anh thay đổi. Nói yêu em đi.",
 ]
@@ -17870,6 +17870,18 @@ class Chapter3:
             pygame.draw.line(S, (168, 176, 186), (int(pw * .06), yy), (int(pw * .95), yy), 1)
         pygame.draw.line(S, (196, 120, 116), (int(pw * .13), 0), (int(pw * .13), ph), 1)
         txt = DN_NK_TRANG[i]
+        if txt.startswith('~'):                            # chu nguech ngoac: tung chu xieu veo
+            rr = random.Random(77 + i)
+            dong = wrap(txt[1:], font, int(pw * .56))
+            for j, ln in enumerate(dong):
+                x = int(pw * .16)
+                for ch in ln:
+                    im = font.render(ch, True, (88 + rr.randint(0, 30), 22, 24))
+                    im = pygame.transform.rotozoom(im, rr.uniform(-16, 16), rr.uniform(1.05, 1.45))
+                    y = top + int(j * lh * 1.5) - im.get_height() + 6 + rr.randint(-5, 5)
+                    S.blit(im, (x + rr.randint(-2, 2), y))
+                    x += (font.size(' ')[0] * 3 // 2) if ch == ' ' else int(im.get_width() * .82) + rr.randint(0, 3)
+            txt = ""
         if txt:
             dong = wrap(txt, font, int(pw * .78))
             for j, ln in enumerate(dong):

@@ -670,3 +670,13 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
 - Đã chạy thử Godot: cửa 2 tự chơi (nhặt đầu lâu, xếp xương, đọc phép, bộ xương đứng dậy, cổng trắng) và cửa 3 (đi cùng ông Xương, nói chuyện) đều hiện đúng, không lỗi.
 - **Chốt lại:** Khôi chê đầu nặn to quá (người cao chỉ khoảng 4,5 đầu), rồi chọn **giữ đầu cũ hình hộp** (`ng_build_skull`/`ng_build_jaw` như trước) trên thân xương mới. Hàm dưới nằm đất trả về y .03.
 - Đầu nặn vẫn còn trong code: `ng_build_skull_moi`/`ng_build_jaw_moi`, đã thu nhỏ `XS_CO = 0.75`. Muốn dùng lại thì đổi tên hai hàm cho nhau.
+
+## 66. Viết lại cuốn nhật ký của con quái trong đền (cửa 3)
+
+- Khôi thấy lời cũ không hợp lý: "quá chủ quan", "người đàn ông to lớn", "vượt qua thử thách" đều không có trong truyện.
+- Lời mới (`DN_NK_TRANG`) đi theo đúng các cảnh ký ức: bị phục kích, bị nhốt hai phòng, nghe anh hét (lúc bị móc mắt), đêm nay lên bàn thờ.
+  - Trang 2 là chữ nguệch ngoạc lúc đang biến thành quái (Khôi đặt lời): "Anh có ổn không. Nó như đắp lửa vào da vậy, đau quá".
+  - Trang 3: "em sẽ đợi anh".
+  - 5 trang trống, rồi trang cuối **giữ nguyên** (gợi ý cho đoạn gõ chữ).
+- Trang có `~` ở đầu được vẽ kiểu chữ nguệch ngoạc: từng chữ xoay lệch, to nhỏ khác nhau, màu nâu đỏ. Làm ở cả bản Godot (`cua3.gd`) lẫn bản Python (`trang_nk`).
+- Thử: `SN18_NK=<tiền tố>` trên cua3.tscn mở thẳng cuốn sổ, chụp từng trang `<tiền tố>_1.png`… rồi thoát.
