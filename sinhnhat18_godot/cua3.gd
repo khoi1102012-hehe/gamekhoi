@@ -1072,7 +1072,11 @@ func mo_o_go() -> void:
 	hud.get_parent().add_child(_o_go)
 	_o_go.text_changed.connect(func(tx: String) -> void: go_txt = tx)
 	_o_go.text_submitted.connect(func(_tx: String) -> void: _go_enter = true)
+	if "keep_editing_on_text_submit" in _o_go:
+		_o_go.set("keep_editing_on_text_submit", true)
 	_o_go.grab_focus()
+	if _o_go.has_method("edit"):
+		_o_go.call("edit")
 
 
 func dong_o_go() -> void:
@@ -1121,14 +1125,25 @@ func go_tick(dt: float) -> void:
 		Lr.pos.z += dz / d * K["DN_GO_SPD"] * dt
 		Lr.dang_di = true
 	Lr.quay_ve(Vector2(px, pz), dt)
-	if d < K["DN_MU_DAM_R"] and dam_cd <= 0:
-		bi_dam("Nó ôm chặt lấy mình. Xúc tu xuyên qua ngực.")
+	if d < K["DN_MU_DAM_R"] and not chet_han:     # dang 2: lai gan la chet luon
+		red = 1.0
+		shake = maxf(shake, .05)
+		xt_dam = 0.0
+		play("dam", 1.0)
+		hp = 0.0
+		dong_o_go()
+		die("Nó ôm chặt lấy mình. Xúc tu xuyên qua ngực.")
+		Lr.sync()
+		return
 	ngoanh(dau_quai(), dt, 2.0)
 	go_sai = maxf(0.0, go_sai - dt)
 	go_nhay = maxf(0.0, go_nhay - dt)
 	go_focus = true
 	if _o_go != null and not _o_go.has_focus():
 		_o_go.grab_focus()
+	if _o_go != null and dien_thoai and _o_go.has_method("is_editing") and not _o_go.call("is_editing") \
+			and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_o_go.call("edit")                      # cham man hinh: mo lai ban phim
 	if _go_vao != "":
 		go_txt = (go_txt + _go_vao).left(28)
 		if _o_go != null:
@@ -1140,8 +1155,10 @@ func go_tick(dt: float) -> void:
 			else:
 				go_sai = .55
 				go_txt = ""
-				if _o_go != null:
-					_o_go.text = ""
+				# dien thoai: Enter lam o go thoi soan thao, ban phim dong lai va khong tu mo nua
+				# -> tao lai o moi (giong lan dau) de ban phim hien len lai
+				dong_o_go()
+				mo_o_go.call_deferred()
 	_go_vao = ""
 	_go_xoa = 0
 	_go_enter = false
@@ -2495,6 +2512,9 @@ func thu_tu_dong() -> void:
 	if SK != "":
 		thu_ki_uc(SK)
 		return
+	if OS.get_environment("SN18_GO") != "":     # (thu) go sai 2 lan roi dung im cho quai toi
+		_thu_go(OS.get_environment("SN18_GO"))
+		return
 	var SN := OS.get_environment("SN18_NK")     # (thu) mo thang cuon nhat ki, chup tung trang
 	if SN != "":
 		_thu_nk(SN)
@@ -2776,3 +2796,35 @@ func _ve_nguech(h, txt: String, n: int, x0: float, y0: float, w: float, lh: floa
 		for i in 4:
 			h.draw_circle(Vector2(x0 + rr.randf_range(0, w * .7), y0 + rr.randf_range(0, lh * dong.size() * dl)),
 					rr.randf_range(3, 9), Color(.30, .05, .06, .8))
+
+
+var _go_t := 0.0
+var _go_lan := 0
+
+
+func _thu_go(S: String) -> void:
+	_go_t += get_process_delta_time()
+	if not phase in ["NHATKI", "GAP", "GO"] and _go_t > 1.0 and _go_t < 2.0:
+		mo_nhat_ki()
+		nk_i = K["DN_NK_TRANG"].size() - 1
+	if phase == "NHATKI" and nk_mo >= 1.0:
+		gap_nhat_ki()
+	if phase == "GO":
+		var o_cu := _o_go
+		if _go_lan < 2 and fmod(_go_t, 1.5) < get_process_delta_time():
+			_go_vao = "sai"
+			_go_enter = true
+			_go_lan += 1
+			await get_tree().process_frame
+			await get_tree().process_frame
+			print("[go] go sai lan ", _go_lan, " o moi=", _o_go != null and _o_go != o_cu,
+					" focus=", _o_go != null and _o_go.has_focus())
+		if _go_lan == 1 and not FileAccess.file_exists(S + "_go.png"):
+			get_viewport().get_texture().get_image().save_png(S + "_go.png")
+	if chet_han and not FileAccess.file_exists(S + "_chet.png"):
+		print("[go] chet, d=", lord.dist_to(Vector2(pos.x, pos.z)), " hp=", hp)
+		await get_tree().create_timer(.3).timeout
+		get_viewport().get_texture().get_image().save_png(S + "_chet.png")
+	if xong == "chet":
+		print("[go] xong=chet")
+		get_tree().quit()

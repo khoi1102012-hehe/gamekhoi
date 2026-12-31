@@ -16540,8 +16540,14 @@ class Chapter3:
             L.pos[2] += dz / d * DN_GO_SPD * dt
             L.dang_di = True
         L.quay_ve((px, pz), dt)
-        if d < DN_MU_DAM_R and self.dam_cd <= 0:
-            self.bi_dam("Nó ôm chặt lấy mình. Xúc tu xuyên qua ngực.")
+        if d < DN_MU_DAM_R and not self.chet_han:     # dang 2: lai gan la chet luon
+            self.red = 1.0
+            self.shake = max(self.shake, .05)
+            self.sfx.play('dam', 1.0)
+            self.hp = 0.0
+            self.die("Nó ôm chặt lấy mình. Xúc tu xuyên qua ngực.")
+            L.sync()
+            return
         self.ngoanh(self.dau_quai(), dt, 2.0)
         self.go_sai = max(0.0, self.go_sai - dt)
         self.go_nhay = max(0.0, self.go_nhay - dt)

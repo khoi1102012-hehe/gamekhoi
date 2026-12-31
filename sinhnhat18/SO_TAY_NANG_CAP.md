@@ -685,3 +685,11 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
   - Trang 2 `~~`: lệch nhiều, vài vết gạch, vẫn đọc được.
   - Trang 3 và trang cuối `~`: xiêu vẹo nhẹ, đọc rõ. Trang cuối phải rõ vì là gợi ý cho đoạn gõ chữ.
   - Trang 4 đến 8 vẫn trống.
+
+## 67. Sửa đoạn gõ chữ để giết con quái dạng 2 (cửa 3)
+
+- **Lỗi trên điện thoại:** gõ sai lần đầu xong, bàn phím không hiện lại nữa, chỉ còn chờ chết. Lý do: bấm Enter làm ô gõ ẩn (LineEdit) thôi soạn thảo, bàn phím đóng, và `grab_focus()` không mở lại được.
+  - Sửa: mỗi lần gõ sai thì xoá ô cũ, tạo ô mới giống lúc đầu (`dong_o_go()` + `mo_o_go.call_deferred()`). Ô mới bật `keep_editing_on_text_submit` và gọi `edit()` nếu bản Godot có.
+  - Ngoài ra, nếu ô đang không soạn thảo mà người chơi chạm màn hình thì gọi `edit()` để mở lại bàn phím.
+- **Cả PC lẫn điện thoại:** con quái dạng 2 lại gần (`DN_MU_DAM_R`) là chết luôn, không trừ máu từ từ nữa. Sửa cả ở Godot (`go_tick`) và Python (`go_tick`).
+- Thử: `SN18_GO=<tiền tố>` trên cua3.tscn tự mở sổ, gấp sổ, gõ sai 2 lần (in ra là có ô mới và đang focus), rồi đứng im chờ quái tới. Chụp `<tiền tố>_go.png` và `<tiền tố>_chet.png`.
