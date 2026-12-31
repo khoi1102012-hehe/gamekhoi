@@ -116,3 +116,76 @@ static func them(khu: Khu, ten: String, mesh: ArrayMesh) -> NutP:
 	khu.N[ten] = p
 	p.ap()
 	return p
+
+
+# ---------------------------------------------------------------- 4 cot da o san (cua 4)
+static func _lang(vx, co, uv, r0: float, r1: float, y0: float, y1: float, n: int, mau: Color, em: float, pha := 0.0) -> void:
+	# lang tru n canh, ban kinh r0 o y0 -> r1 o y1; to sang toi theo huong mat (gia anh sang)
+	for i in n:
+		var a := TAU * i / n + pha
+		var b := TAU * (i + 1) / n + pha
+		var s := .62 + .38 * (.5 + .5 * cos(a + PI / n - .8))
+		var m := Color(mau.r * s, mau.g * s, mau.b * s)
+		var p0 := Vector3(cos(a) * r0, y0, sin(a) * r0)
+		var q0 := Vector3(cos(b) * r0, y0, sin(b) * r0)
+		var p1 := Vector3(cos(a) * r1, y1, sin(a) * r1)
+		var q1 := Vector3(cos(b) * r1, y1, sin(b) * r1)
+		_tg(vx, co, uv, p0, p1, q1, m, em)
+		_tg(vx, co, uv, p0, q1, q0, m, em)
+		_tg(vx, co, uv, Vector3(0, y1, 0), q1, p1, Color(mau.r * .9, mau.g * .9, mau.b * .9), em)
+
+
+static func mesh_cot(vat: Material) -> ArrayMesh:
+	# cot da luc giac cao ~3.4: de vuong, than, vanh, dinh
+	var vx := PackedVector3Array()
+	var co := PackedColorArray()
+	var uv := PackedVector2Array()
+	var da := Color(.42, .38, .40)
+	_lang(vx, co, uv, .95, .85, 0.0, .35, 4, da * .85, 0.0, PI / 4)
+	_lang(vx, co, uv, .78, .72, .35, .55, 6, da, 0.0)
+	_lang(vx, co, uv, .62, .55, .55, 2.85, 6, da, 0.0)
+	_lang(vx, co, uv, .72, .80, 2.85, 3.10, 6, da * .9, 0.0)
+	_lang(vx, co, uv, .80, .30, 3.10, 3.45, 6, da * .8, 0.0)
+	# vet nut toi
+	for i in 5:
+		var a := TAU * i / 5 + .4
+		var y := .8 + i * .38
+		_hop(vx, co, uv, Vector3(cos(a) * .58, y, sin(a) * .58), Vector3(.05, .35, .05), Color(.12, .10, .11), 0.0)
+	return _mesh(vx, co, uv, vat)
+
+
+static func mesh_cot_chu(vat: Material) -> ArrayMesh:
+	# chu co khac tren 6 mat cot + vong sang tren dinh: tu sang (dat_em de lam sang/tat)
+	var vx := PackedVector3Array()
+	var co := PackedColorArray()
+	var uv := PackedVector2Array()
+	var m := Color(1.0, .38, .12)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 404
+	for i in 6:
+		var a := TAU * (i + .5) / 6
+		var n := Vector3(cos(a), 0, sin(a))
+		var ng := Vector3(-sin(a), 0, cos(a))
+		var r := .555
+		for j in 4:
+			var y := .95 + j * .46
+			var c := n * r + Vector3(0, y, 0)
+			# moi chu = 2-3 net (doc / ngang / cheo)
+			_hop(vx, co, uv, c, Vector3(.035, .26, .035), m, 1.0)
+			var lech := rng.randf_range(-.08, .08)
+			_hop(vx, co, uv, c + ng * lech + Vector3(0, rng.randf_range(-.08, .08), 0),
+					(ng * .16 + Vector3(0, .03, 0)).abs() + Vector3(.03, 0, .03), m, 1.0)
+			if rng.randf() < .5:
+				_hop(vx, co, uv, c + Vector3(0, .1, 0) + ng * .06, (ng * .08).abs() + Vector3(.03, .12, .03), m, 1.0)
+	_lang(vx, co, uv, .63, .63, 2.70, 2.78, 6, m, 1.0)
+	_lang(vx, co, uv, .66, .66, .62, .70, 6, m, 1.0)
+	return _mesh(vx, co, uv, vat)
+
+
+static func mesh_manh_da(vat: Material) -> ArrayMesh:
+	var vx := PackedVector3Array()
+	var co := PackedColorArray()
+	var uv := PackedVector2Array()
+	_hop(vx, co, uv, Vector3.ZERO, Vector3(.42, .30, .36), Color(.40, .36, .38), 0.0)
+	_hop(vx, co, uv, Vector3(.12, .12, .05), Vector3(.22, .16, .24), Color(.30, .27, .29), 0.0)
+	return _mesh(vx, co, uv, vat)

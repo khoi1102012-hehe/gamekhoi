@@ -58,6 +58,21 @@ var _khoi_to := 1.0
 var choang4 := 0.0
 var vach: Array = []
 var _am_c := -1.0
+# 4 cot da quanh san (Khoi): kich hoat lan luot -> chay nhanh / cot troi giang / hoi mau / quai pha cot
+const COT_TANG := 1.2           # cot 1: chay nhanh hon 20%
+const COT_TANG_LAU := 5.0
+const COT_CHOANG := 5.0         # cot 2: cot tu troi dap trung, choang 5 giay
+const COT_MAU := 25             # cot 3: +25 mau
+const COT_QUAI_THEM := 350.0    # nguoi choi duoc giup suc nen Vat Te them 350 mau
+const COT_R := 2.4              # dung gan bao nhieu thi kich hoat duoc
+var cot4: Array = []            # {o: Vector2, than, chu, bat, vo, box}
+var cot_dem := 0
+var cot_cho: Array = []         # hieu ung cho quai thoat trang thai bien hinh moi ap duoc ("roi" / [4, i])
+var tang_t := 0.0
+var cot_roi: NutP = null
+var roi_t := -1.0
+var roi_o := Vector2.ZERO
+var manh_da: Array = []
 
 
 func bat_dau() -> void:
@@ -98,7 +113,9 @@ func bat_dau() -> void:
 		khoi4.append(N["khoi4.%d" % i])
 	for i in 3:
 		vach.append(N["vach.%d" % i])
+	K["C4G_HP"] = float(K["C4G_HP"]) + COT_QUAI_THEM
 	pet = Ghep4.new(N, K, Vector2(K["C4_SAN_CX"], K["C4_SAN_CZ"] + 12.0), c4)
+	tao_cot4()
 	if Mang.on:
 		pet.mang_k = MANG_NHANH
 	mau = int(K["C4_MAU_NG"])
@@ -967,6 +984,7 @@ func bat_dau_danh() -> void:
 	pet.om = null
 	pet.cd = 1.4
 	objective = "Giết Vật Tế"
+	toast("Bốn cột đá quanh sân đang rực sáng. Lại gần và kích hoạt chúng.", 4.0)
 
 
 func dinh_don(kieu: String) -> void:
@@ -1206,6 +1224,20 @@ func interact(pressed: bool) -> void:
 		return
 	var px := pos.x
 	var pz := pos.z
+	if phase == "DANH":
+		var gan := -1
+		var dg := COT_R
+		for i in cot4.size():
+			var c: Dictionary = cot4[i]
+			var dd: float = (c["o"] as Vector2).distance_to(Vector2(px, pz))
+			if not c["bat"] and not c["vo"] and dd < dg:
+				gan = i
+				dg = dd
+		if gan >= 0:
+			prompt = "[E]  Kích hoạt cột đá"
+			if pressed:
+				kich_cot(gan)
+		return
 	if phase == "TAN" and khoa_ra and not inv["khoa"]:
 		var k: NutP = N["khoa"]
 		if Vector2(px - k.pos.x, pz - k.pos.z).length() < 2.0:
@@ -1346,10 +1378,22 @@ func update(dt: float) -> void:
 		red = maxf(red, .55)
 		shake = maxf(shake, .035)
 		mau_man = maxf(mau_man, .45)
+	tang_t = maxf(0.0, tang_t - dt)
+	if phase in ["DANH", "TAN"]:
+		cot4_tick(dt)
 	if phase == "DANH":
 		P.py_ng = pos.y
 		P.nhin_ng = Vector2(-sin(yaw), -cos(yaw))
 		pet_tick(dt, px, pz)
+		for c in cot4:                            # Vat Te khong di xuyen cot da (tru luc lao vao pha)
+			if c["vo"] or (P.state == "pha_cot" and P.pha_dich != null and c["o"].distance_to(P.pha_dich) < .1):
+				continue
+			var dv: Vector2 = Vector2(P.pos.x, P.pos.z) - c["o"]
+			var rr := 1.7
+			if dv.length() < rr and P.y < 1.0:
+				dv = (dv if dv.length() > .01 else Vector2(1, 0)).normalized() * rr
+				P.pos.x = c["o"].x + dv.x
+				P.pos.z = c["o"].y + dv.y
 		var tm := P.tam()
 		if Vector2(px - tm.x, pz - tm.z).length() < 1.7 and P.y < .5:
 			var dx := px - tm.x
@@ -1458,6 +1502,8 @@ func di4(dt: float, khoa: bool) -> void:
 	var run := co_phim("sprint") and not crouch and mv.y > 0
 	var spd: float = K["C4_SPD_CROUCH"] if crouch else (K["C4_SPD_RUN"] if run else K["C4_SPD_WALK"])
 	spd *= nhanh
+	if tang_t > 0:
+		spd *= COT_TANG
 	var moving := mv != Vector2.ZERO
 	if moving:
 		mv = mv.normalized()
@@ -1673,6 +1719,18 @@ func ve_hud(h, Wd: float, Hd: float) -> void:
 			h.draw_rect(Rect2(x - r * .18, yy, maxf(2, r * .36), dai), Color(100 / 255.0, 0, 6 / 255.0, a))
 	if (suc_t > 0 or giup_t > 0) and phase == "DANH":
 		ve_tinh_linh(h, Wd, Hd, sc)
+	if tang_t > 0:                            # cot 1: vien man hinh do khi dang chay nhanh
+		var ak := minf(1.0, tang_t / .6) * (.80 + .20 * sin(total * 9.0))
+		var day := 46.0 * sc
+		for j in 12:
+			var k := 1.0 - j / 12.0
+			var c := Color(.85, .04, .03, .055 * k * k * ak * 3.0)
+			var o := day * j / 12.0
+			var w := day / 12.0 + 1
+			h.draw_rect(Rect2(o, o, Wd - 2 * o, w), c)
+			h.draw_rect(Rect2(o, Hd - o - w, Wd - 2 * o, w), c)
+			h.draw_rect(Rect2(o, o, w, Hd - 2 * o), c)
+			h.draw_rect(Rect2(Wd - o - w, o, w, Hd - 2 * o), c)
 	var sz := int(maxf(13, Hd / 42))
 	if phase in ["DANH", "TAN"]:
 		var bw := 230 * sc
@@ -1728,6 +1786,10 @@ func ve_hud(h, Wd: float, Hd: float) -> void:
 				goi = ["SAU LƯNG! NÉ NGAY" if sau else "NÓ VỒ TỚI — NÉ", Color8(255, 60, 50)]
 			"gao_toi":
 				goi = ["NÓ ĐANG GỌI BÓNG TỐI", Color8(200, 120, 255)]
+			"choang":
+				goi = ["NÓ BỊ CHOÁNG — BẮN VÀO CÁI LỖ Ở BỤNG" if P.choang_yeu else "NÓ BỊ CHOÁNG — BẮN ĐI", Color8(255, 230, 120)]
+			"pha_cot":
+				goi = ["NÓ LAO VÀO PHÁ CỘT ĐÁ — TRÁNH XA RA", Color8(255, 80, 56)]
 		if goi == null and P.toi > .3:
 			goi = ["BÓNG TỐI — NGHE TIẾNG GẦM MÀ NÉ", Color8(200, 150, 255)]
 		if goi == null and P.song_r >= 0:
@@ -1916,6 +1978,55 @@ func thu_tu_dong() -> void:
 		bat_dau_danh()
 		_tb = 4
 		return
+	if OS.get_environment("SN18_C4_COT") != "":   # (thu) vao tran, kich hoat lan luot 4 cot da
+		if _tb == 0:
+			inv["sung_phep"] = true
+			inv["sg"] = true
+			hR = "sung"
+			vao_san()
+			seq = []
+			skel_gone = true
+			for nd in skel_nodes():
+				nd.visible = false
+			bat_dau_danh()
+			pos = Vector3(K["C4_SAN_CX"], 0, K["C4_SAN_CZ"] - 22.0)
+			yaw = 0.0
+			_tb = 20
+			return
+		mau = maxi(mau, 50)
+		var i := _tb - 20
+		if _tt > 1.0 and _tt < 1.1:
+			chup.call("cot_tong")
+		if i < 4 and _tt > 2.5:
+			var o: Vector2 = cot4[i]["o"]
+			var ve := o + (Vector2(K["C4_SAN_CX"], K["C4_SAN_CZ"]) - o).normalized() * 1.6
+			pos = Vector3(ve.x, 0, ve.y)
+			var tm := pet.tam()
+			yaw = atan2(-(tm.x - pos.x), -(tm.z - pos.z))
+			pitch = -.05
+			if _tt > 2.7 and not cot4[i]["bat"]:
+				bam_phim("interact")
+			if cot4[i]["bat"]:
+				print("[cot] kich ", i + 1, " mau=", mau, " tang_t=", tang_t, " st=", pet.state, " hp=", pet.hp)
+				_tb += 1
+				_tt = 0.0
+		if pet.state != _st_cu:
+			_st_cu = pet.state
+			print("[cot] quai ", pet.state, " t=", total)
+		if roi_t > .3 and roi_t < .4:
+			chup.call("roi")
+		if roi_t > .7 and roi_t < .8:
+			chup.call("roi_trung")
+		if pet.state == "pha_cot" and pet.t > .25:
+			chup.call("pha")
+		if i >= 3 and cot4[3]["vo"]:
+			chup.call("vo_cot")
+		if _tb == 24 and _tt > 6.0:
+			print("[cot] xong: vo=", cot4.map(func(c): return c["vo"]), " hpmax=", K["C4G_HP"])
+			get_tree().quit()
+		if tang_t > 0 and tang_t < 4.6:
+			chup.call("tang_toc")
+		return
 	if _tb == 0 and OS.get_environment("SN18_C4_TAN") != "":
 		inv["sung_phep"] = true
 		inv["sg"] = true
@@ -2029,3 +2140,133 @@ func thu_tu_dong() -> void:
 				chup.call("21_het")
 				print("[c4] XONG xong=", xong)
 				_tb = 7
+
+
+# ------------------------------------------------------------ 4 cot da quanh san (Khoi)
+func tao_cot4() -> void:
+	var vat: Material = c4.vats[0]
+	var m_cot := Quai4Them.mesh_cot(vat)
+	var m_chu := Quai4Them.mesh_cot_chu(vat)
+	var cx: float = K["C4_SAN_CX"]
+	var cz: float = K["C4_SAN_CZ"]
+	var xa := 15.0
+	for i in 4:
+		var a := PI / 4 + i * PI / 2
+		var o := Vector2(cx + sin(a) * xa, cz + cos(a) * xa)
+		var than := Quai4Them.them(c4, "cot4.%d" % i, m_cot)
+		var chu := Quai4Them.them(c4, "cot4_chu.%d" % i, m_chu)
+		for nd in [than, chu]:
+			nd.pos = Vector3(o.x, 0, o.y)
+			nd.Rm = rot_y(a)
+			nd.visible = true
+		chu.dat_em(2.4)
+		var box := [o.x - .62, o.x + .62, o.y - .62, o.y + .62, 3.45]
+		W["boxes"].append(box)
+		cot4.append({"o": o, "than": than, "chu": chu, "bat": false, "vo": false, "box": box})
+	cot_roi = Quai4Them.them(c4, "cot4.roi", m_cot)
+	var m_manh := Quai4Them.mesh_manh_da(vat)
+	for i in 14:
+		manh_da.append(Quai4Them.them(c4, "cot4.manh.%d" % i, m_manh))
+
+
+func _quai_ranh() -> bool:
+	return not (pet.state in ["chet", "bien", "an", "cho"]) and not pet_rieng()
+
+
+func kich_cot(i: int) -> void:
+	var c: Dictionary = cot4[i]
+	c["bat"] = true
+	cot_dem += 1
+	play("holy", .9)
+	play("chime", .8)
+	flash = maxf(flash, .25)
+	match cot_dem:
+		1:
+			tang_t = COT_TANG_LAU
+			toast("Cột đá thứ nhất: chạy nhanh hơn trong 5 giây.", 3.0)
+		2:
+			cot_cho.append("roi")
+			toast("Cột đá thứ hai: một cột đá từ trên trời giáng xuống nó!", 3.0)
+		3:
+			mau = mini(int(K["C4_MAU_NG"]), mau + COT_MAU)
+			toast("Cột đá thứ ba: hồi %d máu." % COT_MAU, 3.0)
+		4:
+			cot_cho.append([4, i])
+			toast("Nó nổi điên, lao vào phá nát cột đá!", 3.0)
+
+
+func cot4_tick(dt: float) -> void:
+	for c in cot4:
+		if not c["vo"]:
+			var chu: NutP = c["chu"]
+			chu.dat_em(.18 if c["bat"] else 1.9 + .7 * sin(total * 3.0 + c["o"].x))
+	# hieu ung dang cho quai ranh tay (vd dang bien hinh) moi ap duoc
+	if not cot_cho.is_empty() and phase == "DANH" and _quai_ranh() and pet.state != "pha_cot" \
+			and (roi_t < 0 or not (cot_cho[0] is String)):
+		var e = cot_cho.pop_front()
+		if e is String:
+			roi_t = 0.0
+			roi_o = Vector2(pet.pos.x, pet.pos.z)
+			play("rumble", .9)
+		else:
+			pet.lao_pha(cot4[e[1]]["o"])
+	if roi_t >= 0:
+		roi_t += dt
+		var tr := .6                       # roi tu troi xuong trong 0.6 giay
+		cot_roi.visible = true
+		if roi_t < tr:
+			if _quai_ranh():
+				roi_o = roi_o.lerp(Vector2(pet.pos.x, pet.pos.z), minf(1.0, dt * 8.0))
+			var k := roi_t / tr
+			cot_roi.pos = Vector3(roi_o.x, 24.0 * (1.0 - k * k), roi_o.y)
+			cot_roi.Rm = rot_y(roi_t * 2.0) * rot_x(.25)
+		elif roi_t - dt < tr:
+			cot_roi.pos = Vector3(roi_o.x + .9, .55, roi_o.y)
+			cot_roi.Rm = rot_y(.6) * rot_z(PI / 2 - .12)
+			play("no", 1.0)
+			play("crack", 1.0)
+			play("dam", 1.0)
+			shake = maxf(shake, .08)
+			flash = maxf(flash, .4)
+			bung_manh(Vector3(roi_o.x, 1.2, roi_o.y), 6)
+			if _quai_ranh():
+				pet.choang(COT_CHOANG)
+		elif roi_t > tr + COT_CHOANG:
+			cot_roi.pos.y -= dt * 1.2            # chim dan xuong dat roi bien mat
+			if roi_t > tr + COT_CHOANG + 1.4:
+				cot_roi.visible = false
+				roi_t = -1.0
+	if pet.pha_xong:
+		pet.pha_xong = false
+		for i in cot4.size():
+			var c: Dictionary = cot4[i]
+			if not c["vo"] and pet.pha_dich != null and c["o"].distance_to(pet.pha_dich) < .1:
+				vo_cot(i)
+
+
+func vo_cot(i: int) -> void:
+	var c: Dictionary = cot4[i]
+	c["vo"] = true
+	c["than"].visible = false
+	c["chu"].visible = false
+	W["boxes"].erase(c["box"])
+	play("no", 1.0)
+	play("crack", 1.0)
+	play("gat", .8)
+	shake = maxf(shake, .07)
+	flash = maxf(flash, .3)
+	bung_manh(Vector3(c["o"].x, 1.6, c["o"].y), 14)
+	if Vector2(pos.x, pos.z).distance_to(c["o"]) < 2.6:
+		dinh_don("lao")
+
+
+func bung_manh(o: Vector3, n: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	for j in n:
+		var nd: NutP = manh_da[(j + int(total * 7)) % manh_da.size()]
+		nd.visible = true
+		nd.pos = o + Vector3(rng.randf_range(-.4, .4), rng.randf_range(-.6, .8), rng.randf_range(-.4, .4))
+		nd.Rm = rot_y(rng.randf_range(0, 6)) * rot_x(rng.randf_range(0, 6)) * rng.randf_range(.7, 1.5)
+		var a := rng.randf_range(0, TAU)
+		var toc := rng.randf_range(2.0, 7.0)
+		vun.append([nd, Vector3(cos(a) * toc, rng.randf_range(2.0, 6.5), sin(a) * toc), rng.randf_range(-9, 9), rng.randf_range(-9, 9), false])

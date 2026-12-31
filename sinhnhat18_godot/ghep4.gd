@@ -105,6 +105,10 @@ var _ne_cd := 0.0
 var _cao_n := 0
 var _tron_n := 0
 var _diem_tron := Vector2.ZERO
+var choang_lau := 0.0           # (cot da) bi choang bao lau
+var choang_yeu := false         # choang kieu phoi diem yeu (an dan x3)
+var pha_dich = null             # (cot da thu 4) Vector2: cot no lao toi pha
+var pha_xong := false           # cua4 doc: vua pha nat cot
 
 
 func _init(N: Dictionary, k: Dictionary, at: Vector2, kh = null) -> void:
@@ -208,7 +212,26 @@ static func rx(a: float) -> Basis:
 
 
 func dang_yeu() -> bool:  # (ngua = lat ngua phoi bung, ket = xuc tu ket, ca khi lao dam vao rao)
-	return state in ["ngua", "ket"]
+	return state in ["ngua", "ket"] or (state == "choang" and choang_yeu)
+
+
+# cot da: bi choang dung im (yeu = phoi diem yeu, an dan x3)
+func choang(lau: float, yeu := false) -> void:
+	choang_lau = lau
+	choang_yeu = yeu
+	huong_dam = []
+	_lac = 0.0
+	y = 0.0
+	doi("choang")
+
+
+# cot da thu 4: lao toi pha nat cot
+func lao_pha(p: Vector2) -> void:
+	pha_dich = p
+	pha_xong = false
+	huong_dam = []
+	y = 0.0
+	doi("pha_cot")
 
 
 func dist(p: Vector2) -> float:
@@ -352,7 +375,7 @@ func update(dt: float, px: float, pz: float, ev: Array):
 	var nhanh: float = [1.0, 1.25, 1.55][g] * mang_k
 	var CD: Array = K["C4G_CD"]
 	_ne_cd = maxf(0.0, _ne_cd - dt)
-	toi_t = maxf(0.0, toi_t - dt) if s in ["ngam", "luot", "tron", "rinh", "tap_bao", "tap", "lui", "cao_bao", "cao", "vo_bao", "vo", "ngua"] else 0.0
+	toi_t = maxf(0.0, toi_t - dt) if s in ["choang", "pha_cot", "ngam", "luot", "tron", "rinh", "tap_bao", "tap", "lui", "cao_bao", "cao", "vo_bao", "vo", "ngua"] else 0.0
 	toi = minf(1.0, toi + dt * 1.6) if toi_t > 0 else maxf(0.0, toi - dt * (.8 if s != "cho" else 3.0))
 	if s in ["an", "chet", "bien"]:
 		an_dan()
@@ -394,6 +417,41 @@ func update(dt: float, px: float, pz: float, ev: Array):
 			doi("ngam")
 		sync()
 		return null
+	if s == "choang":
+		lun = minf(.75, lun + dt * 3.0)
+		ngua = minf(.25, ngua + dt)
+		mom = .45 + .35 * absf(sin(t * 5.0))
+		_lac = .05 * sin(t * 3.0)
+		if t >= choang_lau:
+			lun = 0.0
+			ngua = 0.0
+			_lac = 0.0
+			cd = .7
+			doi("ngam")
+		sync()
+		return trung
+	if s == "pha_cot":
+		var den: Vector2 = pha_dich - Vector2(pos.x, pos.z)
+		quay_ve(pha_dich, dt, 9.0)
+		lun = minf(.6, lun + dt * 3)
+		mom = 1.0
+		walk += dt * 16.0
+		if qua(.02):
+			ev.append(["roar", 1.0])
+		if den.length() > 1.5 and t < 4.0:
+			var v := 15.0 + 2.0 * g
+			pos.x += den.normalized().x * v * dt
+			pos.z += den.normalized().y * v * dt
+			if Vector2(px - pos.x, pz - pos.z).length() < 1.6 * TO and not lao_trung:
+				lao_trung = true
+				trung = "lao"
+		else:
+			pha_xong = true
+			lao_trung = false
+			lun = 0.0
+			choang(4.0, true)               # dam nat cot -> choang, phoi diem yeu
+		sync()
+		return trung
 	if s == "vo_bao":
 		quay_ve(p, dt, 4.0)
 		lun = minf(1.0, lun + dt * 2.5)

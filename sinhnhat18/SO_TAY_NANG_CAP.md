@@ -704,3 +704,18 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
 - Luồng Android cũ của bản Python (`build-sinhnhat18-android.yml`, bản kỷ niệm 1.8) không chạy.
 - **Đã đăng 2.04** (main 38e30e4). Godot Windows, Python PC, Pages và Godot Android đều success. Release `sinhnhat18-godot` có cả .apk lẫn .exe.
 - **Lưu ý khoá ký:** cache khoá cũ đã bị GitHub xoá (lâu không dùng), nên lần này tạo khoá mới. Điện thoại đang có bản Godot cũ phải **gỡ app cũ rồi mới cài được**. Khoá mới chỉ nằm trong cache, quá 7 ngày không chạy là lại mất.
+
+## 69. Cửa 4: 4 cột đá quanh sân đánh Vật Tế (Khôi thiết kế, chỉ bản Godot)
+
+- 4 cột đá lục giác có chữ cổ rực sáng, đặt ở 4 góc chéo, cách tâm sân 15 m. Người chơi không đi xuyên qua cột, Vật Tế cũng bị đẩy ra.
+- Trong trận, lại gần cột (2.4 m) và bấm **[E]** để kích hoạt. Kích hoạt rồi thì chữ tắt. Hiệu ứng tính theo **thứ tự kích hoạt**, cột nào trước cũng được:
+  1. Chạy nhanh hơn 20% trong 5 giây, viền màn hình đỏ nhấp nháy.
+  2. Một cột đá từ trời giáng trúng Vật Tế, choáng 5 giây (vẫn ăn đạn bình thường). Cột rơi nằm đó rồi chìm xuống đất.
+  3. +25 máu ngay (tối đa 100).
+  4. Vật Tế nổi điên lao vào phá nát cái cột vừa kích hoạt: đá văng tung, đứng gần (2.6 m) thì bị trúng như cú lao. Đâm xong nó choáng 4 giây và lộ chỗ yếu (đạn x3). Đây là lúc người chơi nhân cơ hội.
+- Vật Tế thêm 350 máu (2000 lên 2350) vì người chơi được giúp sức. Cộng vào `K["C4G_HP"]` lúc vào cửa, các mốc 2/3 và 1/3 tính theo máu mới.
+- Nếu Vật Tế đang biến hình khi kích hoạt cột 2 hoặc 4, hiệu ứng chờ nó biến xong mới xảy ra (`cot_cho`).
+- Code: hình ở `quai4_them.gd` (`mesh_cot`, `mesh_cot_chu`, `mesh_manh_da`). Trạng thái mới của Vật Tế ở `ghep4.gd`: `choang`, `pha_cot`. Logic cột ở cuối `cua4.gd` (`tao_cot4`, `kich_cot`, `cot4_tick`, `vo_cot`).
+- Chơi 2 người: hiệu ứng lên Vật Tế (cột 2, 4) chỉ chạy ở máy chủ phòng.
+- Thử: `SN18_C4=<tiền tố> SN18_C4_COT=1` trên cua4.tscn vào thẳng trận, kích hoạt lần lượt 4 cột, chụp ảnh từng hiệu ứng.
+- Bản Python chưa có cột đá.
