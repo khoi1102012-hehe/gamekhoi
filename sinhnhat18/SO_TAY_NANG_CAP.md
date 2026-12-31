@@ -722,3 +722,24 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
 - **Thử cân bằng bằng bot** (`SN18_C4=<tiền tố> SN18_C4_BOT=cot|khong`, thêm `SN18_C4_HP=<máu>` để đổi máu Vật Tế): bot ngắm chuẩn tuyệt đối, né theo dòng cảnh báo, không bất tử. Chạy nhanh gấp đôi, in ra mỗi đòn trúng và kết quả THẮNG/THUA.
   - Kết quả lần đầu: thua 16/16 trận ở mọi mức máu (2350, 2000, 1500, 1200). Trúng nhiều nhất là "tap" (rình sau lưng vồ) và "vo" (vồ nhảy).
   - Cái khó nằm ở sát thương người chơi nhận, không phải máu quái. Đang chờ Khôi chọn cách cân bằng.
+
+## 70. Làm lại trận Vật Tế (cửa 4) theo các bài thiết kế boss, chỉ bản Godot
+
+- Khôi bảo "đừng tự nghĩ, tham khảo trên mạng", cho phép thay đổi trong phạm vi cửa 4. Bản cũ cất ở `sinhnhat18_godot_ban_cu/cua4_truoc_lam_lai/` (có hướng dẫn lấy lại).
+- Các nguyên tắc lấy từ bài viết (Dark Souls 3 anatomy, boss phases, telegraphing, RE Requiem…):
+  1. **Đánh theo bài cố định** (`BAI` trong `ghep4.gd`), không chọn ngẫu nhiên nữa:
+     - Giai đoạn 1: vồ → lao → (gần thì cào, xa thì vồ) → lao.
+     - Giai đoạn 2: đâm xúc tu → phun máu → vồ → rình sau lưng → lao → gần/xa.
+     - Giai đoạn 3: dậm đất → lao → đâm → phun 3 cục → gào tắt đèn → vồ → gần/xa.
+  2. **Báo trước đủ lâu** (`BAO`): vồ, lao, đâm khoảng 0,85 / 0,78 / 0,7 giây theo giai đoạn. Lao và rình vồ **khoá hướng** 0,3 và 0,25 giây cuối, để vệt đỏ báo đúng đường đi.
+  3. **Nghỉ thở sau mỗi chiêu** (trạng thái `tho`, 1,7 / 1,5 / 1,35 giây). Màn hình hiện "NÓ ĐANG THỞ — BẮN ĐI".
+  4. **Lao húc trúng cột đá hoặc rào thì nằm ngửa 2,6 giây**, lộ bụng (đạn x3). Vồ xong nằm ngửa 1,2 giây.
+  5. **Giai đoạn sau thêm cơ chế, không tăng chỉ số:** tốc độ chỉ x1,08 và x1,15 (trước là x1,25 và x1,55), bỏ phần đánh đau hơn 25% ở giai đoạn 3. Giai đoạn 3 thêm **vòng lửa co dần** từ 38 m xuống 21 m. Đứng ngoài vòng mất 8 máu mỗi nửa giây.
+  6. **Mũi tên đỏ** ở mép màn hình chỉ hướng Vật Tế khi nó lẻn ra ngoài tầm mắt (rình, vồ, rút lui).
+- Máu gốc 1700, cộng 350 vì cột đá là 2050 (`HP_GOC` trong `cua4.gd`). 4 cột đá giữ nguyên như §69.
+- **Đo bằng bot** (`SN18_C4_LECH=<radian>` cho bot ngắm lệch giống tay người):
+  - Ngắm chuẩn: thắng 3/3, khoảng 2 phút 20 giây.
+  - Lệch 0,25 (người chơi trung bình): thắng 3/3 nhưng phải cố, máu thấp nhất còn 34–53.
+  - Lệch 0,4 (ngắm kém): thắng 1/3.
+  - Bản cũ: thua 16/16.
+- `SN18_C4_CHUP=1` cùng với bot sẽ chụp các khoảnh khắc (thở, lao, nằm ngửa sau khi đâm cột, mũi tên, vòng lửa).

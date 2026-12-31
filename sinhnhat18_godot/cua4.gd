@@ -73,6 +73,16 @@ var cot_roi: NutP = null
 var roi_t := -1.0
 var roi_o := Vector2.ZERO
 var manh_da: Array = []
+# lam lai tran (12/2026): mau goc Vat Te (chinh bang bot thu), vong lua co lai o giai doan 3
+const HP_GOC := 1700.0
+const LUA_R0 := 38.0             # ban kinh vong lua luc dau (= mep san)
+const LUA_R1 := 21.0             # giai doan 3 co lai toi day
+const LUA_CO := 1.1              # met moi giay
+const LUA_DOT := 8               # dung ngoai vong lua: mat 8 mau moi nua giay
+var lua_r := LUA_R0
+var lua_nd: NutP = null
+var _dot_t := 0.0
+var _bao_lua := false
 
 
 func bat_dau() -> void:
@@ -113,7 +123,7 @@ func bat_dau() -> void:
 		khoi4.append(N["khoi4.%d" % i])
 	for i in 3:
 		vach.append(N["vach.%d" % i])
-	K["C4G_HP"] = float(K["C4G_HP"]) + COT_QUAI_THEM
+	K["C4G_HP"] = HP_GOC + COT_QUAI_THEM
 	if OS.get_environment("SN18_C4_HP") != "":        # (thu can bang) doi mau Vat Te
 		K["C4G_HP"] = float(OS.get_environment("SN18_C4_HP"))
 	pet = Ghep4.new(N, K, Vector2(K["C4_SAN_CX"], K["C4_SAN_CZ"] + 12.0), c4)
@@ -992,7 +1002,7 @@ func bat_dau_danh() -> void:
 func dinh_don(kieu: String) -> void:
 	if bat_tu > 0 or phase != "DANH":
 		return
-	var sat: float = K["C4G_DON"].get(kieu, 15) * (1.25 if pet.gd >= 3 else 1.0) * (MANG_DAM if Mang.on else 1.0)
+	var sat: float = K["C4G_DON"].get(kieu, 15) * (MANG_DAM if Mang.on else 1.0)
 	mau = maxi(0, mau - int(round(sat)))
 	if _tb == 30:
 		print("[bot] trung ", kieu, " -", int(round(sat)), " con ", mau, " gd=", pet.gd)
@@ -1385,6 +1395,8 @@ func update(dt: float) -> void:
 	tang_t = maxf(0.0, tang_t - dt)
 	if phase in ["DANH", "TAN"]:
 		cot4_tick(dt)
+	if phase == "DANH":
+		lua_tick(dt)
 	if phase == "DANH":
 		P.py_ng = pos.y
 		P.nhin_ng = Vector2(-sin(yaw), -cos(yaw))
@@ -1790,6 +1802,8 @@ func ve_hud(h, Wd: float, Hd: float) -> void:
 				goi = ["SAU LƯNG! NÉ NGAY" if sau else "NÓ VỒ TỚI — NÉ", Color8(255, 60, 50)]
 			"gao_toi":
 				goi = ["NÓ ĐANG GỌI BÓNG TỐI", Color8(200, 120, 255)]
+			"tho":
+				goi = ["NÓ ĐANG THỞ — BẮN ĐI", Color8(255, 230, 120)]
 			"choang":
 				goi = ["NÓ BỊ CHOÁNG — BẮN VÀO CÁI LỖ Ở BỤNG" if P.choang_yeu else "NÓ BỊ CHOÁNG — BẮN ĐI", Color8(255, 230, 120)]
 			"pha_cot":
@@ -1798,6 +1812,8 @@ func ve_hud(h, Wd: float, Hd: float) -> void:
 			goi = ["BÓNG TỐI — NGHE TIẾNG GẦM MÀ NÉ", Color8(200, 150, 255)]
 		if goi == null and P.song_r >= 0:
 			goi = ["NHẢY QUA SÓNG ĐỎ", Color8(255, 150, 60)]
+		if P.state in ["tron", "rinh", "tap_bao", "tap", "lui"]:
+			ve_mui_ten(h, Wd, Hd, sc)
 		if goi != null:
 			var szo := int(maxf(16, Hd / 34))
 			h._chu(goi[0], Vector2(Wd / 2 + randi_range(-1, 1), Hd * .15 + dy + szo * .35), szo, goi[1])
@@ -2171,6 +2187,7 @@ func tao_cot4() -> void:
 		W["boxes"].append(box)
 		cot4.append({"o": o, "than": than, "chu": chu, "bat": false, "vo": false, "box": box})
 	cot_roi = Quai4Them.them(c4, "cot4.roi", m_cot)
+	lua_nd = Quai4Them.them(c4, "san.vong_lua", Quai4Them.mesh_vong(vat, .035, 1.1, Color(1.0, .42, .08), 3.2))
 	var m_manh := Quai4Them.mesh_manh_da(vat)
 	for i in 14:
 		manh_da.append(Quai4Them.them(c4, "cot4.manh.%d" % i, m_manh))
@@ -2286,6 +2303,8 @@ var _bt_in := 0.0
 var _bt_ben := 1.0
 var _bt_min := 100
 var _bt_trung := 0
+var _bt_lech := Vector2.ZERO     # sai so ngam kieu tay nguoi (SN18_C4_LECH = radian)
+var _bt_ban := 0
 
 
 func _bot(dt: float, dung_cot: bool) -> void:
@@ -2328,6 +2347,21 @@ func _bot(dt: float, dung_cot: bool) -> void:
 		get_tree().quit()
 		return
 	var P := pet
+	var chup := func(ten: String) -> void:
+		if OS.get_environment("SN18_C4_CHUP") == "" or _chup.has(ten):
+			return
+		_chup[ten] = true
+		get_viewport().get_texture().get_image().save_png(OS.get_environment("SN18_C4") + "_" + ten + ".png")
+	if P.state == "tho" and P.t > .5:
+		chup.call("tho_gd%d" % P.gd)
+	if P.state == "ngua" and P.ngua_lau > 2.0 and P.t > .6:
+		chup.call("ngua_cot")
+	if P.state in ["rinh", "tap_bao"] and Vector2(P.pos.x - pos.x, P.pos.z - pos.z).normalized().dot(Vector2(-sin(yaw), -cos(yaw))) < 0:
+		chup.call("mui_ten")
+	if lua_nd.visible and lua_r < LUA_R0 - 6:
+		chup.call("vong_lua")
+	if P.state == "lao_bao" and P.t > .5:
+		chup.call("lao_bao_gd%d" % P.gd)
 	var me := Vector2(pos.x, pos.z)
 	var q := Vector2(P.pos.x, P.pos.z)
 	var tu_q := me - q
@@ -2340,7 +2374,8 @@ func _bot(dt: float, dung_cot: bool) -> void:
 	var chay := false
 	var st: String = P.state
 	if st in ["vo_bao", "vo"] and P.dich != null and me.distance_to(P.dich) < K["C4G_VO_R"] + 1.5:
-		w = (me - P.dich).normalized()
+		w = me - P.dich
+		w = (w if w.length() > .3 else tu_q).normalized()
 		chay = true
 	elif st in ["lao_bao", "lao", "dam_bao", "dam", "pha_cot"] and d < 16.0:
 		w = ngang
@@ -2348,7 +2383,10 @@ func _bot(dt: float, dung_cot: bool) -> void:
 	elif st in ["phun_bao", "phun"]:
 		w = ngang
 		chay = true
-	elif st in ["quat_bao", "cao_bao", "cao", "tap_bao", "tap", "dap_bao"] and d < 6.5:
+	elif st in ["tap_bao", "tap"] and d < 9.0:
+		w = ngang
+		chay = true
+	elif st in ["quat_bao", "cao_bao", "cao", "dap_bao"] and d < 6.5:
 		w = tu_q.normalized()
 		chay = true
 	else:
@@ -2372,7 +2410,7 @@ func _bot(dt: float, dung_cot: bool) -> void:
 				w = -tu_q.normalized() * .6 + ngang * .5
 			else:
 				w = ngang
-	if me.distance_to(C) > K["C4_SAN_R"] - 6.0:
+	if me.distance_to(C) > lua_r - 4.0:
 		w = (w + (C - me).normalized() * 1.5).normalized()
 	if P.song_r >= 0 and absf(d - P.song_r) < 1.4:
 		bam_phim("jump")
@@ -2383,11 +2421,72 @@ func _bot(dt: float, dung_cot: bool) -> void:
 		go["move"] = Vector2(0, 1)
 		go["sprint"] = true
 	else:
-		yaw = atan2(-(tm.x - pos.x), -(tm.z - pos.z))
-		pitch = atan2(tm.y - eye_h, Vector2(tm.x - pos.x, tm.z - pos.z).length())
+		var lech := float(OS.get_environment("SN18_C4_LECH")) if OS.get_environment("SN18_C4_LECH") != "" else 0.0
+		_bt_lech += Vector2(randf_range(-1, 1), randf_range(-1, 1)) * lech * dt * 6.0
+		_bt_lech = _bt_lech.limit_length(lech * 1.6) * (1.0 - dt * .8)
+		yaw = atan2(-(tm.x - pos.x), -(tm.z - pos.z)) + _bt_lech.x
+		pitch = atan2(tm.y - eye_h, Vector2(tm.x - pos.x, tm.z - pos.z).length()) + _bt_lech.y * .5
 		var fx := -sin(yaw)
 		var fz := -cos(yaw)
 		go["move"] = Vector2(w.x * cos(yaw) + w.y * -sin(yaw), w.x * fx + w.y * fz)
 		go["sprint"] = false
 		if ban_cd <= 0:
 			bam_phim("shoot")
+
+
+# ------------------------------------------------------------ vong lua (giai doan 3) + bao cho Vat Te
+func lua_tick(dt: float) -> void:
+	var P := pet
+	var ds := []
+	for c in cot4:
+		if not c["vo"]:
+			ds.append(c["o"])
+	P.cot_ds = ds
+	if P.dam_cot:
+		P.dam_cot = false
+		play("crack", 1.0)
+		play("dam", 1.0)
+		shake = maxf(shake, .05)
+	if P.gd >= 3 and P.state != "bien":
+		if not _bao_lua:
+			_bao_lua = true
+			toast("Vòng lửa đang khép lại. Ở trong vòng!", 3.5)
+			play("rumble", 1.0)
+		lua_r = maxf(LUA_R1, lua_r - LUA_CO * dt)
+	P.san_r = lua_r - 1.0
+	lua_nd.visible = P.gd >= 3 and P.state != "bien" or lua_r < LUA_R0 - .1
+	if lua_nd.visible:
+		lua_nd.pos = Vector3(K["C4_SAN_CX"], 0, K["C4_SAN_CZ"])
+		lua_nd.Rm = Basis.from_scale(Vector3(lua_r, 1.0 + .25 * sin(total * 9.0), lua_r))
+		lua_nd.dat_em(2.6 + .8 * sin(total * 13.0))
+	var ra := Vector2(pos.x - K["C4_SAN_CX"], pos.z - K["C4_SAN_CZ"]).length()
+	_dot_t = maxf(0.0, _dot_t - dt)
+	if lua_nd.visible and ra > lua_r - .3 and _dot_t <= 0 and not chet_han:
+		_dot_t = .5
+		mau = maxi(0, mau - LUA_DOT)
+		red = maxf(red, .5)
+		play("die", .4)
+		if mau <= 0:
+			chet()
+
+
+# mui ten do o mep man hinh chi huong Vat Te khi no lan ra sau lung / ngoai tam mat
+func ve_mui_ten(h, Wd: float, Hd: float, sc: float) -> void:
+	var v := Vector2(pet.pos.x - pos.x, pet.pos.z - pos.z)
+	if v.length() < .1:
+		return
+	var f := Vector2(-sin(yaw), -cos(yaw))
+	var r := Vector2(cos(yaw), -sin(yaw))
+	var x := v.normalized().dot(r)
+	var y := v.normalized().dot(f)
+	if y > .7:
+		return                               # dang o truoc mat: khong can mui ten
+	var goc := atan2(x, y)                   # 0 = phia truoc, PI = sau lung
+	var C := Vector2(Wd / 2, Hd / 2)
+	var R := minf(Wd, Hd) * .38
+	var dau := C + Vector2(sin(goc), -cos(goc)) * R
+	var d := Vector2(sin(goc), -cos(goc))
+	var n := Vector2(-d.y, d.x)
+	var to := 30.0 * sc * (1.0 + .15 * sin(total * 14.0))
+	var mau := Color(1.0, .12, .08, .55 + .35 * absf(sin(total * 10.0)))
+	h.draw_colored_polygon(PackedVector2Array([dau + d * to, dau - d * to * .4 + n * to * .7, dau - d * to * .4 - n * to * .7]), mau)
