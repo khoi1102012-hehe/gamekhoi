@@ -719,3 +719,6 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
 - Chơi 2 người: hiệu ứng lên Vật Tế (cột 2, 4) chỉ chạy ở máy chủ phòng.
 - Thử: `SN18_C4=<tiền tố> SN18_C4_COT=1` trên cua4.tscn vào thẳng trận, kích hoạt lần lượt 4 cột, chụp ảnh từng hiệu ứng.
 - Bản Python chưa có cột đá.
+- **Thử cân bằng bằng bot** (`SN18_C4=<tiền tố> SN18_C4_BOT=cot|khong`, thêm `SN18_C4_HP=<máu>` để đổi máu Vật Tế): bot ngắm chuẩn tuyệt đối, né theo dòng cảnh báo, không bất tử. Chạy nhanh gấp đôi, in ra mỗi đòn trúng và kết quả THẮNG/THUA.
+  - Kết quả lần đầu: thua 16/16 trận ở mọi mức máu (2350, 2000, 1500, 1200). Trúng nhiều nhất là "tap" (rình sau lưng vồ) và "vo" (vồ nhảy).
+  - Cái khó nằm ở sát thương người chơi nhận, không phải máu quái. Đang chờ Khôi chọn cách cân bằng.

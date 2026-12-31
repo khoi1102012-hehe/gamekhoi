@@ -114,6 +114,8 @@ func bat_dau() -> void:
 	for i in 3:
 		vach.append(N["vach.%d" % i])
 	K["C4G_HP"] = float(K["C4G_HP"]) + COT_QUAI_THEM
+	if OS.get_environment("SN18_C4_HP") != "":        # (thu can bang) doi mau Vat Te
+		K["C4G_HP"] = float(OS.get_environment("SN18_C4_HP"))
 	pet = Ghep4.new(N, K, Vector2(K["C4_SAN_CX"], K["C4_SAN_CZ"] + 12.0), c4)
 	tao_cot4()
 	if Mang.on:
@@ -992,6 +994,8 @@ func dinh_don(kieu: String) -> void:
 		return
 	var sat: float = K["C4G_DON"].get(kieu, 15) * (1.25 if pet.gd >= 3 else 1.0) * (MANG_DAM if Mang.on else 1.0)
 	mau = maxi(0, mau - int(round(sat)))
+	if _tb == 30:
+		print("[bot] trung ", kieu, " -", int(round(sat)), " con ", mau, " gd=", pet.gd)
 	bat_tu = K["C4_BAT_TU_G"]
 	red = 1.0
 	shake = maxf(shake, .020)
@@ -1978,6 +1982,9 @@ func thu_tu_dong() -> void:
 		bat_dau_danh()
 		_tb = 4
 		return
+	if OS.get_environment("SN18_C4_BOT") != "":   # (thu can bang) bot tu danh, khong gian lan
+		_bot(dt, OS.get_environment("SN18_C4_BOT") == "cot")
+		return
 	if OS.get_environment("SN18_C4_COT") != "":   # (thu) vao tran, kich hoat lan luot 4 cot da
 		if _tb == 0:
 			inv["sung_phep"] = true
@@ -2270,3 +2277,117 @@ func bung_manh(o: Vector3, n: int) -> void:
 		var a := rng.randf_range(0, TAU)
 		var toc := rng.randf_range(2.0, 7.0)
 		vun.append([nd, Vector3(cos(a) * toc, rng.randf_range(2.0, 6.5), sin(a) * toc), rng.randf_range(-9, 9), rng.randf_range(-9, 9), false])
+
+
+# ------------------------------------------------------------ bot thu can bang (SN18_C4_BOT=cot|khong)
+# Ngam chuan tuyet doi nhung KHONG bat tu: ne theo canh bao tren man hinh, dung cot neu duoc phep.
+var _bt := 0.0
+var _bt_in := 0.0
+var _bt_ben := 1.0
+var _bt_min := 100
+var _bt_trung := 0
+
+
+func _bot(dt: float, dung_cot: bool) -> void:
+	if _tb == 0:
+		Engine.time_scale = 2.0
+		inv["sung_phep"] = true
+		inv["sg"] = true
+		hR = "sung"
+		vao_san()
+		seq = []
+		skel_gone = true
+		for nd in skel_nodes():
+			nd.visible = false
+		bat_dau_danh()
+		pos = Vector3(K["C4_SAN_CX"], 0, K["C4_SAN_CZ"] - 10.0)
+		_tb = 30
+		return
+	if _tb != 30:
+		return
+	_bt += dt
+	var mau_truoc := _bt_min
+	_bt_min = mini(_bt_min, mau)
+	if _bt - _bt_in > 10.0:
+		_bt_in = _bt
+		print("[bot] t=%.0f mau=%d hp=%.0f gd=%d cot=%d giup=%s st=%s" % [total, mau, pet.hp, pet.gd, cot_dem, da_giup, pet.state])
+	if chet_han:
+		print("[bot] THUA t=%.0f hp_quai=%.0f gd=%d cot=%d mau_thap=%d" % [total, pet.hp, pet.gd, cot_dem, _bt_min])
+		_tb = 31
+		Engine.time_scale = 1.0
+		get_tree().quit()
+		return
+	if phase == "TAN":
+		print("[bot] THANG t=%.0f mau=%d mau_thap=%d cot=%d giup=%s" % [total, mau, _bt_min, cot_dem, da_giup])
+		_tb = 31
+		Engine.time_scale = 1.0
+		get_tree().quit()
+		return
+	if total > 400:
+		print("[bot] HET GIO hp_quai=%.0f gd=%d" % [pet.hp, pet.gd])
+		get_tree().quit()
+		return
+	var P := pet
+	var me := Vector2(pos.x, pos.z)
+	var q := Vector2(P.pos.x, P.pos.z)
+	var tu_q := me - q
+	var d := tu_q.length()
+	var C := Vector2(K["C4_SAN_CX"], K["C4_SAN_CZ"])
+	if fmod(_bt, 2.6) < dt:
+		_bt_ben = -_bt_ben
+	var ngang := Vector2(-tu_q.y, tu_q.x).normalized() * _bt_ben
+	var w := Vector2.ZERO
+	var chay := false
+	var st: String = P.state
+	if st in ["vo_bao", "vo"] and P.dich != null and me.distance_to(P.dich) < K["C4G_VO_R"] + 1.5:
+		w = (me - P.dich).normalized()
+		chay = true
+	elif st in ["lao_bao", "lao", "dam_bao", "dam", "pha_cot"] and d < 16.0:
+		w = ngang
+		chay = true
+	elif st in ["phun_bao", "phun"]:
+		w = ngang
+		chay = true
+	elif st in ["quat_bao", "cao_bao", "cao", "tap_bao", "tap", "dap_bao"] and d < 6.5:
+		w = tu_q.normalized()
+		chay = true
+	else:
+		# dung cot: khi quai khong dang ra don, chay toi cot gan nhat chua kich hoat
+		var muc = null
+		if dung_cot and not P.dang_yeu():
+			var gan := 999.0
+			for c in cot4:
+				if not c["bat"] and not c["vo"] and me.distance_to(c["o"]) < gan:
+					gan = me.distance_to(c["o"])
+					muc = c["o"]
+		if muc != null and me.distance_to(muc) > 1.8:
+			w = (muc - me).normalized()
+			chay = true
+		elif muc != null:
+			bam_phim("interact")
+		else:
+			if d < 8.0:
+				w = tu_q.normalized() * .8 + ngang * .6
+			elif d > 13.0:
+				w = -tu_q.normalized() * .6 + ngang * .5
+			else:
+				w = ngang
+	if me.distance_to(C) > K["C4_SAN_R"] - 6.0:
+		w = (w + (C - me).normalized() * 1.5).normalized()
+	if P.song_r >= 0 and absf(d - P.song_r) < 1.4:
+		bam_phim("jump")
+	# huong nhin: chay thi quay theo huong chay (chi chay nhanh duoc khi di toi truoc), khong thi ngam ban
+	var tm := P.tam()
+	if chay and w != Vector2.ZERO:
+		yaw = atan2(-w.x, -w.y)
+		go["move"] = Vector2(0, 1)
+		go["sprint"] = true
+	else:
+		yaw = atan2(-(tm.x - pos.x), -(tm.z - pos.z))
+		pitch = atan2(tm.y - eye_h, Vector2(tm.x - pos.x, tm.z - pos.z).length())
+		var fx := -sin(yaw)
+		var fz := -cos(yaw)
+		go["move"] = Vector2(w.x * cos(yaw) + w.y * -sin(yaw), w.x * fx + w.y * fz)
+		go["sprint"] = false
+		if ban_cd <= 0:
+			bam_phim("shoot")
