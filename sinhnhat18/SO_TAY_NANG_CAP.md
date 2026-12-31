@@ -693,3 +693,12 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
   - Ngoài ra, nếu ô đang không soạn thảo mà người chơi chạm màn hình thì gọi `edit()` để mở lại bàn phím.
 - **Cả PC lẫn điện thoại:** con quái dạng 2 lại gần (`DN_MU_DAM_R`) là chết luôn, không trừ máu từ từ nữa. Sửa cả ở Godot (`go_tick`) và Python (`go_tick`).
 - Thử: `SN18_GO=<tiền tố>` trên cua3.tscn tự mở sổ, gấp sổ, gõ sai 2 lần (in ra là có ô mới và đang focus), rồi đứng im chờ quái tới. Chụp `<tiền tố>_go.png` và `<tiền tố>_chet.png`.
+
+## 68. Bản 2.04 (PC + điện thoại)
+
+- Gồm: cuốn nhật ký mới (§66), sửa bàn phím điện thoại và quái dạng 2 chạm là chết (§67).
+- Khôi cho đăng cả điện thoại lần này. Thêm luồng `.github/workflows/build-sinhnhat18-godot-android.yml`, **chỉ chạy khi bấm tay**.
+  - Dựng `SinhNhat18-Godot.apk` (bản Godot) và đăng lên Release `sinhnhat18-godot`, file .exe ở đó giữ nguyên.
+  - Dùng lại khoá ký cũ (cache `godot-debug-keystore`) để điện thoại cài đè được.
+  - `version/code` trong export_presets.cfg lên 3, `version/name` là "2.04".
+- Luồng Android cũ của bản Python (`build-sinhnhat18-android.yml`, bản kỷ niệm 1.8) không chạy.
