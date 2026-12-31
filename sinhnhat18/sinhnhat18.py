@@ -12137,18 +12137,59 @@ DN_GO_XA = 6.6
 DN_GO_GOI_Y = "Hãy ghi chữ ở trang cuối"
 DN_GO_O = (.5, .815, .40, .085)         # o go chu, dung cho thoai hay hien (ti le man hinh)
 DN_GO_MA = 'f491f8386b4a8e468714300417cd15d3f1a7decbfb62ec4dc074d275832ba5b0'
-DN_NK_TRANG = [   # nhat ki cua co gai (con quai trong den); "~" o dau = chu nguech ngoac
-    "Hôm đó tụi mình chỉ đi về muộn một chút thôi. Bọn chúng từ trong bụi cây lao ra, "
+DN_NK_TRANG = [   # nhat ki cua co gai (con quai trong den); "~"/"~~"/"~~~" o dau = nguech ngoac nhe/vua/khong doc noi
+    "~~~Hôm đó tụi mình chỉ đi về muộn một chút thôi. Bọn chúng từ trong bụi cây lao ra, "
     "nhốt anh với em ở hai phòng khác nhau. Đêm qua em nghe anh hét lên một tiếng rất dài, "
     "rồi im bặt. Chúng bảo đêm nay đến lượt em lên bàn thờ.",
-    "~Anh có ổn không. Nó như đắp lửa vào da vậy, đau quá",
-    "Nếu em không còn là em nữa, anh đừng sợ em nhé. Em sẽ đợi anh ở đây. "
+    "~~Anh có ổn không. Nó như đắp lửa vào da vậy, đau quá",
+    "~Nếu em không còn là em nữa, anh đừng sợ em nhé. Em sẽ đợi anh ở đây. "
     "Bao lâu em cũng đợi.",
     "", "", "", "", "",
-    "Chắc thời gian đã làm anh thay đổi. Nói yêu em đi.",
+    "~Chắc thời gian đã làm anh thay đổi. Nói yêu em đi.",
 ]
 DN_TENT2 = [(-.52, 2.95, -.36), (.52, 2.95, -.36), (-.80, 2.45, -.22),
             (.80, 2.45, -.22), (-.30, 3.15, -.50), (.30, 3.15, -.50)]
+
+
+def dn_ve_nguech(S, txt, n, x0, y0, pw, lh, font, sd):
+    """Chu nguech ngoac trong nhat ki: n = 1 nhe (doc ro), 2 vua, 3 khong doc noi."""
+    rr = random.Random(sd)
+    goc = (0, 10, 22, 55)[n]
+    to = ((1, 1), (1.0, 1.3), (.9, 1.6), (.75, 1.7))[n]
+    lac = (0, 3, 6, 13)[n]
+    buoc = (1, .82, .78, .62)[n]
+    dl = (1, 1.5, 1.6, 1.35)[n]
+    dong = wrap(txt, font, int(pw * (.56 if n < 3 else .66)))[:9]
+    for j, ln in enumerate(dong):
+        x = x0
+        yd = y0 + int(j * lh * dl)
+        for ch in ln:
+            if ch == ' ':
+                x += font.size(' ')[0] * (3 // 2 if n >= 3 else 1) + font.size(' ')[0] // 2
+                continue
+            mau = (88 + rr.randint(0, 30), 22, 24)
+            im = font.render(ch, True, mau)
+            im = pygame.transform.rotozoom(im, rr.uniform(-goc, goc), rr.uniform(*to))
+            y = yd - im.get_height() + 6 + int(rr.uniform(-lac, lac))
+            S.blit(im, (x + int(rr.uniform(-lac / 2, lac / 2)), y))
+            if n >= 3 and rr.random() < .35:
+                S.blit(im, (x + rr.randint(-6, 6), y + rr.randint(-6, 6)))
+            x += int(im.get_width() * buoc) + rr.randint(0, 3)
+        if n == 2 and rr.random() < .5 and x - 40 > x0:
+            xa = rr.randint(x0, x - 40)
+            pygame.draw.line(S, (96, 24, 26), (xa, yd - 6), (xa + rr.randint(30, 60), yd - 6 + rr.randint(-4, 4)), 2)
+        if n >= 3:
+            for _ in range(2):
+                pts, xx = [], x0 - 6
+                while xx < x + 6:
+                    pts.append((xx, yd - 8 + rr.randint(-12, 12)))
+                    xx += rr.randint(6, 14)
+                if len(pts) > 1:
+                    pygame.draw.lines(S, (98, 20, 22), False, pts, rr.randint(1, 3))
+    if n >= 3:
+        for _ in range(4):
+            pygame.draw.circle(S, (76, 12, 14), (x0 + rr.randint(0, int(pw * .7)),
+                               y0 + rr.randint(0, max(1, int(lh * len(dong) * dl)))), rr.randint(3, 9))
 
 
 def dn_chu_chuan(s):
@@ -17870,17 +17911,9 @@ class Chapter3:
             pygame.draw.line(S, (168, 176, 186), (int(pw * .06), yy), (int(pw * .95), yy), 1)
         pygame.draw.line(S, (196, 120, 116), (int(pw * .13), 0), (int(pw * .13), ph), 1)
         txt = DN_NK_TRANG[i]
-        if txt.startswith('~'):                            # chu nguech ngoac: tung chu xieu veo
-            rr = random.Random(77 + i)
-            dong = wrap(txt[1:], font, int(pw * .56))
-            for j, ln in enumerate(dong):
-                x = int(pw * .16)
-                for ch in ln:
-                    im = font.render(ch, True, (88 + rr.randint(0, 30), 22, 24))
-                    im = pygame.transform.rotozoom(im, rr.uniform(-16, 16), rr.uniform(1.05, 1.45))
-                    y = top + int(j * lh * 1.5) - im.get_height() + 6 + rr.randint(-5, 5)
-                    S.blit(im, (x + rr.randint(-2, 2), y))
-                    x += (font.size(' ')[0] * 3 // 2) if ch == ' ' else int(im.get_width() * .82) + rr.randint(0, 3)
+        if txt.startswith('~'):                            # chu nguech ngoac (so dau ~ = muc do)
+            n = len(txt) - len(txt.lstrip('~'))
+            dn_ve_nguech(S, txt[n:], min(n, 3), int(pw * .16), top, pw, lh, font, 77 + i)
             txt = ""
         if txt:
             dong = wrap(txt, font, int(pw * .78))

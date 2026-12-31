@@ -680,3 +680,8 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
   - 5 trang trống, rồi trang cuối **giữ nguyên** (gợi ý cho đoạn gõ chữ).
 - Trang có `~` ở đầu được vẽ kiểu chữ nguệch ngoạc: từng chữ xoay lệch, to nhỏ khác nhau, màu nâu đỏ. Làm ở cả bản Godot (`cua3.gd`) lẫn bản Python (`trang_nk`).
 - Thử: `SN18_NK=<tiền tố>` trên cua3.tscn mở thẳng cuốn sổ, chụp từng trang `<tiền tố>_1.png`… rồi thoát.
+- **Sửa lần 2 (Khôi):** các trang có chữ đều viết nguệch ngoạc, chia 3 mức bằng số dấu `~` ở đầu (`_ve_nguech` trong Godot, `dn_ve_nguech` trong Python):
+  - Trang 1 `~~~`: không đọc nổi. Chữ xoay tứ tung, viết đè, gạch ngoằn ngoèo cả dòng, có vết mực.
+  - Trang 2 `~~`: lệch nhiều, vài vết gạch, vẫn đọc được.
+  - Trang 3 và trang cuối `~`: xiêu vẹo nhẹ, đọc rõ. Trang cuối phải rõ vì là gợi ý cho đoạn gõ chữ.
+  - Trang 4 đến 8 vẫn trống.

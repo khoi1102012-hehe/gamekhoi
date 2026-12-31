@@ -2394,22 +2394,11 @@ func ve_nhat_ki(h, Wd: float, Hd: float) -> void:
 		h.draw_line(Vector2(x0 + w * .13, y0), Vector2(x0 + w * .13, y0 + ph), Color8(196, 120, 116), 1)
 		var txt: String = K["DN_NK_TRANG"][nk_hien]
 		var sz := int(maxf(16, Hd / 30))
-		if txt.begins_with("~"):                 # chu nguech ngoac: tung chu xieu veo, mau nau do
-			var rr := RandomNumberGenerator.new()
-			rr.seed = 77 + nk_hien
-			var dong2: Array = h._ngat_dong(txt.substr(1), int(sz * 1.25), w * .70)
-			for j in dong2.size():
-				var x := x0 + w * .16
-				for ch in String(dong2[j]):
-					var k := rr.randf_range(1.05, 1.45)
-					var csz := int(sz * k)
-					var y := y0 + top + j * lh * 1.5 - 3 + rr.randf_range(-5, 5)
-					h.draw_set_transform(Vector2(x + rr.randf_range(-2, 2), y), deg_to_rad(rr.randf_range(-16, 16)), Vector2.ONE)
-					h.draw_string(h.f_nho, Vector2.ZERO, ch, HORIZONTAL_ALIGNMENT_LEFT, -1, csz,
-							Color8(88 + rr.randi_range(0, 30), 22, 24))
-					var cw: float = h.f_nho.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, csz).x
-					x += cw * 1.9 if ch == " " else cw * .82 + rr.randf_range(0, 3)
-			h.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if txt.begins_with("~"):                 # chu nguech ngoac (so dau ~ = muc do)
+			var n := 0
+			while n < txt.length() and txt[n] == "~":
+				n += 1
+			_ve_nguech(h, txt.substr(n), n, x0 + w * .16, y0 + top, w, lh, sz, 77 + nk_hien)
 			txt = ""
 		if txt != "":
 			var dong: Array = h._ngat_dong(txt, sz, w * .78)
@@ -2740,3 +2729,50 @@ func _thu_nk(S: String) -> void:
 			else:
 				nk_i += 1
 				nk_lat = 1.0
+
+
+# Chu nguech ngoac trong cuon nhat ki. n = 1 nhe (doc ro), 2 vua (lech + vai vet gach), 3 khong doc noi.
+func _ve_nguech(h, txt: String, n: int, x0: float, y0: float, w: float, lh: float, sz: int, sd: int) -> void:
+	var rr := RandomNumberGenerator.new()
+	rr.seed = sd
+	var goc: float = [0.0, 10.0, 22.0, 55.0][n]
+	var to: Vector2 = [Vector2.ONE, Vector2(1.0, 1.3), Vector2(.9, 1.6), Vector2(.75, 1.7)][n]
+	var lac: float = [0.0, 3.0, 6.0, 13.0][n]
+	var buoc: float = [1.0, .82, .78, .62][n]
+	var dl: float = [1.0, 1.5, 1.6, 1.35][n]
+	var f: Font = h.f_nho
+	var dong: Array = h._ngat_dong(txt, int(sz * (to.x + to.y) / 2) if n < 3 else sz, w * (.70 if n < 3 else .86))
+	if dong.size() > 9:
+		dong.resize(9)
+	for j in dong.size():
+		var x := x0
+		var y_dong := y0 + j * lh * dl - 3
+		var x_dau := x
+		for ch in String(dong[j]):
+			var csz := int(sz * rr.randf_range(to.x, to.y))
+			var y := y_dong + rr.randf_range(-lac, lac)
+			h.draw_set_transform(Vector2(x + rr.randf_range(-lac * .5, lac * .5), y), deg_to_rad(rr.randf_range(-goc, goc)), Vector2.ONE)
+			var mau := Color8(88 + rr.randi_range(0, 30), 22, 24)
+			h.draw_string(f, Vector2.ZERO, ch, HORIZONTAL_ALIGNMENT_LEFT, -1, csz, mau)
+			if n >= 3 and rr.randf() < .35:          # viet de len lan nua, lech di
+				h.draw_string(f, Vector2(rr.randf_range(-6, 6), rr.randf_range(-6, 6)), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, csz, mau)
+			var cw: float = f.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, csz).x
+			x += cw * (1.9 if n < 3 else 1.0) if ch == " " else cw * buoc + rr.randf_range(0, 3)
+		h.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# vet gach xoa: muc 2 thinh thoang mot vet ngan, muc 3 gach ngoan ngoeo ca dong
+		if n == 2 and rr.randf() < .5:
+			var xa := rr.randf_range(x_dau, x - 40)
+			h.draw_line(Vector2(xa, y_dong - sz * .35), Vector2(xa + rr.randf_range(30, 60), y_dong - sz * .3 + rr.randf_range(-4, 4)),
+					Color8(96, 24, 26), 2.0)
+		if n >= 3:
+			for lan in 2:
+				var pts := PackedVector2Array()
+				var xx := x_dau - 6
+				while xx < x + 6:
+					pts.append(Vector2(xx, y_dong - sz * .4 + rr.randf_range(-sz * .6, sz * .6)))
+					xx += rr.randf_range(6, 14)
+				h.draw_polyline(pts, Color(.38, .08, .09, .75), rr.randf_range(1.5, 3.0))
+	if n >= 3:                                        # vet muc loang
+		for i in 4:
+			h.draw_circle(Vector2(x0 + rr.randf_range(0, w * .7), y0 + rr.randf_range(0, lh * dong.size() * dl)),
+					rr.randf_range(3, 9), Color(.30, .05, .06, .8))
