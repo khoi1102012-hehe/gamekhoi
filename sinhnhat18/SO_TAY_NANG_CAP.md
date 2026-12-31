@@ -702,3 +702,5 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
   - Dùng lại khoá ký cũ (cache `godot-debug-keystore`) để điện thoại cài đè được.
   - `version/code` trong export_presets.cfg lên 3, `version/name` là "2.04".
 - Luồng Android cũ của bản Python (`build-sinhnhat18-android.yml`, bản kỷ niệm 1.8) không chạy.
+- **Đã đăng 2.04** (main 38e30e4). Godot Windows, Python PC, Pages và Godot Android đều success. Release `sinhnhat18-godot` có cả .apk lẫn .exe.
+- **Lưu ý khoá ký:** cache khoá cũ đã bị GitHub xoá (lâu không dùng), nên lần này tạo khoá mới. Điện thoại đang có bản Godot cũ phải **gỡ app cũ rồi mới cài được**. Khoá mới chỉ nằm trong cache, quá 7 ngày không chạy là lại mất.
