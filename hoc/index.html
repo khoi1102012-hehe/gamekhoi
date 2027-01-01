@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <title>Lớp học Toán 9</title>
-<meta name="claude:search" content="Bài giảng tương tác Toán 9, gồm bài hệ phương trình và bài tỉ số lượng giác, đường tròn có hình vẽ kéo được. Cô giáo hoạt hình đi lại, viết bảng, vẽ hình từng nét và chỉ vào chỗ quan trọng trên bảng xanh, dừng lại hỏi bài, giảng lại khi chưa hiểu, trả lời câu hỏi và nhắc khi người học mất tập trung qua camera. Interactive maths lesson, AI tutor, video bài giảng.">
+<meta name="claude:search" content="Bài giảng tương tác Toán 9, gồm bài hệ phương trình và bài tỉ số lượng giác, đường tròn có hình vẽ kéo được. Cô giáo hoạt hình đi lại, viết bảng, vẽ hình từng nét và chỉ vào chỗ quan trọng trên bảng xanh, dừng lại hỏi bài, giảng lại khi chưa hiểu, nghe học sinh trả lời bằng giọng nói, trả lời câu hỏi và nhắc khi người học mất tập trung qua camera. Interactive maths lesson, AI tutor, video bài giảng.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&family=Patrick+Hand&display=swap">
 <style>
@@ -20,6 +20,7 @@ h2{font-size:17px;margin:0 0 8px}
 #fig .dot{fill:var(--chalk);stroke:none}#fig .dot.pk{fill:var(--pink)}#fig line.pk{stroke:var(--pink)}#fig .y{stroke:var(--yellow)}#fig text{stroke:none!important}
 #fig .dash{stroke-dasharray:5 5;stroke-width:1.5}#fig .lake{fill:#3f86a8;stroke:none}#fig .seg{fill:var(--yellow);fill-opacity:.55;stroke:none}
 #fig label{display:block;font-size:20px}#fig input{width:100%;padding:0;background:none;accent-color:var(--yellow)}
+#nghe{flex-basis:100%;margin:0;color:var(--dim)}#nghe:empty{display:none}#nghe.on::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--pink);margin-right:8px;animation:nh 1s infinite alternate}@keyframes nh{to{opacity:.3}}#ranh[aria-pressed=true]{background:var(--yellow);border-color:var(--yellow);color:#2a2100}#bar small{flex-basis:100%}
 #dots{display:flex;gap:2px}
 #dots button{width:30px;min-height:44px;padding:0;background:none;border:0}
 #dots button::before{content:"";display:block;height:8px;margin:0 2px;border-radius:4px;background:#3c6b5b}
@@ -74,7 +75,7 @@ small{font-size:13px;color:var(--dim);display:block}
   <div id="room"><div id="board"></div><svg id="fx" role="img" aria-label="Cô giáo AI"></svg></div>
   <div id="say"><p id="txt" aria-live="polite"></p><div id="act"></div></div>
 </section>
-<div id="bar"><button id="play" disabled>Tạm dừng</button><button id="replay">Nghe lại phần này</button><button id="voice" aria-pressed="true">Giọng đọc: bật</button></div>
+<div id="bar"><button id="play" disabled>Tạm dừng</button><button id="replay">Nghe lại phần này</button><button id="voice" aria-pressed="true">Giọng đọc: bật</button><button id="ranh" aria-pressed="false" hidden>Rảnh tay: tắt</button><button id="mot" hidden>Nói một câu (phím cách)</button><p id="nghe" role="status"></p><small id="ghichu" hidden>Khi bật mic ở trang này, tiếng nói được trình duyệt gửi tới dịch vụ nhận giọng nói của nó để đổi thành chữ.</small></div>
 <aside>
   <section><h2>Theo dõi tập trung</h2>
     <div id="cam"><span id="camtxt">Camera đang tắt. Hình được xử lý ngay trên máy em, không lưu và không gửi đi.</span><video id="vid" playsinline muted hidden></video></div>
@@ -84,10 +85,11 @@ small{font-size:13px;color:var(--dim);display:block}
   </section>
   <section><h2>Hỏi cô</h2><div id="log"><p>Chỗ nào chưa hiểu, em cứ hỏi. Cô sẽ dừng bài để trả lời.</p></div>
     <form id="ask"><input id="q" aria-label="Câu hỏi" placeholder="Vì sao lại trừ hai vế?" maxlength="500" autocomplete="off">
-    <div class="row"><button class="go" id="send">Hỏi</button><button type="button" id="mic" hidden>Nói</button></div></form></section>
+    <div class="row"><button class="go" id="send">Hỏi</button></div></form></section>
 </aside>
 </main>
 <script src="lesson.js"></script>
+<script src="voice.js"></script>
 <script src="teacher.js"></script>
 <script src="app.js"></script>
 </body></html>
