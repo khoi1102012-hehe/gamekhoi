@@ -1,0 +1,223 @@
+{
+const $=id=>document.getElementById(id),wait=ms=>new Promise(r=>setTimeout(r,ms));
+let L=LESSONS[0],LESSON=L.steps;
+const store={get(){try{return JSON.parse(localStorage[L.key]||'{}')}catch{return{}}},set(o){try{localStorage[L.key]=JSON.stringify({...this.get(),...o})}catch{}}};
+let step=0,score={},run=0,playing=false,seg=0,list=[],after=null,voiceOn=true,tts=null,sample=null,started=false,retry=null;
+
+// ---------- giọng đọc ----------
+const viVoice=()=>window.speechSynthesis?.getVoices().find(v=>/^vi/i.test(v.lang));
+function hush(){try{Promise.resolve(tts?.stop()).catch(()=>{})}catch{}window.speechSynthesis?.cancel();$('teacher').classList.remove('talk')}
+async function speak(text){
+  const quiet=()=>wait(Math.max(2200,text.length*60));
+  $('teacher').classList.add('talk');
+  try{
+    if(!voiceOn)await quiet();
+    else if(tts){try{await tts.speak(text.slice(0,1900))}catch(e){if(e?.code==='not_granted')tts=null;await quiet()}}
+    else if(viVoice())await new Promise(r=>{const u=new SpeechSynthesisUtterance(text);u.voice=viVoice();u.lang='vi-VN';u.onend=u.onerror=r;speechSynthesis.speak(u)});
+    else await quiet();
+  }finally{$('teacher').classList.remove('talk')}
+}
+// ---------- bảng và lời cô ----------
+function say(t,warn){$('txt').textContent=t;$('say').classList.toggle('warn',!!warn)}
+function chalk(h){const p=document.createElement('p');p.innerHTML=h;$('board').append(p)}
+function acts(a){$('act').replaceChildren(...a.map(x=>{if(x instanceof Node)return x;const b=document.createElement('button');b.textContent=x[0];b.onclick=x[1];if(x[2])b.className='go';return b}))}
+function dots(){$('dots').innerHTML=LESSON.map((s,i)=>`<button class="${i===step?'now':i<step?'done':''}" title="${s.t}" aria-label="Phần ${i+1}: ${s.t}"></button>`).join('');[...$('dots').children].forEach((b,i)=>b.onclick=()=>go(i))}
+function head(){const s=LESSON[step];
+  $('board').innerHTML=`<h3>${s.t}</h3>`+(s.fig?`<div id="fig"><div id="pic">${s.fig}</div>${s.move?'<label>Kéo để M chạy<input type="range" id="mx" min="90" max="190" value="140"></label>':''}</div>`:'');
+  if(s.move)$('mx').oninput=e=>$('pic').innerHTML=fig5('c',+e.target.value)}
+function setPlay(p){playing=p;$('play').textContent=p?'Tạm dừng':'Học tiếp';$('play').disabled=!started||(!p&&!after)}
+
+// Chạy lần lượt từng đoạn. Dừng giữa chừng thì học tiếp từ đúng đoạn đó.
+async function playSegs(){
+  const me=++run;hush();setPlay(true);acts([]);
+  while(seg<list.length){
+    const [h,s]=list[seg];
+    if($('board').querySelectorAll('p').length<=seg+base)chalk(h);
+    say(s);await speak(s);if(me!==run)return;
+    seg++;await wait(350);if(me!==run)return;
+  }
+  const f=after;after=null;setPlay(false);f?.();
+}
+let base=0;
+function play(segs,then){list=segs;seg=0;base=$('board').querySelectorAll('p').length;after=then;playSegs()}
+function pause(){run++;hush();setPlay(false)}
+function go(i){step=i;started=true;store.set({step});dots();head();const s=LESSON[i];tries=0;
+  play(s.ask?[...s.segs,s.ask]:s.segs,s.check?check:quiz)}
+function next(){step+1<LESSON.length?go(step+1):finish()}
+
+function check(n=0){
+  say('Em hiểu phần này chưa?');lastInput=Date.now();
+  const s=LESSON[step];
+  acts([['Em hiểu rồi',next,1],['Chưa hiểu lắm',()=>{
+    if(typeof n!=='number'||n===0){head();play(s.again,()=>check(1))}
+    else askTeacher('Em vẫn chưa hiểu phần này. Cô giảng lại thật dễ, bằng một ví dụ khác đời thường hơn được không ạ?',()=>check(1))}]]);
+}
+// ---------- hỏi bài ----------
+let tries=0;
+function quiz(){
+  const s=LESSON[step];lastInput=Date.now();hinted=false;
+  if(s.pick)acts(s.pick.map((p,i)=>[p,()=>mark(i===s.ok,p)]));
+  else{
+    const n=s.f||['x','y'],f=document.createElement('form');f.id='xy';f.style.cssText='display:flex;gap:10px;flex-wrap:wrap;align-items:center';
+    f.innerHTML=`<label>${n[0]} = <input id="ax" inputmode="text" autocomplete="off"></label><label>${n[1]} = <input id="ay" inputmode="text" autocomplete="off"></label><button class="go">Trả lời</button>`;
+    f.onsubmit=e=>{e.preventDefault();const v=['ax','ay'].map(k=>$(k).value.trim().replace(',','.').replace('−','-'));
+      if(v.some(x=>x===''||isNaN(x))){say('Em điền số vào cả hai ô nhé.');return}
+      mark(v.every((x,i)=>Math.abs(x-s.xy[i])<.0051),`${n[0]} = ${v[0]}, ${n[1]} = ${v[1]}`)};
+    acts([f]);$('ax').focus({preventScroll:true});
+  }
+}
+function tell(t){say(t);const me=++run;hush();speak(t).then(()=>{if(me===run)hush()})}
+function mark(ok,ans){
+  const s=LESSON[step];lastInput=Date.now();
+  if(ok){if(tries<1)score[step]=1;else score[step]??=0;store.set({score});
+    tell(tries?'Đúng rồi! Sai rồi sửa được là nhớ lâu lắm đấy.':'Chính xác! Em làm tốt lắm.');acts([['Tiếp tục',next,1]]);return}
+  tries++;score[step]??=0;store.set({score});
+  if(tries===1){tell('Chưa đúng, không sao. '+s.hint);return}
+  chalk(s.sol);tell('Cô giải cho em xem nhé. '+s.sol);
+  acts([['Em hiểu rồi, tiếp tục',next,1],['Giải thích chỗ em sai',()=>askTeacher(`Em trả lời "${ans}" nhưng sai. Cô chỉ giúp em sai ở bước nào ạ?`,()=>acts([['Tiếp tục',next,1]]))]]);
+}
+function finish(){
+  run++;const quizzes=LESSON.filter(s=>!s.check).length,n=Object.values(score).reduce((a,b)=>a+b,0);
+  $('board').innerHTML=`<h3>Học xong rồi!</h3><p>Đúng ngay lần đầu: <b>${n}/${quizzes}</b> câu</p>${L.end.map(x=>`<p>${x}</p>`).join('')}`;
+  setPlay(false);tell(n>=quizzes-1?'Giỏi lắm! Em nắm chắc bài này rồi.':'Em đã học hết bài. Mai em làm lại các câu còn sai nhé, sẽ nhớ hơn nhiều.');
+  acts([['Học lại từ đầu',()=>{score={};store.set({score});go(0)},1],['Cho em thêm bài tập',()=>askTeacher(`Cô cho em 3 bài về ${L.topic}, từ dễ đến vừa, chưa cần đáp án ạ.`)]]);
+}
+// ---------- hỏi cô (Claude) ----------
+const chat=[];let asking=false;
+function bubble(t,me){const p=document.createElement('p');p.textContent=t;if(me)p.className='me';$('log').append(p);$('log').scrollTop=1e6;return p}
+async function askTeacher(q,then){
+  if(asking)return;
+  const resume=playing;if(playing)pause();
+  bubble(q,1);
+  if(!sample){bubble('Cô chưa kết nối được để trả lời. Phần Hỏi cô chỉ chạy khi em mở bài này trên claude.ai bằng đúng tài khoản của em.');then?.();return}
+  asking=true;$('send').disabled=true;const p=bubble('Cô đang nghĩ…');
+  const s=LESSON[step],strip=h=>h.replace(/<\/span><span>/g,' ; ').replace(/<[^>]+>/g,'');
+  chat.push({role:'user',content:q});
+  const ctx=`Bạn là cô giáo dạy Toán lớp 9 ở Việt Nam, xưng "cô", gọi học sinh là "em". Học sinh học yếu, cần lời giải thích thật dễ, từng bước ngắn, ấm áp. Trả lời tối đa 120 chữ, tiếng Việt, chữ thường, không Markdown, không LaTeX. Tự kiểm tra phép tính trước khi trả lời. Với câu em chưa trả lời xong, gợi ý chứ đừng cho ngay đáp án. Nếu hỏi lạc đề, trả lời một câu rồi kéo về bài.\nĐang học phần "${s.t}". Trên bảng: ${[...s.segs,...(s.ask?[s.ask]:[])].map(x=>strip(x[0])).join(' | ')}.`;
+  const h=chat.slice(-8);while(h[0].role!=='user')h.shift();
+  const msgs=h.map((m,i)=>i?m:{role:'user',content:ctx+'\n\nHọc sinh: '+m.content});
+  try{
+    const r=await sample(msgs,{cache:false,onText:({text})=>{p.textContent=text;$('log').scrollTop=1e6}});
+    p.textContent=r.text;chat.push({role:'assistant',content:r.text});
+    tell(r.text);
+  }catch(e){chat.pop();p.textContent=e?.code==='rate_limited'?'Cô đang bận, em đợi một phút rồi hỏi lại nhé.':'Cô chưa trả lời được. Em thử hỏi lại nhé.'}
+  asking=false;$('send').disabled=false;lastInput=Date.now();
+  if(then)then();
+  else if(resume)acts([['Học tiếp',playSegs,1]]);
+}
+$('ask').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(!q||asking)return;$('q').value='';askTeacher(q)};
+
+// ---------- nhắc nhở ----------
+let nudged=null,nudges=0,lastNudge=0,lastInput=Date.now(),hinted=false;
+const SAY={away:['Em ơi, em đi đâu rồi? Cô đợi em quay lại nhé.','Cô không thấy em. Quay lại học với cô nào.'],
+ look:['Em ơi, nhìn lên bảng nào!','Mắt em đang nhìn đi đâu đấy? Quay lại với cô nhé.','Cố thêm chút nữa, sắp xong phần này rồi.'],
+ sleep:['Em buồn ngủ à? Ngồi thẳng dậy, hít một hơi sâu nhé.'],
+ down:['Em cúi xuống hơi lâu rồi. Chép xong chưa? Nhìn lên bảng nhé.'],
+ body:['Em ngồi thẳng lưng lên nào, ngồi lệch lâu sẽ mỏi đấy.'],
+ tab:['Em vừa rời trang học. Mình học tiếp từ chỗ cũ nhé?']};
+function nudge(k){
+  if(nudged||asking||!started||Date.now()-lastNudge<9000)return;
+  const was=playing,old=[$('txt').textContent,[...$('act').childNodes]];
+  if(was)pause();
+  nudges++;lastNudge=Date.now();const a=SAY[k];let t=a[nudges%a.length];
+  if(nudges%5===0)t='Em mất tập trung mấy lần rồi. Nghỉ năm phút, uống nước, rồi mình học tiếp nhé.';
+  tell(t);$('say').classList.add('warn');
+  const back=()=>{if(!nudged)return;nudged=null;run++;hush();if(was)playSegs();else{say(old[0]);acts(old[1])}};
+  nudged={k,back,at:Date.now(),rest:nudges%5===0};acts([['Em học tiếp đây',back]]);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(playing){pause();document.addEventListener('visibilitychange',()=>{lastNudge=0;playing=true;nudge('tab')},{once:true})}}});
+setInterval(()=>{if(started&&!playing&&!hinted&&!nudged&&!asking&&!document.hidden&&$('act').childElementCount&&tries===0&&LESSON[step].hint&&Date.now()-lastInput>60000&&!$('q').value){hinted=true;tell('Em đang bí à? Cô gợi ý nhé. '+LESSON[step].hint)}},3000);
+for(const x of ['keydown','pointerdown'])addEventListener(x,()=>lastInput=Date.now(),true);
+
+// ---------- camera: mắt, đầu, thân ----------
+let stream=null,face=null,pose=null,timer=0,cal=[],baseL=null,bodyBase=null,bodyCal=[],since={},okSince=0,body=null,tick=0;
+const focus=(t,c)=>{$('focus').textContent=t;$('focus').className=c||''};
+async function buf(u,label){const r=await fetch(u);if(!r.ok)throw Error(u);const rd=r.body.getReader(),c=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);n+=value.length;focus(`${label}: ${(n/1e6).toFixed(1)} MB`)}return new Uint8Array(await new Blob(c).arrayBuffer())}
+async function loadAI(){
+  if(face)return;
+  const at=p=>new URL('vision/'+p,document.baseURI).href;
+  const V=await import(at('vision_bundle.js'));
+  const wasm=at('vision_wasm_internal.wasm');await buf(wasm,'Đang tải AI nhìn');
+  const fs={wasmLoaderPath:at('vision_wasm_internal.js'),wasmBinaryPath:wasm};
+  const fb=await buf(at('face.task'),'Đang tải phần nhận mắt'),pb=await buf(at('pose.task'),'Đang tải phần nhận dáng');
+  const f=await V.FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:fb,delegate:'CPU'},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true});
+  try{pose=await V.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:pb,delegate:'CPU'},runningMode:'VIDEO',numPoses:1})}catch(e){console.warn('pose',e)}
+  face=f;
+}
+async function camOn(){
+  $('cambtn').disabled=true;
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'}})}
+  catch(e){$('cambtn').disabled=false;focus('Chưa dùng được camera');
+    $('camtxt').textContent=e?.name==='NotFoundError'?'Máy này không có camera. Cô vẫn nhắc khi em rời trang.':'Camera chưa được phép ở đây. Em mở trang bằng trình duyệt Chrome trên máy tính, rồi bấm Cho phép. Nếu trang tự tải lại thì bấm Bật camera lần nữa.';return false}
+  const v=$('vid');v.srcObject=stream;v.hidden=false;await v.play().catch(()=>{});
+  try{await loadAI()}catch(e){console.error(e);camOff();focus('Không tải được AI nhìn');$('camtxt').textContent='Không tải được phần theo dõi. Nếu đang mở link công khai trên claude.ai thì em đăng nhập đúng tài khoản của mình. Nếu không thì kiểm tra mạng rồi thử lại.';return false}
+  if(!stream)return false;
+  $('cambtn').disabled=false;$('cambtn').textContent='Tắt camera';recal();timer=setInterval(look,200);return true;
+}
+function camOff(){clearInterval(timer);stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;$('vid').hidden=true;$('cambtn').disabled=false;$('cambtn').textContent='Bật camera';$('camtxt').textContent='Camera đã tắt.';focus('Chưa theo dõi');$('detail').textContent='Cúi xuống chép bài thì cô không nhắc.';if(nudged&&nudged.k!=='tab')nudged.back()}
+function recal(){cal=[];baseL=null;bodyCal=[];bodyBase=null;body=null;since={};okSince=0}
+const avg=(a,k)=>a.reduce((s,x)=>s+x[k],0)/a.length;
+function read(r){
+  if(!r.faceLandmarks?.length)return null;
+  const m=r.facialTransformationMatrixes[0].data,d=180/Math.PI,b={};
+  for(const c of r.faceBlendshapes[0].categories)b[c.categoryName]=c.score;
+  return{yaw:Math.atan2(m[8],m[10])*d,pitch:Math.atan2(-m[9],Math.hypot(m[8],m[10]))*d,
+    gx:(b.eyeLookOutLeft+b.eyeLookInRight-b.eyeLookInLeft-b.eyeLookOutRight)/2,
+    gy:(b.eyeLookDownLeft+b.eyeLookDownRight-b.eyeLookUpLeft-b.eyeLookUpRight)/2,
+    shut:(b.eyeBlinkLeft+b.eyeBlinkRight)/2};
+}
+function readBody(r){const p=r.landmarks?.[0];if(!p||p[11].visibility<.5||p[12].visibility<.5)return null;
+  const a=p[11],b=p[12],w=Math.hypot(a.x-b.x,a.y-b.y)||.01;return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,w,tilt:Math.atan2(a.y-b.y,Math.abs(a.x-b.x))*180/Math.PI}}
+function look(){
+  const v=$('vid');if(!stream||v.readyState<2||document.hidden)return;
+  const now=performance.now(),f=read(face.detectForVideo(v,now));
+  if(pose&&tick++%5===0){body=readBody(pose.detectForVideo(v,now));if(body&&!bodyBase){bodyCal.push(body);if(bodyCal.length>=4)bodyBase={x:avg(bodyCal,'x'),y:avg(bodyCal,'y'),w:avg(bodyCal,'w'),tilt:avg(bodyCal,'tilt')}}}
+  if(!baseL){if(f&&f.shut<.5)cal.push(f);focus(f?'Em nhìn thẳng vào bảng một chút…':'Em ngồi vào giữa khung hình nhé');
+    if(cal.length>=10)baseL={yaw:avg(cal,'yaw'),pitch:avg(cal,'pitch'),gx:avg(cal,'gx'),gy:avg(cal,'gy')};return}
+  let k=null,t='Đang tập trung';
+  if(!f){k='away';t='Không thấy khuôn mặt'}
+  else{
+    const yaw=f.yaw-baseL.yaw,pit=f.pitch-baseL.pitch,gx=f.gx-baseL.gx,gy=f.gy-baseL.gy;
+    if(Math.abs(yaw)>25){k='look';t='Đầu quay sang bên'}
+    else if(pit>16||gy>.5){k='down';t='Đang cúi xuống (chép bài?)'}
+    else if(f.shut>.6){k='sleep';t='Mắt đang nhắm'}
+    else if(pit<-20||gy<-.45){k='look';t='Đang nhìn lên cao'}
+    else if(Math.abs(gx)>.42){k='look';t='Mắt nhìn sang bên'}
+    else if(body&&bodyBase&&(Math.abs(body.tilt-bodyBase.tilt)>14||Math.abs(body.x-bodyBase.x)>bodyBase.w*.6||body.y-bodyBase.y>bodyBase.w*.4)){k='body';t='Người ngồi lệch'}
+    $('detail').textContent=`Đầu lệch ${Math.round(Math.abs(yaw))}°, ${body?'thấy hai vai':'chưa thấy vai'}`;
+  }
+  focus(t,!k||k==='down'?'ok':'bad');
+  for(const x of Object.keys(since))if(x!==k)delete since[x];
+  if(!k){okSince||=now;if(nudged&&nudged.k!=='tab'&&!nudged.rest&&now-okSince>1500&&Date.now()-nudged.at>2500)nudged.back();return}
+  okSince=0;since[k]||=now;
+  const s=+$('strict').value,lim={away:s,look:s,sleep:Math.max(2.5,s*.7),down:playing?s*5:s*20,body:s*3}[k];
+  if(now-since[k]>lim*1000)nudge(k);
+}
+// ---------- nút ----------
+$('cambtn').onclick=()=>stream?camOff():camOn();
+$('play').onclick=()=>playing?pause():after&&playSegs();
+$('replay').onclick=()=>{nudged=null;go(step)};
+$('voice').onclick=()=>{voiceOn=!voiceOn;$('voice').textContent='Giọng đọc: '+(voiceOn?'bật':'tắt');$('voice').setAttribute('aria-pressed',voiceOn);if(playing)playSegs();else hush()};
+addEventListener('pagehide',()=>{hush();stream?.getTracks().forEach(t=>t.stop())});
+
+function open(){
+  run++;hush();nudged=null;after=null;started=false;tries=0;chat.length=0;
+  L=LESSONS.find(x=>'#'+x.id===location.hash)||LESSONS[0];LESSON=L.steps;$('pickl').value=L.id;
+  const o=store.get();step=Math.min(o.step|0,LESSON.length-1);score=o.score||{};setPlay(false);
+  dots();head();LESSON[step].segs.slice(0,2).forEach(s=>chalk(s[0]));
+  say(step?'Chào em, mình học tiếp từ phần đang dở nhé.':'Chào em! Cô là cô giáo AI. Bài này khoảng 10 phút, cô sẽ dừng lại hỏi em vài câu. Em lấy giấy nháp nhé.');
+  acts([['Học có camera',async()=>{if(stream){go(step);return}acts([]);say('Em bấm Cho phép camera, rồi đợi cô tải phần theo dõi một chút.');const ok=await camOn();if(ok)go(step);else{say('Chưa bật được camera. Em xem hướng dẫn ở khung camera, hoặc cứ học không camera trước.');acts([['Thử lại camera',()=>camOn().then(o=>o&&go(step))],['Học không camera',()=>go(step),1]])}},1],['Học không camera',()=>go(step)]]);
+}
+$('pickl').innerHTML=LESSONS.map(x=>`<option value="${x.id}">${x.name}</option>`).join('');
+$('pickl').onchange=e=>location.hash=e.target.value;
+addEventListener('hashchange',open);open();
+(async()=>{const c=window.claude;if(!c?.use)return;
+  c.use('tts').then(t=>tts=t).catch(()=>{});
+  c.use('sample').then(s=>sample=s).catch(()=>{});
+  c.use('dictation').then(d=>{if(!d)return;const b=$('mic');b.hidden=false;let on=false,txt='';
+    d.onState(({state})=>{on=state==='listening';b.textContent=on?'Dừng nói':'Nói'});
+    d.onPartial(({text})=>$('q').value=(txt+' '+text).trim());
+    d.onFinal(({text})=>{txt=(txt+' '+text).trim();$('q').value=txt});
+    b.onclick=()=>{if(on){d.stop().catch(()=>{});return}txt=$('q').value;const p=d.start();if(playing)pause();p.catch(e=>{if(e?.code==='not_granted')b.hidden=true})}}).catch(()=>{});
+})();
+}

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<title>Lớp học Toán 9</title>
+<meta name="claude:search" content="Bài giảng tương tác Toán 9, gồm bài hệ phương trình và bài tỉ số lượng giác, đường tròn có hình vẽ kéo được. Cô giáo hoạt hình giảng từng bước trên bảng xanh, dừng lại hỏi bài, giảng lại khi chưa hiểu, trả lời câu hỏi và nhắc khi người học mất tập trung qua camera. Interactive maths lesson, AI tutor, video bài giảng.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&family=Patrick+Hand&display=swap">
+<style>
+:root{--board:#1d4a3c;--deep:#12342a;--chalk:#f6f3e6;--dim:#bcd0c4;--yellow:#ffd84d;--pink:#ffb3ab;--wood:#b87840}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;color-scheme:dark;background:var(--deep);color:var(--chalk);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding:14px max(16px,2.5vw)}
+h1{font-size:20px;line-height:1.2;margin:0;font-weight:800}
+h2{font-size:17px;margin:0 0 8px}
+.ttl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.ttl select{max-width:100%}
+#fig{float:right;width:min(48%,380px);margin:0 0 12px 18px}
+#fig svg{display:block;width:100%;max-height:400px;fill:none;stroke:var(--chalk);stroke-width:2;stroke-linejoin:round}
+#fig text{fill:var(--chalk);stroke:none;font-size:16px}#fig text.y{fill:var(--yellow)}#fig text.pk{fill:var(--pink)}
+#fig .dot{fill:var(--chalk);stroke:none}#fig .dot.pk{fill:var(--pink)}#fig line.pk{stroke:var(--pink)}#fig .y{stroke:var(--yellow)}#fig text{stroke:none!important}
+#fig .dash{stroke-dasharray:5 5;stroke-width:1.5}#fig .lake{fill:#3f86a8;stroke:none}#fig .seg{fill:var(--yellow);fill-opacity:.55;stroke:none}
+#fig label{display:block;font-size:20px}#fig input{width:100%;padding:0;background:none;accent-color:var(--yellow)}
+#dots{display:flex;gap:2px}
+#dots button{width:30px;min-height:44px;padding:0;background:none;border:0}
+#dots button::before{content:"";display:block;height:8px;margin:0 2px;border-radius:4px;background:#3c6b5b}
+#dots .done::before{background:var(--chalk)}#dots .now::before{background:var(--yellow)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px}
+#stage{background:var(--board);border-bottom:14px solid var(--wood);position:relative;min-height:540px;display:grid;grid-template-columns:minmax(0,1fr) 210px;grid-template-rows:1fr auto}
+#board{padding:26px max(16px,2.5vw);font:27px/1.4 "Patrick Hand","Comic Sans MS",cursive}
+#board h3{font-size:36px;line-height:1.05;margin:0 0 14px;color:var(--yellow);font-weight:400}
+#board p{margin:0 0 8px;animation:w .5s both}
+#board b{color:var(--yellow);font-weight:400}#board i{color:var(--pink);font-style:normal}
+.sys{display:inline-grid;padding:2px 0 2px 18px;border-left:3px solid;border-radius:14px;margin:2px 12px 2px 4px;vertical-align:middle}
+@keyframes w{from{opacity:0;transform:translateX(-8px)}}
+#teacher{align-self:end;width:100%;display:block}
+#say{grid-column:1/-1;background:var(--deep);margin:0 max(16px,2.5vw) 18px;border-radius:14px;padding:14px 18px;min-height:78px}
+#say p{margin:0;white-space:pre-wrap}#say.warn{background:var(--yellow);color:#2a2100}
+#act{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#act:not(:empty){margin-top:12px}
+button,input,select{font:inherit;min-height:44px;border-radius:10px}
+button{cursor:pointer;border:2px solid var(--dim);background:transparent;color:inherit;padding:6px 16px;font-weight:600}
+button.go{background:var(--yellow);border-color:var(--yellow);color:#2a2100}
+button:disabled{opacity:.5;cursor:default}
+.warn button{border-color:#2a2100}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input,select{background:#fffdf3;color:#1c2b25;border:0;padding:6px 12px;color-scheme:light}
+#act input{width:84px}
+#bar{grid-column:1;display:flex;flex-wrap:wrap;gap:10px;padding:14px max(16px,2.5vw)}
+aside{grid-column:2;grid-row:1/3;padding:18px;display:flex;flex-direction:column;gap:22px;background:#0d2820}
+#cam{position:relative;background:#1b3d32;border-radius:12px;overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center;text-align:center;padding:14px;font-size:14px}
+#cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#focus{font-weight:600;margin:10px 0 2px}#focus::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--dim);margin-right:8px}
+#focus.ok::before{background:#7fe0a0}#focus.bad::before{background:var(--pink)}
+small{font-size:13px;color:var(--dim);display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.row>*{flex:1}
+#log{max-height:280px;overflow-y:auto;display:grid;gap:8px;margin-bottom:8px}
+#log p{margin:0;padding:8px 12px;border-radius:10px;background:#1b3d32;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+#log .me{background:var(--chalk);color:#1c2b25;margin-left:28px}
+#q{width:100%}
+.talk #mouth{animation:m .28s infinite alternate}@keyframes m{to{transform:scaleY(2.6)}}
+#mouth{transform-origin:105px 117px}
+@media(max-width:860px){main{display:block}#stage{min-height:460px;grid-template-columns:minmax(0,1fr) 120px}#board{font-size:23px;padding-right:0}#board h3{font-size:30px}aside{padding:18px 16px}}
+@media(max-width:640px){#board{grid-column:1/-1;padding-right:16px}#teacher{grid-column:2;width:84px}#fig{float:none;width:100%;max-width:300px;margin:0 auto 12px}}
+@media(max-width:480px){#stage{grid-template-columns:minmax(0,1fr) 84px}#dots button{width:22px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<header><div class="ttl"><h1>Lớp học Toán 9</h1><select id="pickl" aria-label="Chọn bài"></select></div><div id="dots" aria-label="Các phần của bài"></div></header>
+<main>
+<section id="stage">
+  <div id="board" aria-live="polite"></div>
+  <svg id="teacher" viewBox="0 0 210 330" role="img" aria-label="Cô giáo AI">
+    <path d="M55 88q-6-66 50-66t50 66q4 70 12 104H43q10-40 12-104" fill="#2a1b18"/>
+    <path d="M92 130h26v34H92z" fill="#d99b78"/>
+    <path d="M34 330q-4-140 38-162l33-8 33 8q42 22 38 162z" fill="#f4f0ff"/>
+    <path d="M138 168q42 22 38 162h-34q12-90-4-162" fill="#d5cdec"/>
+    <path d="M90 158q15 14 30 0l2 12q-17 12-34 0z" fill="#fff"/>
+    <path d="M64 88q0-40 41-40t41 40q0 50-41 54-41-4-41-54" fill="#f2bd98"/>
+    <path d="M62 92q0-50 46-52 42 2 40 52-14-10-22-32-20 24-64 32" fill="#3a2622"/>
+    <g fill="#2a1b18"><circle cx="87" cy="96" r="4"/><circle cx="123" cy="96" r="4"/></g>
+    <g fill="none" stroke="#8d3b32" stroke-width="3"><circle cx="87" cy="96" r="13"/><circle cx="123" cy="96" r="13"/><path d="M100 96h10"/></g>
+    <ellipse id="mouth" cx="105" cy="120" rx="9" ry="3" fill="#a63a3a"/>
+    <path d="M50 190Q22 210 16 168L8 130" fill="none" stroke="#f4f0ff" stroke-width="22" stroke-linecap="round"/>
+    <circle cx="8" cy="120" r="11" fill="#f2bd98"/><path d="M6 114L-2 66" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+  </svg>
+  <div id="say"><p id="txt" aria-live="polite"></p><div id="act"></div></div>
+</section>
+<div id="bar"><button id="play" disabled>Tạm dừng</button><button id="replay">Nghe lại phần này</button><button id="voice" aria-pressed="true">Giọng đọc: bật</button></div>
+<aside>
+  <section><h2>Theo dõi tập trung</h2>
+    <div id="cam"><span id="camtxt">Camera đang tắt. Hình được xử lý ngay trên máy em, không lưu và không gửi đi.</span><video id="vid" playsinline muted hidden></video></div>
+    <p id="focus">Chưa theo dõi</p><small id="detail">Cúi xuống chép bài thì cô không nhắc.</small>
+    <div class="row"><button id="cambtn">Bật camera</button>
+    <select id="strict" aria-label="Mức nhắc nhở"><option value="7">Nhắc nhẹ</option><option value="4" selected>Nhắc vừa</option><option value="2.5">Nhắc chặt</option></select></div>
+  </section>
+  <section><h2>Hỏi cô</h2><div id="log"><p>Chỗ nào chưa hiểu, em cứ hỏi. Cô sẽ dừng bài để trả lời.</p></div>
+    <form id="ask"><input id="q" aria-label="Câu hỏi" placeholder="Vì sao lại trừ hai vế?" maxlength="500" autocomplete="off">
+    <div class="row"><button class="go" id="send">Hỏi</button><button type="button" id="mic" hidden>Nói</button></div></form></section>
+</aside>
+</main>
+<script src="lesson.js"></script>
+<script src="app.js"></script>
+</body></html>
