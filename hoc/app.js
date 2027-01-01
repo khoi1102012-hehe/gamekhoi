@@ -6,56 +6,59 @@ let step=0,score={},run=0,playing=false,seg=0,list=[],after=null,voiceOn=true,tt
 
 // ---------- giọng đọc ----------
 const viVoice=()=>window.speechSynthesis?.getVoices().find(v=>/^vi/i.test(v.lang));
-function hush(){try{Promise.resolve(tts?.stop()).catch(()=>{})}catch{}window.speechSynthesis?.cancel();$('teacher').classList.remove('talk')}
+function hush(){try{Promise.resolve(tts?.stop()).catch(()=>{})}catch{}window.speechSynthesis?.cancel();CO.talk(false)}
 async function speak(text){
   const quiet=()=>wait(Math.max(2200,text.length*60));
-  $('teacher').classList.add('talk');
+  CO.talk(true);
   try{
     if(!voiceOn)await quiet();
     else if(tts){try{await tts.speak(text.slice(0,1900))}catch(e){if(e?.code==='not_granted')tts=null;await quiet()}}
     else if(viVoice())await new Promise(r=>{const u=new SpeechSynthesisUtterance(text);u.voice=viVoice();u.lang='vi-VN';u.onend=u.onerror=r;speechSynthesis.speak(u)});
     else await quiet();
-  }finally{$('teacher').classList.remove('talk')}
+  }finally{CO.talk(false)}
 }
 // ---------- bảng và lời cô ----------
 function say(t,warn){$('txt').textContent=t;$('say').classList.toggle('warn',!!warn)}
-function chalk(h){const p=document.createElement('p');p.innerHTML=h;$('board').append(p)}
+function chalk(h){const p=document.createElement('p');p.innerHTML=h;$('lines').append(p);return p}
 function acts(a){$('act').replaceChildren(...a.map(x=>{if(x instanceof Node)return x;const b=document.createElement('button');b.textContent=x[0];b.onclick=x[1];if(x[2])b.className='go';return b}))}
 function dots(){$('dots').innerHTML=LESSON.map((s,i)=>`<button class="${i===step?'now':i<step?'done':''}" title="${s.t}" aria-label="Phần ${i+1}: ${s.t}"></button>`).join('');[...$('dots').children].forEach((b,i)=>b.onclick=()=>go(i))}
-function head(){const s=LESSON[step];
-  $('board').innerHTML=`<h3>${s.t}</h3>`+(s.fig?`<div id="fig"><div id="pic">${s.fig}</div>${s.move?'<label>Kéo để M chạy<input type="range" id="mx" min="90" max="190" value="140"></label>':''}</div>`:'');
-  if(s.move)$('mx').oninput=e=>$('pic').innerHTML=fig5('c',+e.target.value)}
+function head(full){const s=LESSON[step];
+  $('board').className=s.fig?'cohinh':'';
+  $('board').innerHTML=`<h3>${s.t}</h3><div id="lines"></div>`+(s.fig?`<div id="fig"><div id="pic">${s.fig()}</div>${s.move?'<label>Kéo để M chạy<input type="range" id="mx" min="90" max="190" value="140"></label>':''}</div>`:'');
+  if(s.move)$('mx').oninput=e=>{$('pic').innerHTML=s.fig(+e.target.value);CO.show()};
+  CO.set([...(s.has||[]),...(full?s.segs.flatMap(x=>x[2]?.d||[]).filter(d=>!/^t[A-Z]|seg|quat/.test(d)):[])])}
 function setPlay(p){playing=p;$('play').textContent=p?'Tạm dừng':'Học tiếp';$('play').disabled=!started||(!p&&!after)}
 
 // Chạy lần lượt từng đoạn. Dừng giữa chừng thì học tiếp từ đúng đoạn đó.
 async function playSegs(){
   const me=++run;hush();setPlay(true);acts([]);
   while(seg<list.length){
-    const [h,s]=list[seg];
-    if($('board').querySelectorAll('p').length<=seg+base)chalk(h);
-    say(s);await speak(s);if(me!==run)return;
+    const [h,s,c]=list[seg];
+    const n=$('lines').children.length<=seg+base,p=n?chalk(h):$('lines').children[seg+base];
+    say(s);CO.mood('');await Promise.all([speak(s),CO.perform(p,n,c,()=>me===run)]);if(me!==run)return;
     seg++;await wait(350);if(me!==run)return;
   }
   const f=after;after=null;setPlay(false);f?.();
 }
 let base=0;
-function play(segs,then){list=segs;seg=0;base=$('board').querySelectorAll('p').length;after=then;playSegs()}
-function pause(){run++;hush();setPlay(false)}
+function play(segs,then){list=segs;seg=0;base=$('lines').children.length;after=then;playSegs()}
+function pause(){run++;hush();CO.clear();setPlay(false)}
 function go(i){step=i;started=true;store.set({step});dots();head();const s=LESSON[i];tries=0;
   play(s.ask?[...s.segs,s.ask]:s.segs,s.check?check:quiz)}
 function next(){step+1<LESSON.length?go(step+1):finish()}
 
 function check(n=0){
-  say('Em hiểu phần này chưa?');lastInput=Date.now();
+  say('Em hiểu phần này chưa?');CO.mood('ask');lastInput=Date.now();
   const s=LESSON[step];
   acts([['Em hiểu rồi',next,1],['Chưa hiểu lắm',()=>{
-    if(typeof n!=='number'||n===0){head();play(s.again,()=>check(1))}
+    if(typeof n!=='number'||n===0){head(true);play(s.again,()=>check(1))}
     else askTeacher('Em vẫn chưa hiểu phần này. Cô giảng lại thật dễ, bằng một ví dụ khác đời thường hơn được không ạ?',()=>check(1))}]]);
 }
 // ---------- hỏi bài ----------
+const KHEN=['Chính xác! Em làm tốt lắm.','Chuẩn luôn! Cô biết em làm được mà.','Đúng rồi! Nhanh đấy.','Tuyệt vời! Cứ thế nhé.'];
 let tries=0;
 function quiz(){
-  const s=LESSON[step];lastInput=Date.now();hinted=false;
+  const s=LESSON[step];lastInput=Date.now();hinted=false;CO.mood('ask');
   if(s.pick)acts(s.pick.map((p,i)=>[p,()=>mark(i===s.ok,p)]));
   else{
     const n=s.f||['x','y'],f=document.createElement('form');f.id='xy';f.style.cssText='display:flex;gap:10px;flex-wrap:wrap;align-items:center';
@@ -68,17 +71,18 @@ function quiz(){
 }
 function tell(t){say(t);const me=++run;hush();speak(t).then(()=>{if(me===run)hush()})}
 function mark(ok,ans){
-  const s=LESSON[step];lastInput=Date.now();
+  const s=LESSON[step];lastInput=Date.now();CO.mood(ok?'cheer':'ask',ok?2400:1e9);CO.clear();
+  if(s.done&&(ok||tries))CO.draw(s.done,()=>true).then(()=>CO.clear());
   if(ok){if(tries<1)score[step]=1;else score[step]??=0;store.set({score});
-    tell(tries?'Đúng rồi! Sai rồi sửa được là nhớ lâu lắm đấy.':'Chính xác! Em làm tốt lắm.');acts([['Tiếp tục',next,1]]);return}
+    tell(tries?'Đúng rồi! Sai rồi sửa được là nhớ lâu lắm đấy.':KHEN[Math.random()*KHEN.length|0]);acts([['Tiếp tục',next,1]]);return}
   tries++;score[step]??=0;store.set({score});
   if(tries===1){tell('Chưa đúng, không sao. '+s.hint);return}
-  chalk(s.sol);tell('Cô giải cho em xem nhé. '+s.sol);
+  CO.write(chalk(s.sol),()=>true);tell('Cô giải cho em xem nhé. '+s.sol);
   acts([['Em hiểu rồi, tiếp tục',next,1],['Giải thích chỗ em sai',()=>askTeacher(`Em trả lời "${ans}" nhưng sai. Cô chỉ giúp em sai ở bước nào ạ?`,()=>acts([['Tiếp tục',next,1]]))]]);
 }
 function finish(){
   run++;const quizzes=LESSON.filter(s=>!s.check).length,n=Object.values(score).reduce((a,b)=>a+b,0);
-  $('board').innerHTML=`<h3>Học xong rồi!</h3><p>Đúng ngay lần đầu: <b>${n}/${quizzes}</b> câu</p>${L.end.map(x=>`<p>${x}</p>`).join('')}`;
+  CO.mood('cheer',4000);CO.set([]);$('board').className='';$('board').innerHTML=`<h3>Học xong rồi!</h3><div id="lines"><p>Đúng ngay lần đầu: <b>${n}/${quizzes}</b> câu</p>${L.end.map(x=>`<p>${x}</p>`).join('')}</div>`;
   setPlay(false);tell(n>=quizzes-1?'Giỏi lắm! Em nắm chắc bài này rồi.':'Em đã học hết bài. Mai em làm lại các câu còn sai nhé, sẽ nhớ hơn nhiều.');
   acts([['Học lại từ đầu',()=>{score={};store.set({score});go(0)},1],['Cho em thêm bài tập',()=>askTeacher(`Cô cho em 3 bài về ${L.topic}, từ dễ đến vừa, chưa cần đáp án ạ.`)]]);
 }
@@ -121,8 +125,8 @@ function nudge(k){
   if(was)pause();
   nudges++;lastNudge=Date.now();const a=SAY[k];let t=a[nudges%a.length];
   if(nudges%5===0)t='Em mất tập trung mấy lần rồi. Nghỉ năm phút, uống nước, rồi mình học tiếp nhé.';
-  tell(t);$('say').classList.add('warn');
-  const back=()=>{if(!nudged)return;nudged=null;run++;hush();if(was)playSegs();else{say(old[0]);acts(old[1])}};
+  CO.clear();CO.mood('wave');tell(t);$('say').classList.add('warn');
+  const back=()=>{if(!nudged)return;nudged=null;CO.mood('');run++;hush();if(was)playSegs();else{say(old[0]);acts(old[1])}};
   nudged={k,back,at:Date.now(),rest:nudges%5===0};acts([['Em học tiếp đây',back]]);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(playing){pause();document.addEventListener('visibilitychange',()=>{lastNudge=0;playing=true;nudge('tab')},{once:true})}}});
@@ -204,7 +208,7 @@ function open(){
   run++;hush();nudged=null;after=null;started=false;tries=0;chat.length=0;
   L=LESSONS.find(x=>'#'+x.id===location.hash)||LESSONS[0];LESSON=L.steps;$('pickl').value=L.id;
   const o=store.get();step=Math.min(o.step|0,LESSON.length-1);score=o.score||{};setPlay(false);
-  dots();head();LESSON[step].segs.slice(0,2).forEach(s=>chalk(s[0]));
+  dots();head(true);LESSON[step].segs.slice(0,2).forEach(s=>chalk(s[0]));
   say(step?'Chào em, mình học tiếp từ phần đang dở nhé.':'Chào em! Cô là cô giáo AI. Bài này khoảng 10 phút, cô sẽ dừng lại hỏi em vài câu. Em lấy giấy nháp nhé.');
   acts([['Học có camera',async()=>{if(stream){go(step);return}acts([]);say('Em bấm Cho phép camera, rồi đợi cô tải phần theo dõi một chút.');const ok=await camOn();if(ok)go(step);else{say('Chưa bật được camera. Em xem hướng dẫn ở khung camera, hoặc cứ học không camera trước.');acts([['Thử lại camera',()=>camOn().then(o=>o&&go(step))],['Học không camera',()=>go(step),1]])}},1],['Học không camera',()=>go(step)]]);
 }
