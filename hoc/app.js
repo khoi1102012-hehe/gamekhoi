@@ -6,15 +6,23 @@ let step=0,score={},run=0,playing=false,seg=0,list=[],after=null,voiceOn=true,tt
 const mic={ro:false,mode:null,nghe:null,tat:null};// mode: null, 'cau' (nói một câu), 'ranh' (rảnh tay)
 
 // ---------- giọng đọc ----------
-const viVoice=()=>window.speechSynthesis?.getVoices().find(v=>/^vi/i.test(v.lang));
+// Giọng chọn được: 4 giọng Claude (c:tên) và các giọng tiếng Việt có trên máy (m:tên).
+const NAM=/\bAn\b|nam ?minh|\bmale/i,NU=/ho[aà]i ?my|linh|female|google/i;
+let giong='';try{giong=localStorage.giongco||''}catch{}
+const mayVi=()=>(window.speechSynthesis?.getVoices()||[]).filter(v=>/^vi/i.test(v.lang)).sort((a,b)=>NU.test(b.name)-NU.test(a.name)||NAM.test(a.name)-NAM.test(b.name));
+const viVoice=()=>mayVi().find(v=>'m:'+v.name===giong)||mayVi()[0];
+const dungMay=()=>giong.startsWith('m:')&&!!viVoice();
+function veGiong(){const o=[...(tts?[['airy','Giọng Claude 1'],['glassy','Giọng Claude 2'],['buttery','Giọng Claude 3'],['rounded','Giọng Claude 4']].map(([v,t])=>['c:'+v,t]):[]),...mayVi().map(v=>['m:'+v.name,'Máy: '+v.name.replace(/^Microsoft /,'').replace(/ - .*/,'')+(NAM.test(v.name)?' (nâng tông)':'')])];
+  $('giong').hidden=o.length<1;$('giong').replaceChildren(...o.map(([v,t])=>new Option(t,v)));if(o.some(x=>x[0]===giong))$('giong').value=giong}
+window.speechSynthesis?.addEventListener?.('voiceschanged',()=>veGiong());
 function hush(){try{Promise.resolve(tts?.stop()).catch(()=>{})}catch{}window.speechSynthesis?.cancel();lanNoi++;if(tieng){tieng=false;tiengTat=Date.now()}CO.talk(false)}
 async function speak(text){
   const quiet=()=>wait(Math.max(2200,text.length*60)),lan=++lanNoi;
   CO.talk(true);
   try{
     if(!voiceOn)await quiet();
-    else if(tts&&!mic.mode){tieng=true;try{await tts.speak(text.slice(0,1900))}catch(e){if(e?.code==='not_granted')tts=null;if(lan===lanNoi){tieng=false;await quiet()}}}
-    else if(viVoice()){tieng=true;await new Promise(r=>{const u=new SpeechSynthesisUtterance(text);u.voice=viVoice();u.lang='vi-VN';u.onend=u.onerror=r;speechSynthesis.speak(u)})}
+    else if(tts&&!mic.mode&&!dungMay()){tieng=true;try{await tts.speak(text.slice(0,1900),{voice:giong.startsWith('c:')?giong.slice(2):'airy'})}catch(e){if(e?.code==='not_granted')tts=null;if(lan===lanNoi){tieng=false;await quiet()}}}
+    else if(viVoice()){tieng=true;await new Promise(r=>{const u=new SpeechSynthesisUtterance(text);u.voice=viVoice();u.lang='vi-VN';u.pitch=NAM.test(u.voice.name)?1.55:1.1;u.onend=u.onerror=r;speechSynthesis.speak(u)})}
     else await quiet();
   }finally{if(lan===lanNoi){CO.talk(false);if(tieng){tieng=false;tiengTat=Date.now()}}}
 }
@@ -203,6 +211,9 @@ $('cambtn').onclick=()=>stream?camOff():camOn();
 $('play').onclick=()=>playing?pause():after&&playSegs();
 $('replay').onclick=()=>{nudged=null;go(step)};
 $('voice').onclick=()=>{voiceOn=!voiceOn;$('voice').textContent='Giọng đọc: '+(voiceOn?'bật':'tắt');$('voice').setAttribute('aria-pressed',voiceOn);if(playing)playSegs();else hush()};
+$('giong').onchange=e=>{giong=e.target.value;try{localStorage.giongco=giong}catch{}
+  if(!voiceOn)$('voice').click();if(playing)playSegs();else{hush();speak('Chào em, cô là cô giáo của em đây. Em thích giọng này không?')}};
+veGiong();
 addEventListener('pagehide',()=>{hush();stream?.getTracks().forEach(t=>t.stop())});
 
 function open(){
@@ -289,7 +300,7 @@ function micWeb(){
 }
 if(!window.claude)micWeb();
 (async()=>{const c=window.claude;if(!c?.use)return;
-  c.use('tts').then(t=>tts=t).catch(()=>{});
+  c.use('tts').then(t=>{tts=t;veGiong()}).catch(()=>{});
   c.use('sample').then(s=>sample=s).catch(()=>{});
   c.use('dictation').then(d=>d&&micClaude(d)).catch(()=>{});
 })();

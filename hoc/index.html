@@ -75,7 +75,7 @@ small{font-size:13px;color:var(--dim);display:block}
   <div id="room"><div id="board"></div><svg id="fx" role="img" aria-label="Cô giáo AI"></svg></div>
   <div id="say"><p id="txt" aria-live="polite"></p><div id="act"></div></div>
 </section>
-<div id="bar"><button id="play" disabled>Tạm dừng</button><button id="replay">Nghe lại phần này</button><button id="voice" aria-pressed="true">Giọng đọc: bật</button><button id="ranh" aria-pressed="false" hidden>Rảnh tay: tắt</button><button id="mot" hidden>Nói một câu (phím cách)</button><p id="nghe" role="status"></p><small id="ghichu" hidden>Khi bật mic ở trang này, tiếng nói được trình duyệt gửi tới dịch vụ nhận giọng nói của nó để đổi thành chữ.</small></div>
+<div id="bar"><button id="play" disabled>Tạm dừng</button><button id="replay">Nghe lại phần này</button><button id="voice" aria-pressed="true">Giọng đọc: bật</button><select id="giong" aria-label="Chọn giọng cô" hidden></select><button id="ranh" aria-pressed="false" hidden>Rảnh tay: tắt</button><button id="mot" hidden>Nói một câu (phím cách)</button><p id="nghe" role="status"></p><small id="ghichu" hidden>Khi bật mic ở trang này, tiếng nói được trình duyệt gửi tới dịch vụ nhận giọng nói của nó để đổi thành chữ.</small></div>
 <aside>
   <section><h2>Theo dõi tập trung</h2>
     <div id="cam"><span id="camtxt">Camera đang tắt. Hình được xử lý ngay trên máy em, không lưu và không gửi đi.</span><video id="vid" playsinline muted hidden></video></div>
