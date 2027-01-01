@@ -104,6 +104,8 @@
   .yt{background:linear-gradient(135deg,#ff3355,#e0001b)}
   .fb{background:linear-gradient(135deg,#3b8bff,#1360d8)}
   .gm{background:linear-gradient(135deg,#ff7eb3,#7c5cff)}
+  .sn{background:linear-gradient(135deg,#c8102e,#1a0508)}
+  .badge.bd{background:linear-gradient(135deg,#e0213a,#6d0a18)}
   .txt{flex:1;min-width:0}
   .txt b{display:block;font-size:17px;font-weight:800;text-shadow:0 1px 3px rgba(0,20,70,.6),0 0 12px rgba(0,20,70,.35)}
   .txt span{display:block;font-size:13px;color:rgba(255,255,255,.92);text-shadow:0 1px 3px rgba(0,20,70,.65);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -120,6 +122,7 @@
   .music{position:fixed;right:16px;bottom:16px;z-index:10;width:56px;height:56px;border-radius:50%;
     border:3px solid #fff;background:linear-gradient(135deg,#ff7eb3,#7c5cff);color:#fff;cursor:pointer;
     box-shadow:0 6px 20px rgba(20,60,140,.35);display:grid;place-items:center;transition:opacity .2s}
+  .music[hidden]{display:none}
   .music svg{width:24px;height:24px;fill:#fff}
   .music.on{animation:spin 4s linear infinite}
   .music.off{opacity:.65}
@@ -175,6 +178,12 @@
   <section>
     <h3>Game của tôi</h3>
     <div class="list">
+      <a class="item game" href="sinhnhat18.html">
+        <div class="shine"></div>
+        <div class="ico sn"><svg viewBox="0 0 24 24"><path d="M12 2s2 2.2 2 3.7a2 2 0 0 1-4 0C10 4.2 12 2 12 2zM11 9h2v3h5a2 2 0 0 1 2 2v2H4v-2a2 2 0 0 1 2-2h5V9zM4 17.5h16V21H4z"/></svg></div>
+        <div class="txt"><b>Sinh Nhật Thứ 18 🕯️</b><span>Kinh dị • PC, Android</span></div>
+        <span class="badge bd">TẢI</span>
+      </a>
       <a class="item game" href="game.html">
         <div class="shine"></div>
         <div class="ico gm"><svg viewBox="0 0 24 24"><path d="M21 6H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1zM10 13H8v2H6v-2H4v-2h2V9h2v2h2v2zm4.5 2a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm4-3a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg></div>
@@ -187,7 +196,7 @@
   <footer>© 2026 Khoi Chide ☁️</footer>
 </main>
 
-<button class="music off" id="musicBtn" aria-label="Bật/tắt nhạc">
+<button class="music off" id="musicBtn" hidden aria-label="Bật/tắt nhạc">
   <svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
 </button>
 
@@ -225,6 +234,9 @@
   const btn = document.getElementById('musicBtn');
   const gate = document.getElementById('gate');
   bgm.volume = 0.6;
+  // Chỉ hiện nút nhạc khi có file music.mp3 thật. Muốn có nhạc lại: tải music.mp3 lên cạnh index.html.
+  const coNhac = () => { btn.hidden = false; };
+  if (bgm.readyState > 0) coNhac(); else bgm.addEventListener('loadedmetadata', coNhac);
 
   function setState(on){
     btn.classList.toggle('on', on);
