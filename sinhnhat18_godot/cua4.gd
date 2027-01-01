@@ -2309,7 +2309,7 @@ var _bt_ban := 0
 
 func _bot(dt: float, dung_cot: bool) -> void:
 	if _tb == 0:
-		Engine.time_scale = 2.0
+		Engine.time_scale = 1.0 if OS.get_environment("SN18_C4_VIDEO") != "" else 2.0
 		inv["sung_phep"] = true
 		inv["sg"] = true
 		hR = "sung"
