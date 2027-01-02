@@ -764,3 +764,16 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
   - `SN18_HOI=1` (chinh.tscn): vào nhà, để quái giết, xem lần sau sống lại ở đâu.
   - `SN18_C4_CHET=1` (cua4.tscn): tương tự cho cửa 4.
 - Sau 2.05: Khôi bảo bỏ dòng "NÓ ĐANG THỞ — BẮN ĐI". Lúc Vật Tế đứng thở, màn hình không hiện chữ gì nữa (vẫn nghỉ như cũ).
+
+## 72. Cửa 4 hỏi độ khó khi chết (bản 2.06, chỉ bản Godot)
+
+- Máu Vật Tế mặc định là **2400** (`HP_MAC_DINH`, đã tính cả phần cộng thêm vì cột đá).
+- **Chết lần đầu:** lúc vào lại trận, game hỏi "Bạn có thấy game khó quá không?" bằng bảng `BangChon` (cùng loại với menu, bấm được bằng chuột, chạm hoặc phím):
+  - "Quá khó": 2000 máu.
+  - "Ổn mà": 2500 máu.
+  - "Dễ mà": 3000 máu.
+- **Chết lần thứ 3:** game hỏi lại một lần, thêm dòng đầu "Quá khó rồi" là 1500 máu.
+- Lựa chọn được lưu (`kho_hp`, `hoi3` trong snap) nên chết tiếp không hỏi lại. Bắt đầu lại cửa 4 từ đầu (vào cửa từ cửa 3) thì quay về 2400.
+- Bỏ dòng "NÓ ĐANG THỞ — BẮN ĐI" (xem cuối §71).
+- Thử tự động: `SN18_C4_CHET=<tiền tố> SN18_C4_CHET_N=3 SN18_C4_CHON=2,1,1` (thêm `SN18_DT=1` để giả lập điện thoại). Đoạn này chết 3 lần và chạm hoặc bấm chuột thật vào dòng đã chọn.
+- Nút `Button` của Godot không bấm được bằng chạm vì `emulate_mouse_from_touch=false`. Muốn hiện bảng chọn thì dùng `BangChon`.

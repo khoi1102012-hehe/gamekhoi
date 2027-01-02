@@ -63,7 +63,6 @@ const COT_TANG := 1.2           # cot 1: chay nhanh hon 20%
 const COT_TANG_LAU := 5.0
 const COT_CHOANG := 5.0         # cot 2: cot tu troi dap trung, choang 5 giay
 const COT_MAU := 25             # cot 3: +25 mau
-const COT_QUAI_THEM := 350.0    # nguoi choi duoc giup suc nen Vat Te them 350 mau
 const COT_R := 2.4              # dung gan bao nhieu thi kich hoat duoc
 var cot4: Array = []            # {o: Vector2, than, chu, bat, vo, box}
 var cot_dem := 0
@@ -74,7 +73,13 @@ var roi_t := -1.0
 var roi_o := Vector2.ZERO
 var manh_da: Array = []
 # lam lai tran (12/2026): mau goc Vat Te (chinh bang bot thu), vong lua co lai o giai doan 3
-const HP_GOC := 1700.0
+const HP_MAC_DINH := 2400.0    # Khoi: mau Vat Te (da tinh ca phan them vi cot da)
+# chet lan dau: hoi "Ban co thay game kho qua khong?" -> doi mau Vat Te
+const KHO_CHON := [["Quá khó", 2000.0], ["Ổn mà", 2500.0], ["Dễ mà", 3000.0]]
+const KHO_RAT := ["Quá khó rồi", 1500.0]   # chet lan 3: hoi lai, them dong nay
+var kho_hp := 0.0               # mau Vat Te nguoi choi da chon (0 = chua chon)
+var _hoi_lop: CanvasLayer = null
+var _hoi_lan3 := false
 const MAU_NG := 300
 const GIUP_MAU := 10           # Ong Xuong giup: hoi 10 mau
 const GIUP_NHANH := 1.15       # ... va chay nhanh them 15%
@@ -126,7 +131,7 @@ func bat_dau() -> void:
 		khoi4.append(N["khoi4.%d" % i])
 	for i in 3:
 		vach.append(N["vach.%d" % i])
-	K["C4G_HP"] = HP_GOC + COT_QUAI_THEM
+	K["C4G_HP"] = HP_MAC_DINH
 	K["C4_MAU_NG"] = MAU_NG          # Khoi: mau nguoi choi cua 4 gap 3 (100 -> 300)
 	if OS.get_environment("SN18_C4_HP") != "":        # (thu can bang) doi mau Vat Te
 		K["C4G_HP"] = float(OS.get_environment("SN18_C4_HP"))
@@ -166,8 +171,13 @@ func bat_dau() -> void:
 		if inv["sung_phep"] and phase == "PHEP":
 			inv["sg"] = true
 			vao_duong(true)
+		if s.has("kho_hp"):
+			kho_hp = float(s["kho_hp"])
+			K["C4G_HP"] = kho_hp
+			pet.hp = kho_hp
 		if s.get("danh", false) and Luu.da_chet and not Mang.on:
-			vao_thang_tran()
+			var hoi3: bool = deaths >= 3 and not s.get("hoi3", false)
+			vao_thang_tran(not s.has("kho_hp") or hoi3)
 
 
 func snapshot():
@@ -994,7 +1004,7 @@ func khoi4_tick(dt: float) -> void:
 		khoi_t = null
 
 
-func vao_thang_tran() -> void:
+func vao_thang_tran(hoi := false) -> void:
 	inv["sung_phep"] = true
 	inv["sg"] = true
 	hR = "sung"
@@ -1004,6 +1014,54 @@ func vao_thang_tran() -> void:
 	for nd in skel_nodes():
 		nd.visible = false
 	white = 0.0
+	if hoi:
+		hoi_kho()
+	else:
+		bat_dau_danh()
+
+
+# ---- chet lan dau: hoi do kho (3 nut bam duoc ca chuot lan cham)
+func hoi_kho() -> void:
+	phase = "HOI"
+	objective = ""
+	_hoi_lop = CanvasLayer.new()
+	_hoi_lop.layer = 20
+	add_child(_hoi_lop)
+	var ds: Array = KHO_CHON.duplicate()
+	if deaths >= 3:
+		ds.push_front(KHO_RAT)
+		_hoi_lan3 = true
+	var b := BangChon.new()            # cung loai bang voi menu: chuot, cham, phim deu bam duoc
+	b.nen_toi = true
+	_hoi_lop.add_child(b)
+	b.dat("Bạn có thấy game khó quá không?", "", ds.map(func(c): return c[0]), ds.map(func(_c): return true), false)
+	b.chon = func(k: int) -> void:
+		if k >= 0:
+			_chon_kho(float(ds[k][1]))
+	if not dien_thoai:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _chon_kho(hp: float) -> void:
+	if _hoi_lop == null:
+		return
+	print("[kho] chon mau Vat Te = ", hp)
+	kho_hp = hp
+	K["C4G_HP"] = hp
+	pet.hp = hp
+	if snap0 is Dictionary:
+		snap0["kho_hp"] = hp
+		if _hoi_lan3:
+			snap0["hoi3"] = true
+	if Luu.snap is Dictionary:
+		Luu.snap["kho_hp"] = hp
+		if _hoi_lan3:
+			Luu.snap["hoi3"] = true
+		Luu.luu(Luu.snap)
+	_hoi_lop.queue_free()
+	_hoi_lop = null
+	if not dien_thoai:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	bat_dau_danh()
 
 
@@ -1299,6 +1357,8 @@ func update(dt: float) -> void:
 		if chet_t <= 0 and xong == "":
 			var s = snap0.duplicate(true) if snap0 is Dictionary else {"stage": "pet"}
 			s["deaths"] = deaths
+			if kho_hp > 0:
+				s["kho_hp"] = kho_hp
 			if phase == "DANH":
 				s["danh"] = true        # chet trong tran: lan sau vao thang tran, khong xem lai phep/doan duong
 			Luu.snap = s
@@ -1318,8 +1378,8 @@ func update(dt: float) -> void:
 		return
 	fade = maxf(0.0, fade - dt * 1.2)
 	white = maxf(0.0, white - dt * .55)
-	var khoa := dlg != null or phase in ["NUOT", "PHEP"]
-	locked = dlg != null or phase == "NUOT"      # dien thoai: hien nut khi duoc di / bam
+	var khoa := dlg != null or phase in ["NUOT", "PHEP", "HOI"]
+	locked = dlg != null or phase in ["NUOT", "HOI"]      # dien thoai: hien nut khi duoc di / bam
 	if not khoa:
 		look(inp["look"])
 	nhip_nhai()
@@ -1981,19 +2041,43 @@ func xuat_quai(thu_muc: String) -> void:
 
 
 var _chet_thu := 0.0
+var _chet_vao := 0
 func thu_tu_dong() -> void:
-	if OS.get_environment("SN18_C4_CHET") != "":     # (thu) chet trong tran -> lan sau vao thang tran
+	if OS.get_environment("SN18_C4_CHET") != "":     # (thu) chet trong tran N lan, moi lan hoi thi tu chon
 		var lan := _chet_thu
 		_chet_thu += get_process_delta_time()
-		if Luu.da_chet:
-			if lan == 0.0:
-				print("[c4chet] sau khi chet: phase=", phase, " pet=", pet.state, " sung=", hR)
+		var SO := int(OS.get_environment("SN18_C4_CHET_N")) if OS.get_environment("SN18_C4_CHET_N") != "" else 1
+		if lan == 0.0:
+			_chet_vao = deaths
+			print("[c4chet] vao: lan_chet=", deaths, " phase=", phase, " hp=", pet.hp, " hoi=", _hoi_lop != null)
+			if not Luu.da_chet:
+				vao_thang_tran()
+		if lan < 1.5 and _chet_thu >= 1.5 and _hoi_lop != null:
+			get_viewport().get_texture().get_image().save_png(OS.get_environment("SN18_C4_CHET") + "_hoi%d.png" % _chet_vao)
+		if lan < 2.5 and _chet_thu >= 2.5 and _hoi_lop != null:
+			var ch := OS.get_environment("SN18_C4_CHON").split(",")
+			var k := int(ch[mini(_chet_vao, ch.size()) - 1]) if ch[0] != "" else 2
+			var bc: BangChon = _hoi_lop.get_child(0)
+			var o: Vector2 = get_viewport().get_final_transform() * bc.o_muc(k - 1).get_center()
+			if dien_thoai:
+				var ev := InputEventScreenTouch.new()      # cham that vao nut (nhu tren dien thoai)
+				ev.position = o
+				ev.pressed = true
+				Input.parse_input_event(ev)
+			else:
+				var em := InputEventMouseButton.new()     # bam chuot that vao nut
+				em.position = o
+				em.global_position = o
+				em.button_index = MOUSE_BUTTON_LEFT
+				em.pressed = true
+				Input.parse_input_event(em)
+		if lan < 3.5 and _chet_thu >= 3.5:
+			print("[c4chet] sau khi cham: phase=", phase, " hp=", pet.hp, " max=", K["C4G_HP"])
+		if _chet_vao >= SO and Luu.da_chet:
 			if _chet_thu > 6.0:
 				get_tree().quit()
 			return
-		if lan == 0.0:
-			vao_thang_tran()
-		if _chet_thu > 3.0 and phase == "DANH" and not chet_han:
+		if _chet_thu > 4.0 and phase == "DANH" and not chet_han:
 			mau = 0
 			dinh_don("vo")
 		if xong == "chet" and _chet_thu > 0.0:
