@@ -743,3 +743,23 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
   - Lệch 0,4 (ngắm kém): thắng 1/3.
   - Bản cũ: thua 16/16.
 - `SN18_C4_CHUP=1` cùng với bot sẽ chụp các khoảnh khắc (thở, lao, nằm ngửa sau khi đâm cột, mũi tên, vòng lửa).
+
+## 71. Chết rồi không phải xem lại đoạn mở đầu + cửa 4 máu gấp 3 (bản 2.05, chỉ bản Godot)
+
+- Khôi: chết xong phải xem lại cảnh tỉnh dậy, nhìn tay, tiếng đi qua cổng rất lâu và chán.
+- `Luu.da_chet` được bật khi chết hoặc bấm chơi lại (`lam_lai_that`), và tắt khi vào cửa mới hoặc về menu.
+- **Cửa 1:**
+  - Lúc xong cảnh cổng ở sân nói chuyện, game tự lưu một điểm lưu. Chết trong nhà thì sống lại ngay ở sân, có đèn pin và tờ giấy vẫn nằm đó.
+  - Nếu vẫn phải bắt đầu từ vực (chơi lại khi còn ở vực) thì không nằm, không nhìn tay, không có tiếng "warp", cổng không nói lại.
+- **Cửa 4:** chết trong trận thì lần sau vào thẳng trận (`vao_thang_tran`). Không phải xem lại cảnh phù phép súng, đi con đường và Ông Xương bị nuốt.
+- Cửa 2 không có chỗ chết. Cửa 3 và cửa 5 đã có điểm lưu giữa chừng từ trước nên không đổi.
+- **Cửa 4, máu người chơi:** 100 thành 300 (`MAU_NG`).
+  - Ông Xương giúp lúc còn nửa máu: chỉ hồi 10 máu (`GIUP_MAU`) và chạy nhanh thêm 15% (`GIUP_NHANH`). Trước đây là hồi đầy và chạy nhanh hơn 50%.
+  - Cột đá 3 vẫn hồi 25 máu.
+- **Bot đánh thử với 300 máu:**
+  - Ngắm lệch 0,25: thắng 2/2, thấp nhất còn 132–192 máu.
+  - Ngắm lệch 0,4: thắng 2/2, thấp nhất còn 136–164 máu.
+  - Trận giờ dễ hơn nhiều so với §70.
+- Thử tự động:
+  - `SN18_HOI=1` (chinh.tscn): vào nhà, để quái giết, xem lần sau sống lại ở đâu.
+  - `SN18_C4_CHET=1` (cua4.tscn): tương tự cho cửa 4.

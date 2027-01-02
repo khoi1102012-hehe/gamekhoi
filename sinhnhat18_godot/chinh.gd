@@ -83,6 +83,16 @@ func bat_dau() -> void:
 	var sn = Luu.snap
 	if sn is Dictionary and sn.get("stage", "") == "house" and sn.has("pos"):
 		restore(sn)
+	elif Luu.da_chet:
+		# chet roi lam lai: khong nam, khong ngo tay nua, dung day di luon
+		phase = "JUMP"
+		t = 0.0
+		stand_k = 1.0
+		yaw = 0.0
+		pitch = -0.1
+		eyelid = 0.0
+		fade = 0.0
+		locked = false
 
 
 func thu_tu_dong() -> void:
@@ -92,6 +102,8 @@ func thu_tu_dong() -> void:
 		_thu_mang_nha()
 	if OS.get_environment("SN18_CHET") != "":
 		_thu_chet()
+	if OS.get_environment("SN18_HOI") != "":
+		_thu_hoi()
 	if OS.get_environment("SN18_CHAI") != "":
 		_thu_chai()
 	if OS.get_environment("SN18_DO_NEM") != "":
@@ -992,7 +1004,8 @@ func ph_jump(_dt: float) -> void:
 	objective = "Đi qua cầu, bước vào cánh cổng"
 	prompt = ""
 	if vao_cong_vuc():
-		ev("warp")
+		if not Luu.da_chet:
+			ev("warp")
 		goto_("PORTAL")
 
 
@@ -1019,6 +1032,8 @@ func ph_portal(_dt: float) -> void:
 
 func ph_cong(dt: float) -> void:
 	locked = true
+	if Luu.da_chet:                 # da nghe cong noi roi: khong noi lai
+		cong_i = H["CONG_THOAI"].size()
 	fade = maxf(0.0, 1.0 - t / 2.2)
 	if t > 1.3:
 		var k := minf(1.0, (t - 1.3) / 1.9)
@@ -1069,6 +1084,10 @@ func ph_cong(dt: float) -> void:
 			t = 2.0
 			locked = false
 			mon_wake = H["MON_WAKE"]
+			if not Mang.on and OS.get_environment("SN18_NAP") == "":
+				# diem luu: chet trong nha thi hoi sinh ngay o san, khong phai di lai tu vuc
+				Luu.snap = snapshot()
+				Luu.luu(Luu.snap)
 
 
 func bat_dau_nem() -> void:
@@ -1080,7 +1099,8 @@ func bat_dau_nem() -> void:
 	if not da_nhat.has("den_nem"):
 		den_dat = {"pos": Vector3.ZERO, "col": Vector3(255, 246, 216), "it": 1.15, "r": 7.0,
 				"dir": Vector3(-1, 0, 0), "cos_in": cos(deg_to_rad(15)), "cos_out": cos(deg_to_rad(33))}
-	ev("warp")
+	if not Luu.da_chet:
+		ev("warp")
 
 
 func nem_tick(dt: float) -> void:
@@ -2620,6 +2640,42 @@ var _bt := 0.0         # da o buoc nay bao lau
 
 
 var _ct := 0.0
+
+
+# SN18_HOI=1 : (thu) vao nha o diem luu sau cong, de quai giet, xem lan sau hoi sinh o dau
+var _hoi_t := 0.0
+func _thu_hoi() -> void:
+	var lan := _hoi_t
+	_hoi_t += get_process_delta_time()
+	if Luu.da_chet:
+		if lan == 0.0:
+			print("[hoi] sau khi chet: phase=", phase, " khu=", area, " pos=", pos)
+		if _hoi_t > 5.0:
+			get_tree().quit()
+		return
+	if lan == 0.0:
+		load_house()
+		phase = "HOUSE"
+		t = 2.0
+		locked = false
+		fade = 0.0
+		inv["torch"] = true
+		torch_batt = 150.0
+		torch_on = true
+		equip("den")
+		pos = Vector3(gate_pt.x - 4.2, 0.0, gate_pt.z)
+		yaw = -PI / 2
+		pitch = -0.06
+		Luu.snap = snapshot()
+		pos = Vector3(-8.0, 0, 0.3)
+		yaw = PI / 2
+		mon.state = "hunt"
+		mon.pos = Vector3(-12.0, 0, 0.3)
+		mon.target = Vector2(pos.x, pos.z)
+		mon.alert = 9.0
+	if xong == "chet" and _hoi_t > 9.0:
+		_hoi_t = -99.0
+		lam_lai()
 
 
 func _thu_chet() -> void:

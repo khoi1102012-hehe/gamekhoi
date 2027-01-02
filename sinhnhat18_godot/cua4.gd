@@ -75,6 +75,9 @@ var roi_o := Vector2.ZERO
 var manh_da: Array = []
 # lam lai tran (12/2026): mau goc Vat Te (chinh bang bot thu), vong lua co lai o giai doan 3
 const HP_GOC := 1700.0
+const MAU_NG := 300
+const GIUP_MAU := 10           # Ong Xuong giup: hoi 10 mau
+const GIUP_NHANH := 1.15       # ... va chay nhanh them 15%
 const LUA_R0 := 38.0             # ban kinh vong lua luc dau (= mep san)
 const LUA_R1 := 21.0             # giai doan 3 co lai toi day
 const LUA_CO := 1.1              # met moi giay
@@ -124,6 +127,7 @@ func bat_dau() -> void:
 	for i in 3:
 		vach.append(N["vach.%d" % i])
 	K["C4G_HP"] = HP_GOC + COT_QUAI_THEM
+	K["C4_MAU_NG"] = MAU_NG          # Khoi: mau nguoi choi cua 4 gap 3 (100 -> 300)
 	if OS.get_environment("SN18_C4_HP") != "":        # (thu can bang) doi mau Vat Te
 		K["C4G_HP"] = float(OS.get_environment("SN18_C4_HP"))
 	pet = Ghep4.new(N, K, Vector2(K["C4_SAN_CX"], K["C4_SAN_CZ"] + 12.0), c4)
@@ -162,6 +166,8 @@ func bat_dau() -> void:
 		if inv["sung_phep"] and phase == "PHEP":
 			inv["sg"] = true
 			vao_duong(true)
+		if s.get("danh", false) and Luu.da_chet and not Mang.on:
+			vao_thang_tran()
 
 
 func snapshot():
@@ -988,6 +994,19 @@ func khoi4_tick(dt: float) -> void:
 		khoi_t = null
 
 
+func vao_thang_tran() -> void:
+	inv["sung_phep"] = true
+	inv["sg"] = true
+	hR = "sung"
+	vao_san()
+	seq = []
+	skel_gone = true
+	for nd in skel_nodes():
+		nd.visible = false
+	white = 0.0
+	bat_dau_danh()
+
+
 func bat_dau_danh() -> void:
 	phase = "DANH"
 	pet.doi("ngam")
@@ -1026,8 +1045,8 @@ func dinh_don(kieu: String) -> void:
 func ong_xuong_giup() -> void:
 	da_giup = true
 	giup_t = K["C4_GIUP_LAU"]
-	mau = int(K["C4_MAU_NG"])
-	nhanh = K["C4_GIUP_CHAY"]
+	mau = mini(int(K["C4_MAU_NG"]), mau + GIUP_MAU)   # Khoi: chi hoi 10 mau
+	nhanh = GIUP_NHANH                                # Khoi: chay nhanh them 15%
 	suc_t = K["C4_GIUP_SUC"]
 	vien_k = 1.0
 	red = 0.0
@@ -1280,6 +1299,8 @@ func update(dt: float) -> void:
 		if chet_t <= 0 and xong == "":
 			var s = snap0.duplicate(true) if snap0 is Dictionary else {"stage": "pet"}
 			s["deaths"] = deaths
+			if phase == "DANH":
+				s["danh"] = true        # chet trong tran: lan sau vao thang tran, khong xem lai phep/doan duong
 			Luu.snap = s
 			am.vong("cang", 0.0)
 			xong = "chet"
@@ -1961,7 +1982,26 @@ func xuat_quai(thu_muc: String) -> void:
 		f.close()
 
 
+var _chet_thu := 0.0
 func thu_tu_dong() -> void:
+	if OS.get_environment("SN18_C4_CHET") != "":     # (thu) chet trong tran -> lan sau vao thang tran
+		var lan := _chet_thu
+		_chet_thu += get_process_delta_time()
+		if Luu.da_chet:
+			if lan == 0.0:
+				print("[c4chet] sau khi chet: phase=", phase, " pet=", pet.state, " sung=", hR)
+			if _chet_thu > 6.0:
+				get_tree().quit()
+			return
+		if lan == 0.0:
+			vao_thang_tran()
+		if _chet_thu > 3.0 and phase == "DANH" and not chet_han:
+			mau = 0
+			dinh_don("vo")
+		if xong == "chet" and _chet_thu > 0.0:
+			_chet_thu = -99.0
+			lam_lai()
+		return
 	var S := OS.get_environment("SN18_C4")
 	if S == "":
 		return
@@ -2301,7 +2341,7 @@ func bung_manh(o: Vector3, n: int) -> void:
 var _bt := 0.0
 var _bt_in := 0.0
 var _bt_ben := 1.0
-var _bt_min := 100
+var _bt_min := 300
 var _bt_trung := 0
 var _bt_lech := Vector2.ZERO     # sai so ngam kieu tay nguoi (SN18_C4_LECH = radian)
 var _bt_ban := 0

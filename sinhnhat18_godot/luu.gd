@@ -16,6 +16,7 @@ const CANH := {
 const TEN_CUA := {"chasm": 1, "house": 1, "graveyard": 2, "temple": 3, "pet": 4, "quy": 5}
 
 var snap = null                 # tien trinh luc vao canh dang choi
+var da_chet := false            # vua chet/choi lai trong cua nay: bo qua doan mo dau dai
 var opt := {"am": 0.8, "nhay": 1.0, "fps": false}
 var _menu: Control = null
 
@@ -110,6 +111,7 @@ func vao(stage: String, s = null) -> void:
 
 
 func vao_that(stage: String, s = null) -> void:
+	da_chet = false
 	snap = s if s != null else {"stage": stage}
 	if stage != "intro" and not Mang.on:   # choi 2 nguoi khong ghi de ban luu choi mot minh
 		luu(snap)
@@ -119,6 +121,7 @@ func vao_that(stage: String, s = null) -> void:
 
 
 func ve_menu() -> void:
+	da_chet = false
 	Mang.thoat_phong()
 	_dong_menu()
 	get_tree().paused = false
@@ -136,6 +139,7 @@ func lam_lai() -> void:
 
 func lam_lai_that() -> void:
 	print("[luu] choi lai canh")
+	da_chet = true
 	_dong_menu()
 	get_tree().paused = false
 	if snap != null and snap.get("stage", "") != "intro" and not Mang.on:
