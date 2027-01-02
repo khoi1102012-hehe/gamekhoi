@@ -763,3 +763,4 @@ Bạn của Khôi chỉ có điện thoại. Khôi chọn cách "đóng gói ch�
 - Thử tự động:
   - `SN18_HOI=1` (chinh.tscn): vào nhà, để quái giết, xem lần sau sống lại ở đâu.
   - `SN18_C4_CHET=1` (cua4.tscn): tương tự cho cửa 4.
+- Sau 2.05: Khôi bảo bỏ dòng "NÓ ĐANG THỞ — BẮN ĐI". Lúc Vật Tế đứng thở, màn hình không hiện chữ gì nữa (vẫn nghỉ như cũ).

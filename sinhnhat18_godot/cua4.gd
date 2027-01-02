@@ -1823,8 +1823,6 @@ func ve_hud(h, Wd: float, Hd: float) -> void:
 				goi = ["SAU LƯNG! NÉ NGAY" if sau else "NÓ VỒ TỚI — NÉ", Color8(255, 60, 50)]
 			"gao_toi":
 				goi = ["NÓ ĐANG GỌI BÓNG TỐI", Color8(200, 120, 255)]
-			"tho":
-				goi = ["NÓ ĐANG THỞ — BẮN ĐI", Color8(255, 230, 120)]
 			"choang":
 				goi = ["NÓ BỊ CHOÁNG — BẮN VÀO CÁI LỖ Ở BỤNG" if P.choang_yeu else "NÓ BỊ CHOÁNG — BẮN ĐI", Color8(255, 230, 120)]
 			"pha_cot":
